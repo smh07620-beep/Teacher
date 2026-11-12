@@ -101,6 +101,33 @@
     };
   };
 
+  // 2026-11-12 · 匯出的考卷要有「題目＋選項＋個人填答」。沿用範本原本的 {questionText}／{userAnswer}
+  // 兩個欄位，所以不必改 Word 範本：選項接在題目後面，作答欄寫出選項內容並標示對錯。
+  // 若不想在表單上顯示對錯與標準答案，把下面改成 false 即可。
+  const WORD_SHOW_CORRECT = true;
+  const WORD_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  window.buildWordAnswerRows = function(answers) {
+    return (Array.isArray(answers) ? answers : []).map(a => {
+      const options = Array.isArray(a.options) ? a.options : [];
+      const stem = String(a.questionText || '');
+      const questionText = options.length
+        ? stem + '\n' + options.map((o, i) => `(${WORD_LETTERS[i] || i + 1}) ${o}`).join('\n')
+        : stem;
+      let userAnswer = String(a.userAnswer ?? '');
+      if (options.length && /^[A-Z](、[A-Z])*$/.test(userAnswer)) {
+        userAnswer = userAnswer.split('、').map(l => {
+          const i = WORD_LETTERS.indexOf(l);
+          return options[i] !== undefined ? `${l}. ${options[i]}` : l;
+        }).join('；');
+      }
+      if (WORD_SHOW_CORRECT && a.questionType !== 'essay') {
+        if (a.isCorrect === true) userAnswer += '　✓ 正確';
+        else if (a.isCorrect === false) userAnswer += a.correctAnswer ? `　✗ 錯誤（正確答案：${a.correctAnswer}）` : '　✗ 錯誤';
+      }
+      return {...a, questionText, userAnswer};
+    });
+  };
+
   window.buildRecordDocPayload = function(rec) {
     const recordScore = Number.isFinite(Number(rec.score)) ? Number(rec.score) : 0;
     const recordAnswers = Array.isArray(rec.answersDetail) ? rec.answersDetail : [];
@@ -119,7 +146,7 @@
         score:recordScore, evaluationScore:recordScore, passingScore, passStandard:passingScore,
         correctCount:recordCorrect, wrongCount:recordWrong,
         totalQuestions:recordAnswers.length, status:recordStatus, result:recordStatus,
-        questions:recordAnswers,
+        questions:window.buildWordAnswerRows(recordAnswers),
         ...paperMeta
       },
       filenamePart:`${groupLabel}年度人員能力考核表_${rec.name}_${rec.empId}`
