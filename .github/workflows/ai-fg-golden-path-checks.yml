@@ -19,7 +19,7 @@ concurrency:
 jobs:
   ai-fg-full-stack:
     name: GP-12 subtitles + timed questions + total Teacher-to-Student path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4

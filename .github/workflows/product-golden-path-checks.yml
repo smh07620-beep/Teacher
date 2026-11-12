@@ -20,7 +20,7 @@ concurrency:
 jobs:
   material-operational:
     name: GP-01 + GP-05 material operational path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
 
   material-full-stack-browser:
     name: GP-01 + GP-06 full-stack Browser → R2 → real Worker → Database → Browser
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -231,7 +231,7 @@ jobs:
 
   ai-media-production:
     name: GP-09 AI teaching media production and publication path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -245,7 +245,7 @@ jobs:
 
   ai-question-full-stack-browser:
     name: GP-11 AI question + PowerPoint + script + audio + video full-stack Browser paths
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Installs usually take 2-6 min but a stalled mirror/download sometimes hangs.
     # Each install step has its own time limit and retries, so one slow download
     # fails fast and retries instead of eating the whole job budget.
@@ -302,7 +302,7 @@ jobs:
 
   production-readiness:
     name: GP-10 production readiness, content governance, and recovery contracts
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -317,7 +317,7 @@ jobs:
 
   assignment-operational:
     name: GP-02 scoped course assignment path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -331,7 +331,7 @@ jobs:
 
   course-completion-operational:
     name: GP-03 learner course completion path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -345,7 +345,7 @@ jobs:
 
   assessment-operational:
     name: GP-04 assessment lifecycle path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -361,7 +361,7 @@ jobs:
 
   worker-offline-recovery:
     name: GP-06 Worker offline recovery path
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -375,7 +375,7 @@ jobs:
 
   persona-and-provisioning-browser:
     name: GP-07 + GP-08 real browser persona and RBAC provisioning
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
