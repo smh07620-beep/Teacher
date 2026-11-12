@@ -4,7 +4,7 @@ from __future__ import annotations
 from flask import g, jsonify, request
 
 from teacher_app.common.auth import has_permission
-from teacher_app.exams import records
+from teacher_app.exams import record_snapshot, records
 
 
 def _app(owner):
@@ -88,6 +88,11 @@ def register_record_routes(owner):
         if denied:
             return denied
         rows = records.list_records()
+        # Staff-only: options and answer key for the Word export, read from each attempt's frozen snapshot.
+        try:
+            rows = record_snapshot.attach_to_records(rows)
+        except Exception:
+            pass  # the results list itself must never fail because of export extras
         # System administration retains the existing full read-only overview.
         # Clinical reviewers receive only records that the same canonical
         # resource-scope guard would allow them to review. This keeps the
