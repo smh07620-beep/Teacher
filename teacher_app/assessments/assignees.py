@@ -14,7 +14,7 @@ from teacher_app.common import db as common_db, scope
 from teacher_app.common.auth import has_permission
 from teacher_app.common.errors import ApiError
 
-TYPES = {"user", "group", "all"}
+TYPES = {"user", "group", "all", "pgy"}
 
 
 def _norm(item: Mapping[str, Any]) -> tuple[str, str]:
@@ -24,6 +24,8 @@ def _norm(item: Mapping[str, Any]) -> tuple[str, str]:
         raise ApiError("ASSIGNEE_TYPE_INVALID", "不支援的指派對象類型。", 400)
     if kind == "all":
         return "all", ""
+    if kind == "pgy":
+        return "pgy", ""
     if not key:
         raise ApiError("ASSIGNEE_KEY_REQUIRED", "請選擇指派對象。", 400)
     if kind == "user":
@@ -134,6 +136,11 @@ def matches(user: Mapping[str, Any] | None, rows: list[Mapping[str, Any]]) -> bo
             return True
         if kind == "group" and key and key == _group(user):
             return True
+        if kind == "pgy":
+            from teacher_app.command_center import audience
+
+            if audience.is_pgy_learner(user):
+                return True
     return False
 
 

@@ -123,6 +123,13 @@ def _account_rows() -> list[dict]:
             "area":str(item.get("preferredArea") or "internal"),
             "group":str(item.get("preferredGroup") or "grpBio"),
         })
+    try:
+        from teacher_app.command_center import audience
+        flags={r["username"]:bool(r.get("pgyLearner")) for r in audience.annotate_learners(rows)}
+        for row in rows:
+            row["pgyLearner"]=flags.get(row["username"],False)
+    except Exception:
+        pass
     return rows
 
 
@@ -137,6 +144,8 @@ def _expand_assignment(assignment: Mapping[str,Any], accounts: list[dict]) -> li
         return [row for row in accounts if row["area"]==area and row["group"]==group]
     if kind=="all":
         return [row for row in accounts if row["area"]==area]
+    if kind=="pgy":
+        return [row for row in accounts if row.get("pgyLearner")]
     return []
 
 

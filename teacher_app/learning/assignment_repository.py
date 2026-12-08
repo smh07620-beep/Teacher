@@ -84,6 +84,7 @@ def list_for_user(
     username: str,
     area: str,
     group: str,
+    pgy_learner: bool = False,
 ) -> list[dict[str, Any]]:
     username = str(username or "").strip().lower()
     area = str(area or "").strip()
@@ -102,6 +103,7 @@ def list_for_user(
                          AND training_area={ph})
                      OR (assignee_type='group' AND training_area={ph} AND group_key={ph})
                      OR (assignee_type='all' AND training_area={ph})
+                     {"OR (assignee_type='pgy')" if pgy_learner else ""}
                   )
                 ORDER BY required DESC,due_at='',due_at,assigned_at,id
                 """,

@@ -61,6 +61,28 @@ def _row_for_username(username: str) -> dict[str, Any]:
         return {}
 
 
+def is_pgy_learner(user: Optional[Mapping[str, Any]]) -> bool:
+    """Admin-managed PGY audience flag; fails closed (False) when unreadable."""
+    if not user:
+        return False
+    if "pgyLearner" in user:
+        return _bool(user.get("pgyLearner"))
+    username = _username(user.get("username"))
+    if not username:
+        return False
+    try:
+        from flask import g, has_request_context
+
+        if has_request_context():
+            cache = g.__dict__.setdefault("_pgy_learner_flags", {})
+            if username not in cache:
+                cache[username] = _bool(_row_for_username(username).get("pgy_learner", False))
+            return cache[username]
+    except Exception:
+        pass
+    return _bool(_row_for_username(username).get("pgy_learner", False))
+
+
 def current_profile(user: Optional[Mapping[str, Any]]) -> dict[str, Any]:
     if not user:
         raise ApiError(

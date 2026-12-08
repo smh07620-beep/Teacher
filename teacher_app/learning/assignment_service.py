@@ -14,8 +14,8 @@ from teacher_app.learning import access as learning_access
 from teacher_app.learning import assignment_repository
 
 
-ASSIGNEE_TYPES = {"user", "group", "all"}
-TYPE_PRIORITY = {"all": 0, "group": 1, "user": 2}
+ASSIGNEE_TYPES = {"user", "group", "all", "pgy"}
+TYPE_PRIORITY = {"all": 0, "pgy": 1, "group": 1, "user": 2}
 
 
 def _now() -> str:
@@ -111,10 +111,10 @@ def _assert_manager_scope(user: Mapping[str, Any], assignment: Mapping[str, Any]
     assignee_type = str(
         assignment.get("assigneeType") or assignment.get("assignee_type") or ""
     )
-    if assignee_type and assignee_type not in {"group", "user"}:
+    if assignee_type and assignee_type not in {"group", "user", "pgy"}:
         raise ApiError(
             "ASSIGNMENT_SCOPE_DENIED",
-            "組長只能指派自己組別的整組課程或指定同組人員。",
+            "組長只能指派自己組別的整組課程、PGY 學員或指定同組人員。",
             status=403,
         )
 
@@ -177,7 +177,7 @@ def build_assignment(
     if assignee_type not in ASSIGNEE_TYPES:
         raise ApiError(
             "INVALID_ASSIGNEE_TYPE",
-            "指派對象必須是個人、組別或全體。",
+            "指派對象必須是個人、組別、PGY 學員或全體。",
             status=400,
         )
 
@@ -253,10 +253,13 @@ def list_for_user(user: Mapping[str, Any]) -> list[dict[str, Any]]:
     if not username:
         return []
     area, group = learning_access.preferred_learning_scope(user)
+    from teacher_app.command_center import audience
+
     rows = assignment_repository.list_for_user(
         username=username,
         area=area,
         group=group,
+        **({"pgy_learner": True} if audience.is_pgy_learner(user) else {}),
     )
     return resolve_assignments(rows)
 
@@ -298,7 +301,7 @@ def admin_list(
             continue
         if wanted_group and str(item.get("group") or "") != wanted_group:
             continue
-        if not global_manager and str(item.get("assigneeType") or "") not in {"group", "user"}:
+        if not global_manager and str(item.get("assigneeType") or "") not in {"group", "user", "pgy"}:
             continue
         values.append(item)
     return values
@@ -380,7 +383,7 @@ def audience_options(
         "group": wanted_group,
         "groups": groups,
         "people": people,
-        "allowedAssigneeTypes": ["group", "user", "all"] if global_manager else ["group", "user"],
+        "allowedAssigneeTypes": ["group", "pgy", "user", "all"] if global_manager else ["group", "pgy", "user"],
     }
 
 

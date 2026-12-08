@@ -56,7 +56,7 @@ class FinalWholeRequestAuditTests(unittest.TestCase):
         self.assertIn('body["allScope"] = "course_group"', routes)
         self.assertIn('data["assigneeType"] = "group"', routes)
         self.assertIn('if assignment_area != own_area or assignment_group != own_group', service)
-        self.assertIn('assignee_type not in {"group", "user"}', service)
+        self.assertIn('assignee_type not in {"group", "user", "pgy"}', service)
         self.assertIn("group leader may choose `全體人員`", matrix)
 
     def test_security_and_rate_limit_topology_match_deployment(self):

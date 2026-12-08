@@ -323,12 +323,14 @@ function paintWizardAudienceOptions(){
   const type=el('cw681-assignee-type'),key=el('cw681-assignee-key'),status=el('cw681-audience-status');
   if(!type||!key)return;
   const options=state.audienceOptions||{},allowed=Array.isArray(options.allowedAssigneeTypes)&&options.allowedAssigneeTypes.length?options.allowedAssigneeTypes:['group'];
-  const labels={group:'目前組別',user:'指定人員',all:'全體人員'};
+  const labels={group:'目前組別',pgy:'PGY 學員（全部）',user:'指定人員',all:'全體人員'};
   const previousType=allowed.includes(state.assigneeType)?state.assigneeType:(allowed.includes('group')?'group':allowed[0]);
   type.replaceChildren(...allowed.map(value=>new Option(labels[value]||value,value)));
   type.value=previousType;state.assigneeType=previousType;
 
-  if(previousType==='all'){
+  if(previousType==='pgy'){
+    key.replaceChildren(new Option('所有在後台勾選為 PGY 學員的人',''));key.disabled=true;state.assigneeKey='';state.assigneeKeys=[];
+  }else if(previousType==='all'){
     key.replaceChildren(new Option('全體人員',''));key.disabled=true;state.assigneeKey='';state.assigneeKeys=[];
   }else if(previousType==='user'){
     const people=Array.isArray(options.people)?options.people:[];
@@ -397,7 +399,7 @@ async function loadExistingAssignmentsNote(){
     const area=state.course.area||scope().area,group=state.course.group||scope().group;
     const rows=await api(`/api/learning-assignments?area=${encodeURIComponent(area)}&group=${encodeURIComponent(group)}`);
     const mine=(Array.isArray(rows)?rows:[]).filter(row=>String(row.courseId||'')===String(state.course.id)&&row.active!==false);
-    const label=row=>row.assigneeType==='all'?'全體人員':row.assigneeType==='group'?'組別：'+(row.assigneeKey||row.group||''):'個人：'+(row.assigneeKey||'');
+    const label=row=>row.assigneeType==='all'?'全體人員':row.assigneeType==='pgy'?'PGY 學員（全部）':row.assigneeType==='group'?'組別：'+(row.assigneeKey||row.group||''):'個人：'+(row.assigneeKey||'');
     note.innerHTML=mine.length
       ?`<b>這門課目前已有 ${mine.length} 筆指派（不會被清掉）：</b><br>${mine.map(row=>esc(label(row))).join('、')}<br><span class="text-slate-500">下方勾選才會「再新增」指派；要停用或調整，請到課程卡「⋯ 更多」→ 指派。</span>`
       :'<b>這門課目前沒有指派。</b>下方勾選才會新增指派。';
@@ -696,7 +698,7 @@ function bindStepThreeControls(){}
 
 function assignmentSummary(){
   if(!canAssignLearning()||!state.assignmentEnabled)return '不建立額外學習指派';
-  const type={group:'目前組別',user:'指定人員',all:'全體人員'}[state.assigneeType]||state.assigneeType;
+  const type={group:'目前組別',pgy:'PGY 學員（全部）',user:'指定人員',all:'全體人員'}[state.assigneeType]||state.assigneeType;
   const who=state.assigneeType==='user'?` · ${(state.assigneeKeys||[]).length} 人`:(state.assigneeKey?' · '+state.assigneeKey:'');
   return `${type}${who} · ${state.assignmentRequired?'指定完成':'自由選讀'}${state.dueAt?' · '+state.dueAt+' 前完成':' · 無期限'}`;
 }
@@ -736,7 +738,7 @@ function syncInputs(){
     if(canAssignLearning()){
       state.assignmentEnabled=Boolean(el('cw681-assignment-enabled')?.checked);
       state.assigneeType=el('cw681-assignee-type')?.value||state.assigneeType||'group';
-      state.assigneeKey=state.assigneeType==='all'?'':(el('cw681-assignee-key')?.value||state.assigneeKey||'');
+      state.assigneeKey=(state.assigneeType==='all'||state.assigneeType==='pgy')?'':(el('cw681-assignee-key')?.value||state.assigneeKey||'');
       if(state.assigneeType==='user'&&el('cw681-assignee-list'))state.assigneeKeys=selectedAssigneeKeys();
       state.assignmentRequired=(el('cw681-required')?.value||'required')==='required';
       state.dueAt=el('cw681-due-at')?.value||'';
@@ -1575,7 +1577,7 @@ async function createWizardAssignment(courseId){
     }
     return {created:created>0,reused:created===0&&reused>0,createdCount:created,reusedCount:reused,total:keys.length};
   }
-  const assigneeKey=assigneeType==='all'?'':(state.assigneeKey||(assigneeType==='group'?scope().group:''));
+  const assigneeKey=(assigneeType==='all'||assigneeType==='pgy')?'':(state.assigneeKey||(assigneeType==='group'?scope().group:''));
   return postWizardAssignment(courseId,assigneeType,assigneeKey);
 }
 

@@ -125,6 +125,12 @@ def assigned_course_grants(user: Mapping[str, Any] | None) -> frozenset[str]:
     except Exception:
         cache = None
     area, _group = preferred_learning_scope(user)
+    try:
+        from teacher_app.command_center import audience
+
+        pgy_learner = audience.is_pgy_learner(user)
+    except Exception:
+        pgy_learner = False
     granted: set[str] = set()
     try:
         from teacher_app.courses import repository as course_repository
@@ -135,7 +141,8 @@ def assigned_course_grants(user: Mapping[str, Any] | None) -> frozenset[str]:
                 continue
             if str(course.get("lifecycleStatus") or "published") != "published":
                 continue
-            if scope.normalize_area(course.get("area")) != area:
+            course_area = scope.normalize_area(course.get("area"))
+            if course_area != area and not (pgy_learner and course_area == "pgy"):
                 continue
             granted.add(course_id)
     except Exception:
@@ -204,7 +211,12 @@ def assigned_course_ids(user: Mapping[str, Any] | None) -> frozenset[str]:
     try:
         from teacher_app.learning import assignment_repository
 
-        rows = assignment_repository.list_for_user(username=username, area=area, group=group)
+        from teacher_app.command_center import audience
+
+        extra = {"pgy_learner": True} if audience.is_pgy_learner(user) else {}
+        rows = assignment_repository.list_for_user(
+            username=username, area=area, group=group, **extra
+        )
         result = frozenset(assignment_repository.course_ids(rows))
     except Exception:
         # Fail closed: an unreadable assignment table must not widen student access.
