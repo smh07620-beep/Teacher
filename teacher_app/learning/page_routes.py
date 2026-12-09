@@ -266,6 +266,42 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
     }
 
 
+def passport_page(user: Mapping[str, Any]) -> dict:
+    """PGY 訓練護照：只用來看。每個要項旁「前往 →」回課程頁做事。"""
+    items = []
+    for group in GROUP_LABELS:
+        for course in _visible_courses(user, "pgy", group):
+            course_id = str(course.get("id") or "")
+            try:
+                data = course_page(user, course_id)
+            except Exception:
+                data = None
+            if not data:
+                continue
+            exams = [s for s in data["steps"] if s["kind"] == "exam"]
+            evaluations = [s for s in data["steps"] if s["kind"] in ("discussion", "dops", "mini_cex")]
+            items.append({
+                "id": course_id,
+                "title": data["title"],
+                "section": str(course.get("section") or "").strip(),
+                "group": group,
+                "groupLabel": GROUP_LABELS.get(group, group),
+                "done": data["completed"],
+                "doneCount": data["doneCount"],
+                "total": len(data["steps"]),
+                "exam": [{"title": s["title"], "score": s.get("score"), "done": s["done"]} for s in exams],
+                "evaluations": [{"title": s["title"], "score": s.get("score"), "done": s["done"], "waiting": s.get("waiting", False)} for s in evaluations],
+                "href": f"/c/{course_id}",
+            })
+    items.sort(key=lambda i: (i["section"] or "~", i["groupLabel"], i["title"]))
+    return {
+        "name": str(user.get("name") or user.get("username") or ""),
+        "total": len(items),
+        "done": sum(1 for i in items if i["done"]),
+        "items": items,
+    }
+
+
 def register_learner_page_routes(app):
     from teacher_app.learning import access as learning_access
     from teacher_app.learning.routes import _user
@@ -291,7 +327,14 @@ def register_learner_page_routes(app):
             return jsonify({"error": "找不到這門課。"}), 404
         return jsonify(data)
 
+    @app.get("/api/learn/passport")
+    def learn_passport_page():
+        user, denied = _user(app)
+        if denied:
+            return denied
+        return jsonify(passport_page(user))
+
     return app
 
 
-__all__ = ["course_page", "course_status", "group_page", "register_learner_page_routes"]
+__all__ = ["passport_page", "course_page", "course_status", "group_page", "register_learner_page_routes"]

@@ -63,7 +63,7 @@
 
   function renderPassport(detail) {
     $('home-passport').hidden = !detail.pgyLearner;
-    $('hm-passport-go').href = '/system?area=pgy&group=grpNew&module=progress&from=home';
+    $('hm-passport-go').href = '/passport';
   }
 
   function setArea(area) {

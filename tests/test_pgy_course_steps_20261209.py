@@ -83,6 +83,10 @@ class PgyCourseStepTests(unittest.TestCase):
         stu.post(f"/api/pgy/course-records/{dops['recordId']}/confirm")
         data = stu.get("/api/learn/course/pgy-1?view=learner").get_json()
         self.assertTrue(data["completed"])
+        passport = stu.get("/api/learn/passport?view=learner").get_json()
+        item = next(i for i in passport["items"] if i["id"] == "pgy-1")
+        self.assertTrue(item["done"])
+        self.assertEqual(item["href"], "/c/pgy-1")
 
 
 if __name__ == "__main__":
@@ -103,3 +107,4 @@ class EvaluatePageStaticTests(unittest.TestCase):
         self.assertNotIn("MutationObserver", script)
         course = (root / "static" / "app" / "course.js").read_text(encoding="utf-8")
         self.assertIn("我已閱讀，確認", course)
+

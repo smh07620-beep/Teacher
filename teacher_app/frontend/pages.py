@@ -57,6 +57,12 @@ def register_page_routes(app, *, static_dir, current_user):
             return redirect("/login?next=%2Fevaluate")
         return send_from_directory(static_dir, "evaluate.html")
 
+    def passport_page():
+        # 2026-12 redesign: PGY 訓練護照（只用來看）。
+        if not current_user():
+            return redirect("/login?next=%2Fpassport")
+        return send_from_directory(static_dir, "passport.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -85,6 +91,7 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/g/<group_key>", "learner_group_page", group_page),
         ("/c/<course_id>", "learner_course_page", course_page),
         ("/evaluate", "teacher_evaluate_page", evaluate_page),
+        ("/passport", "learner_passport_page", passport_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 

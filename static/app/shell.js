@@ -56,7 +56,7 @@
     return {
       account: '/account',
       history: `/system?area=${area}&group=${group}&module=progress&from=menu`,
-      passport: '/system?area=pgy&group=grpNew&module=progress&from=menu',
+      passport: '/passport',
       createCourse: legacy('course-materials', {area, group, action: 'create-course'}),
       manageCourses: legacy('course-materials', {area, group}),
       signing: '/evaluate',
