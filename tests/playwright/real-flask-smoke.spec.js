@@ -32,8 +32,9 @@ test('real portal response has enforced CSP and runtime asset injection', async 
   expect(response.status()).toBe(200);
   expect(headers['content-security-policy']).toContain("script-src-attr 'none'");
   expect(headers['content-security-policy']).not.toContain("script-src 'self' 'unsafe-inline'");
-  expect(body).toContain('/home-profile-title-71.js?v=realflaskci');
-  expect(body).toContain('/portal-navigation-73.js?v=realflaskci');
+  // 2026-12 redesign: home owns its scripts; the deploy version is still stamped on them.
+  expect(body).toContain('/app/shell.js?v=realflaskci');
+  expect(body).toContain('/app/home.js?v=realflaskci');
 });
 
 test('real protected system route keeps login boundary and CSP', async ({ request }) => {
