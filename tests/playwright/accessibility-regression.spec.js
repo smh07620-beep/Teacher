@@ -94,18 +94,19 @@ test('keyboard focus remains visible on learner portal navigation', async ({ pag
     expect((focus.outlineStyle !== 'none' && outlineWidth > 0) || focus.boxShadow !== 'none', JSON.stringify(focus)).toBeTruthy();
   }
 });
-test('profile dialog is keyboard-operable, named and owns focus while open', async ({ page }) => {
+test('name menu is keyboard-operable, named and owns focus while open', async ({ page }) => {
+  // 2026-12 redesign: the profile dialog became the name menu in the site-wide top bar.
   await open(page, surfaces[0], { width: 1440, height: 1000 });
-  const trigger = page.locator('#v561-profile-trigger');
+  const trigger = page.locator('#ui-me');
+  await expect(trigger).toBeVisible();
   await trigger.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.locator('#v561-profile-dialog');
-  await expect(dialog).toHaveAttribute('aria-label', /.+/);
-  await expect(dialog).toHaveJSProperty('open', true);
-  expect(await page.evaluate(() => {
-    const dialog = document.getElementById('v561-profile-dialog');
-    return Boolean(dialog && dialog.contains(document.activeElement));
-  })).toBeTruthy();
+  const menu = page.locator('#ui-me-pop');
+  await expect(menu).toBeVisible();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  expect(await page.evaluate(() => document.getElementById('ui-me-pop').contains(document.activeElement))).toBeTruthy();
+  await expect(menu.getByRole('link', { name: '帳號設定' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(dialog).toHaveJSProperty('open', false);
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('ui-me');
 });

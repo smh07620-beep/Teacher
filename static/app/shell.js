@@ -215,6 +215,12 @@
     closeAll(open ? popId : '');
     pop.hidden = !open;
     if (button) button.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const first = pop.querySelector('a, button');
+      if (first) first.focus();
+    } else if (button) {
+      button.focus();
+    }
   }
 
   function showSearch(query) {
@@ -304,7 +310,13 @@
       if (event.target && event.target.id === 'ui-search-input') showSearch(event.target.value);
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { closeAll(''); const box = document.getElementById('ui-search-results'); if (box) box.hidden = true; }
+      if (event.key === 'Escape') {
+        const openPop = document.querySelector('.ui-topbar .ui-pop:not([hidden]), .ui-fab .ui-pop:not([hidden])');
+        const owner = openPop && {'ui-bell-pop': 'ui-bell', 'ui-me-pop': 'ui-me'}[openPop.id];
+        closeAll('');
+        if (owner) document.getElementById(owner).focus();
+        else if (openPop) { const fab = document.querySelector('.ui-fab > button'); if (fab) fab.focus(); }
+        const box = document.getElementById('ui-search-results'); if (box) box.hidden = true; }
       if (event.key === 'Enter' && event.target && event.target.id === 'ui-search-input') {
         const first = document.querySelector('#ui-search-results a');
         if (first) location.href = first.getAttribute('href');
@@ -341,15 +353,6 @@
         global.dispatchEvent(new CustomEvent('ui:todos', {detail: {items: state.todos, counts: state.counts, nextAction: data.nextAction, nextTeacherAction: data.nextTeacherAction}}));
       }
     } catch (error) { /* bell stays empty */ }
-    if (!state.user.lastLoginAt && !sessionStorageSafe('ui-tour-seen')) startTour();
-  }
-
-  function sessionStorageSafe(key) {
-    try {
-      if (sessionStorage.getItem(key)) return true;
-      sessionStorage.setItem(key, '1');
-    } catch (error) { return true; }
-    return false;
   }
 
   function readPlace() {

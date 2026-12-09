@@ -27,7 +27,8 @@ async function assertNoHorizontalOverflow(page) {
 }
 
 async function assertMobileBottomNav(page) {
-  const nav = page.locator('nav.v56-bottom-nav');
+  // 2026-12 redesign: the site-wide top bar replaces the old mobile bottom nav.
+  const nav = page.locator('#ui-topbar');
   await expect(nav).toBeVisible();
   const geometry = await nav.evaluate(node => {
     const rect = node.getBoundingClientRect();

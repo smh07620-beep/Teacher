@@ -35,12 +35,12 @@ for (const viewport of viewports) {
 
     await open(page, '/internal');
     await expect(page.locator('#internal-training-title')).toBeVisible();
-    await expect(page.locator('a[href*="area=internal"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="area=internal"]:visible').first()).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     await open(page, '/pgy');
     await expect(page.getByRole('heading', { name: 'PGY 教育訓練', exact: true })).toBeVisible();
-    await expect(page.locator('a[href*="area=pgy"]').first()).toBeVisible();
+    await expect(page.locator('a[href*="area=pgy"]:visible').first()).toBeVisible();
     await assertNoHorizontalOverflow(page);
   });
 }

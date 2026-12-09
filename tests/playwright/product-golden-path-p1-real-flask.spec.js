@@ -40,36 +40,25 @@ test('GP-07 dual-role account switches learner and teacher personas without syst
   expect(me.user.roles).toEqual(expect.arrayContaining(['student', 'clinical_teacher']));
   expect(me.user.preferredGroup).toBe('grpBio');
 
-  const switcher = page.locator('#teacher-persona-switch-1014');
-  await expect(switcher).toBeVisible({ timeout: 15000 });
-  await expect(switcher.getByRole('button', { name: /我的學習/ })).toBeVisible();
-  await expect(switcher.getByRole('button', { name: /教師工作區/ })).toBeVisible();
-  await expect(switcher.getByRole('button', { name: /系統管理/ })).toHaveCount(0);
+  // 2026-12 redesign: the old 我的學習｜教師工作區｜系統管理 switch is gone. A dual-role
+  // account gets the teacher-tools button; it never offers 系統管理 to a non-admin.
+  const fab = page.locator('#ui-fab');
+  await expect(fab).toBeVisible({ timeout: 15000 });
+  await fab.getByRole('button', { name: /教師工具/ }).click();
+  const tools = page.locator('#ui-fab-pop');
+  await expect(tools).toBeVisible();
+  await expect(tools.getByRole('link', { name: /管理本組課程與教材/ })).toBeVisible();
+  await expect(tools.getByRole('link', { name: /系統管理/ })).toHaveCount(0);
 
-  await switcher.getByRole('button', { name: /教師工作區/ }).click();
-  await page.waitForURL(url => url.searchParams.get('persona') === 'teacher', { timeout: 15000, waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#teacher-nav-course-1014')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#teacher-nav-assessment-1014')).toBeVisible();
+  await tools.getByRole('link', { name: /管理本組課程與教材/ }).click();
+  await page.waitForURL(url => url.searchParams.get('persona') === 'teacher' || url.searchParams.get('workspace') === 'course-materials', { timeout: 15000, waitUntil: 'domcontentloaded' });
   await expect(page.locator('#admin-nav-worker')).toBeHidden();
   await expect(page.locator('#admin-nav-people')).toBeHidden();
 
-  const teacherRuntime = await page.evaluate(() => ({
-    roles: [...(window.TeacherRBAC681?.roles || [])],
-    permissions: [...(window.TeacherRBAC681?.permissions || [])],
-    workspace: window.TeacherWorkspace1014 ? {
-      canLearn: window.TeacherWorkspace1014.canLearn,
-      canTeach: window.TeacherWorkspace1014.canTeach,
-      canSystem: window.TeacherWorkspace1014.canSystem,
-    } : null,
-    switcher: document.getElementById('teacher-persona-switch-1014')?.outerHTML || null,
-    actions: document.querySelector('.v56-system-actions')?.outerHTML || null,
-  }));
-  console.log('GP07_RUNTIME', JSON.stringify(teacherRuntime));
-  const teacherSwitcher = page.locator('#teacher-persona-switch-1014');
-  await expect(teacherSwitcher.getByRole('button', { name: /我的學習/ })).toBeVisible();
-  await teacherSwitcher.getByRole('button', { name: /我的學習/ }).click();
-  await page.waitForURL(url => !url.searchParams.has('admin') && !url.searchParams.has('persona'), { timeout: 15000, waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#teacher-persona-switch-1014')).toBeVisible({ timeout: 15000 });
+  // Back to learning through the name menu.
+  await page.locator('#ui-me').click();
+  await page.locator('#ui-me-pop').getByRole('link', { name: '我的學習紀錄' }).click();
+  await page.waitForURL(url => !url.searchParams.has('admin') && url.searchParams.get('workspace') === null, { timeout: 15000, waitUntil: 'domcontentloaded' });
   await expect(page.locator('#admin-section-worker')).toBeHidden();
 });
 
@@ -119,9 +108,11 @@ test('GP-08 system administrator provisions scoped teacher who gets only canonic
   expect(target.user.preferredArea).toBe('internal');
   expect(target.user.preferredGroup).toBe('grpBio');
 
-  await expect(page.locator('#teacher-persona-switch-1014')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#teacher-persona-switch-1014').getByRole('button', { name: /教師工作區/ })).toBeVisible();
-  await expect(page.locator('#teacher-persona-switch-1014').getByRole('button', { name: /系統管理/ })).toHaveCount(0);
+  // 2026-12 redesign: teacher tools come from the floating button; no 系統管理 for a clinical teacher.
+  await expect(page.locator('#ui-fab')).toBeVisible({ timeout: 15000 });
+  await page.locator('#ui-fab').getByRole('button', { name: /教師工具/ }).click();
+  await expect(page.locator('#ui-fab-pop').getByRole('link', { name: /管理本組課程與教材/ })).toBeVisible();
+  await expect(page.locator('#ui-fab-pop').getByRole('link', { name: /系統管理/ })).toHaveCount(0);
 
   const forbidden = await page.evaluate(async () => {
     const response = await fetch('/api/users', {

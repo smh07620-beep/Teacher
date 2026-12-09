@@ -64,7 +64,7 @@ a.ui-card:hover{border-color:#c7d3cc;box-shadow:var(--ui-shadow-pop)}
 /* ===== 全站功能列 ===== */
 body.ui-shell-on{padding-top:0}
 body.ui-shell-on .v56-header,body.ui-shell-on .v56-bottom-nav,body.ui-shell-on .official-main-header,body.ui-shell-on [data-legacy-shell]{display:none}
-.ui-topbar{position:sticky;top:0;z-index:2147482000;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(6px);border-bottom:1px solid var(--ui-line)}
+.ui-topbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(6px);border-bottom:1px solid var(--ui-line)}
 .ui-topbar[data-area="pgy"]{box-shadow:inset 0 3px 0 var(--ui-area-pgy)}
 .ui-topbar[data-area="internal"]{box-shadow:inset 0 3px 0 var(--ui-area-internal)}
 .ui-topbar-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:var(--ui-sp-4);padding:8px var(--ui-sp-4);min-height:58px}
@@ -76,9 +76,10 @@ body.ui-shell-on .v56-header,body.ui-shell-on .v56-bottom-nav,body.ui-shell-on .
 .ui-topbar-spacer{flex:1}
 .ui-search{position:relative}
 .ui-search input{width:240px;min-height:38px;border:1px solid var(--ui-line);border-radius:999px;padding:0 14px 0 34px;font:inherit;font-size:var(--ui-fs-sm);background:var(--ui-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b65' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 11px center/16px no-repeat}
-.ui-search input:focus{outline:none;border-color:var(--ui-primary);background-color:#fff}
+.ui-search input:focus{outline:3px solid rgba(47,107,79,.3);outline-offset:1px;border-color:var(--ui-primary);background-color:#fff}
 .ui-iconbtn{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:var(--ui-ink);cursor:pointer}
 .ui-iconbtn:hover{background:var(--ui-soft)}
+.ui-iconbtn:focus-visible,.ui-me:focus-visible,.ui-brand:focus-visible,.ui-pop a:focus-visible,.ui-pop button:focus-visible,.ui-fab>button:focus-visible{outline:3px solid rgba(47,107,79,.35);outline-offset:2px}
 .ui-iconbtn svg{width:21px;height:21px}
 .ui-rel{position:relative}
 .ui-dot.ui-dot-inline{position:static;margin-left:2px}
@@ -102,7 +103,7 @@ body.ui-shell-on .v56-header,body.ui-shell-on .v56-bottom-nav,body.ui-shell-on .
 .ui-area-tag[data-area="pgy"]{background:var(--ui-area-pgy)}
 
 /* 教師工具浮動按鈕 */
-.ui-fab{position:fixed;right:20px;bottom:20px;z-index:2147481000}
+.ui-fab{position:fixed;right:20px;bottom:20px;z-index:45}
 .ui-fab>button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--ui-primary);color:#fff;font:700 var(--ui-fs)/1 var(--ui-font);box-shadow:var(--ui-shadow-pop);cursor:pointer}
 .ui-fab>button svg{width:20px;height:20px}
 .ui-fab[data-area="pgy"]>button{background:var(--ui-area-pgy)}
