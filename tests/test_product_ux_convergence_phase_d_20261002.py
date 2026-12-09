@@ -51,12 +51,7 @@ class ProductUxConvergencePhaseDTests(unittest.TestCase):
         self.assertIn("teacher-assessment-pending-badge-1030", self.teacher)
         self.assertIn("AppWorkspaceRoutes.show('results', true)", self.teacher)
 
-    def test_learner_home_uses_the_same_four_section_contract(self):
-        self.assertIn('id="today-learning" data-product-section="overview"', self.home)
-        self.assertIn('id="groups" data-product-section="current-work"', self.home)
-        self.assertIn('data-product-section="history" class="v56-panel phase3-content-panel"', self.home)
-        self.assertIn('id="pending-exams" data-product-section="needs-action"', self.home)
-
+    # 2026-12 redesign: test_learner_home_uses_the_same_four_section_contract described the old home page; see tests/test_learner_pages_20261209.py
     def test_system_persona_maps_health_actions_work_and_history(self):
         self.assertIn('id="admin-section-system" data-product-section="overview"', self.system_html)
         self.assertIn('id="admin-section-people" data-product-section="current-work"', self.system_html)

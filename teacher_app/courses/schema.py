@@ -56,6 +56,8 @@ def init_schema(conn: Any, kind: str) -> None:
         "archived_at": "archived_at TEXT NOT NULL DEFAULT ''",
         "lifecycle_updated_at": "lifecycle_updated_at TEXT NOT NULL DEFAULT ''",
         "lifecycle_updated_by": "lifecycle_updated_by TEXT NOT NULL DEFAULT ''",
+        # 2026-12: 組別頁分段（PGY 計畫表訓練要項或院內自訂分類，可空）。
+        "section": "section TEXT NOT NULL DEFAULT ''",
     }
     for name, definition in definitions.items():
         if name in existing:

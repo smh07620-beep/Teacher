@@ -29,8 +29,8 @@ for (const viewport of viewports) {
 
     await open(page, '/');
     await expect(page.locator('#hero-title')).toBeVisible();
-    await expect(page.locator('.v56-primary')).toContainText('繼續我的學習');
-    await expect(page.locator('nav.v56-bottom-nav')).toBeAttached();
+    await expect(page.locator('#hm-first-go')).toBeVisible();
+    await expect(page.locator('#ui-topbar')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
     await open(page, '/internal');

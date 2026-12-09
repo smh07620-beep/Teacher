@@ -197,6 +197,8 @@ def _register_production(app: Flask) -> Flask:
         material_getter=lambda material_id: material_repository.get_material(material_id),
     )
     app = register_progress_routes(app)
+    from teacher_app.learning.page_routes import register_learner_page_routes
+    app = register_learner_page_routes(app)
     app = register_learning_assignment_routes(app)
     app = register_course_feedback_routes(app)
     app = register_saved_learning_routes(app)

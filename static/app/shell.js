@@ -93,6 +93,7 @@
       if (item.kind === 'review' || item.kind === 'pgy') return destinations().signing;
       return destinations().progress;
     }
+    if (item.courseId) return `/c/${encodeURIComponent(item.courseId)}`;
     if (item.target === 'pgy-workflow') return '/system?area=pgy&group=grpNew&module=assessment&from=todo';
     const module = item.target === 'exam' ? 'exam' : 'materials';
     const params = new URLSearchParams({area: item.area || 'internal', group: item.group || 'grpBio', module, from: 'todo'});
@@ -341,7 +342,7 @@
     } catch (error) { /* stay signed out */ }
     if (!state.area && state.user) state.area = state.user.preferredArea || 'internal';
     render();
-    if (!state.user) return;
+    if (!state.user) { global.dispatchEvent(new CustomEvent('ui:signed-out')); return; }
     try {
       const response = await fetch('/api/training-command-center', {credentials: 'same-origin'});
       const data = response.ok ? await response.json() : null;
@@ -350,7 +351,7 @@
         state.counts = data.counts || {};
         if (typeof data.pgyLearner === 'boolean') state.user.pgyLearner = data.pgyLearner;
         render();
-        global.dispatchEvent(new CustomEvent('ui:todos', {detail: {items: state.todos, counts: state.counts, nextAction: data.nextAction, nextTeacherAction: data.nextTeacherAction}}));
+        global.dispatchEvent(new CustomEvent('ui:todos', {detail: {items: state.todos, counts: state.counts, nextAction: data.nextAction, nextTeacherAction: data.nextTeacherAction, pgyLearner: Boolean(state.user.pgyLearner), user: state.user}}));
       }
     } catch (error) { /* bell stays empty */ }
   }

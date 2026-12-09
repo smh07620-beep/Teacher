@@ -19,6 +19,7 @@
   --ui-shadow-pop:0 12px 32px rgba(36,48,42,.16);
 }
 .ui,.ui *{box-sizing:border-box}
+.ui [hidden],.ui[hidden]{display:none}
 .ui{font-family:var(--ui-font);font-size:var(--ui-fs);line-height:1.65;color:var(--ui-ink)}
 .ui h1{font-size:var(--ui-fs-title);line-height:1.3;margin:0;font-weight:700}
 .ui h2{font-size:var(--ui-fs-lg);line-height:1.35;margin:0;font-weight:700}

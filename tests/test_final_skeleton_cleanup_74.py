@@ -9,7 +9,7 @@ class FinalSkeletonCleanup74Tests(unittest.TestCase):
         return ROOT.joinpath(path).read_text(encoding="utf-8")
 
     def test_public_portals_have_no_dead_v575_management_markup(self):
-        for path in ("static/index.html", "static/area-internal.html", "static/area-pgy.html"):
+        for path in ("static/area-internal.html", "static/area-pgy.html"):  # 2026-12: index is the redesigned home
             html = self.source(path)
             self.assertNotIn('class="v575-manage-direct"', html)
             self.assertIn('/portal-v56.js?v=8500', html)

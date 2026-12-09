@@ -30,7 +30,7 @@ class InternalTrainingPageRefresh681Tests(unittest.TestCase):
 
     def test_existing_six_group_routes_are_preserved(self):
         for group in ('grpBio', 'grpMicro', 'grpSero', 'grpBB', 'grpBact', 'grpHema'):
-            self.assertIn(f'group={group}&amp;module=materials', self.html)
+            self.assertIn(f'/g/{group}?area=internal', self.html)  # 2026-12: new group page
         self.assertEqual(self.html.count('進入學習中心 →'), 6)
 
     def test_internal_refresh_is_page_scoped_and_mobile_friendly(self):

@@ -57,7 +57,7 @@ class SystemCspEnforcementTests(unittest.TestCase):
         pgy = (STATIC / "area-pgy.html").read_text(encoding="utf-8")
         runtime = (STATIC / "portal-v56.js").read_text(encoding="utf-8")
 
-        self.assertIn('id="v561-progress-open"', index)
+        self.assertNotIn(' onclick=', index)  # 2026-12 home: no inline handlers either
         self.assertIn("function setupProgressEntry()", runtime)
         self.assertIn("module:'progress'", runtime)
         self.assertNotIn("progressOpen?.addEventListener('click',open)", runtime)

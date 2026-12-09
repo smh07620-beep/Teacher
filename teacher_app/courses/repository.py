@@ -32,6 +32,7 @@ def course_row_to_dict(row) -> dict:
     r["estimatedMinutes"] = int(r.pop("estimated_minutes", 0) or 0)
     r["startDate"] = r.pop("start_date", "")
     r["endDate"] = r.pop("end_date", "")
+    r["section"] = str(r.get("section") or "")
     try:
         r["materialOrder"] = json.loads(r.pop("material_order", "[]") or "[]")
     except (ValueError, TypeError):
@@ -212,13 +213,15 @@ def update_lifecycle(
             )
     return get_course(course_id)
 
-def update_course(course_id: str, *, title: str, description: str, active: bool) -> None:
+def update_course(course_id: str, *, title: str, description: str, active: bool, section: str | None = None) -> None:
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         conn.execute(
             f"UPDATE courses SET title={ph},description={ph},active={ph} WHERE id={ph}",
             (title, description, active if kind == "postgres" else int(active), course_id),
         )
+        if section is not None:
+            conn.execute(f"UPDATE courses SET section={ph} WHERE id={ph}", (section, course_id))
 
 
 def delete_course_on_connection(conn, kind: str, course_id: str) -> None:

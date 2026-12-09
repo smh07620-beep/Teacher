@@ -11,7 +11,7 @@ class FrontendAssetObservabilityTests(unittest.TestCase):
         app = Flask(__name__)
         app.config.update(TESTING=True, SECRET_KEY="asset-test")
 
-        @app.get("/")
+        @app.get("/internal")
         def home():
             return "<html><body><main>home</main></body></html>"
 
@@ -26,7 +26,7 @@ class FrontendAssetObservabilityTests(unittest.TestCase):
         app = self._app()
         with patch.object(assets, "_apply_asset_manifest", side_effect=RuntimeError("synthetic injection failure")):
             with self.assertLogs("teacher_app.frontend.assets", level="ERROR") as captured:
-                response = app.test_client().get("/")
+                response = app.test_client().get("/internal")
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("<main>home</main>", response.get_data(as_text=True))
@@ -37,7 +37,7 @@ class FrontendAssetObservabilityTests(unittest.TestCase):
     def test_successful_injection_remains_versioned(self):
         app = self._app()
         with patch.dict("os.environ", {"ASSET_VERSION": "ci-build-123"}, clear=False):
-            response = app.test_client().get("/")
+            response = app.test_client().get("/internal")
         body = response.get_data(as_text=True)
         self.assertEqual(response.status_code, 200)
         self.assertIn("/portal-navigation-73.js?v=ci-build-123", body)

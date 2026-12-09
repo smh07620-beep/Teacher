@@ -37,7 +37,8 @@ class AccessibilityRegressionGateTests(unittest.TestCase):
             self.assertIn(path, self.spec)
 
     def test_learner_dialogs_are_programmatically_named(self):
-        for html in (self.home, self.internal, self.pgy):
+        # 2026-12: home uses the site-wide shell (name menu), the area pages still carry dialogs.
+        for html in (self.internal, self.pgy):
             self.assertIn('id="v571-announcement-dialog" class="v561-profile-dialog v571-announcement-dialog" aria-label="最新公告"', html)
             self.assertIn('id="v561-profile-dialog" class="v561-profile-dialog" aria-label="個人學習資料"', html)
 

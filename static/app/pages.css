@@ -1,0 +1,102 @@
+/* 學員頁面（首頁、組別頁、課程頁、訓練護照）的版面。元件一律來自 ui.css。 */
+body.ui-page{margin:0;background:var(--ui-bg)}
+.ui-link{color:var(--ui-primary)}
+.ui-main{max-width:1080px;margin:0 auto;padding:var(--ui-sp-5) var(--ui-sp-4) 96px}
+.ui-skel-title{height:34px;width:40%;margin-bottom:16px}
+.ui-skel-block{height:180px}
+.ui-stack>*+*{margin-top:var(--ui-sp-4)}
+.ui-row{display:flex;align-items:center;gap:var(--ui-sp-3);flex-wrap:wrap}
+.ui-row-between{justify-content:space-between}
+.ui-sub{color:var(--ui-muted);margin:4px 0 0}
+
+/* 頁首 */
+.pg-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--ui-sp-4);flex-wrap:wrap}
+.pg-tabs{display:flex;gap:4px;border-bottom:1px solid var(--ui-line);margin-top:var(--ui-sp-4)}
+.pg-tabs button{border:0;background:none;padding:10px 14px;font:inherit;font-weight:600;color:var(--ui-muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.pg-tabs button[aria-selected="true"]{color:var(--ui-ink);border-bottom-color:var(--ui-primary)}
+.pg-tabs button:focus-visible{outline:3px solid rgba(47,107,79,.3);outline-offset:-3px}
+
+/* 要完成的（最急的一筆） */
+.pg-urgent{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-sp-4);flex-wrap:wrap}
+.pg-urgent h2{margin:2px 0}
+
+/* 分段 */
+.pg-section>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:10px 2px;font-weight:700}
+.pg-section>summary::-webkit-details-marker{display:none}
+.pg-section>summary::before{content:"▸";color:var(--ui-muted);transition:transform .15s}
+.pg-section[open]>summary::before{transform:rotate(90deg)}
+.pg-section>summary small{font-weight:400;color:var(--ui-muted)}
+
+/* 課程卡片 */
+.pg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--ui-sp-3)}
+.pg-card{display:flex;flex-direction:column;gap:10px;min-height:150px}
+.pg-card h3{font-size:var(--ui-fs-lg);line-height:1.35}
+.pg-card .pg-meta{color:var(--ui-muted);font-size:var(--ui-fs-sm)}
+.pg-card .pg-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pg-card[data-status="done"]{opacity:.72}
+.pg-card[data-status="done"]:hover{opacity:1}
+.pg-more{margin-top:var(--ui-sp-3)}
+
+/* 參考資料清單 */
+.pg-list{list-style:none;margin:0;padding:0}
+.pg-list li+li{border-top:1px solid var(--ui-line)}
+.pg-list a{display:flex;justify-content:space-between;gap:8px;padding:12px 4px;color:var(--ui-ink);text-decoration:none}
+.pg-list a:hover{background:var(--ui-soft)}
+.pg-filter{min-height:40px;width:min(320px,100%);border:1px solid var(--ui-line);border-radius:var(--ui-r);padding:0 12px;font:inherit}
+
+/* 課程頁步驟 */
+.cs-steps{list-style:none;margin:0;padding:0}
+.cs-step{display:flex;align-items:center;gap:var(--ui-sp-3);padding:14px var(--ui-sp-4);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
+.cs-step+.cs-step{margin-top:var(--ui-sp-2)}
+.cs-step[data-state="done"]{color:var(--ui-muted)}
+.cs-step[data-state="next"]{border:2px solid var(--ui-primary)}
+.cs-step[data-state="locked"]{background:var(--ui-bg);color:var(--ui-muted)}
+.cs-mark{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--ui-soft);color:var(--ui-muted)}
+.cs-step[data-state="done"] .cs-mark{background:var(--ui-done-bg);color:var(--ui-done)}
+.cs-step[data-state="next"] .cs-mark{background:var(--ui-primary);color:#fff}
+.cs-body{flex:1;min-width:0}
+.cs-body b{display:block}
+.cs-note{margin-top:var(--ui-sp-3);padding:10px 14px;border-radius:var(--ui-r);background:var(--ui-wait-bg);color:var(--ui-wait)}
+.cs-done{text-align:center;padding:var(--ui-sp-6) var(--ui-sp-4)}
+.cs-done svg{width:64px;height:64px;color:var(--ui-done)}
+
+@media (max-width:640px){
+  .ui-main{padding:var(--ui-sp-4) var(--ui-sp-3) 88px}
+  .pg-grid{grid-template-columns:1fr}
+  .cs-step{flex-wrap:wrap}
+  .cs-step .ui-btn{width:100%}
+}
+
+/* 進度條寬度（CSP 不允許 inline style，用 5% 一級的 class） */
+.pg-w-0{width:0%}.pg-w-5{width:5%}.pg-w-10{width:10%}.pg-w-15{width:15%}.pg-w-20{width:20%}.pg-w-25{width:25%}.pg-w-30{width:30%}.pg-w-35{width:35%}.pg-w-40{width:40%}.pg-w-45{width:45%}.pg-w-50{width:50%}.pg-w-55{width:55%}.pg-w-60{width:60%}.pg-w-65{width:65%}.pg-w-70{width:70%}.pg-w-75{width:75%}.pg-w-80{width:80%}.pg-w-85{width:85%}.pg-w-90{width:90%}.pg-w-95{width:95%}.pg-w-100{width:100%}
+.ui-sr-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* 首頁 */
+.hm-first{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-sp-4);flex-wrap:wrap;padding:var(--ui-sp-5);box-shadow:inset 6px 0 0 var(--ui-primary),var(--ui-shadow)}
+.hm-first[data-tone="late"]{box-shadow:inset 6px 0 0 var(--ui-late),var(--ui-shadow)}
+.hm-first .ui-btn{min-width:150px}
+.hm-todos{list-style:none;margin:var(--ui-sp-2) 0 0;padding:0}
+.hm-todos li+li{border-top:1px solid var(--ui-line)}
+.hm-todos a{display:flex;align-items:center;gap:var(--ui-sp-3);padding:12px 2px;color:var(--ui-ink);text-decoration:none}
+.hm-todos a:hover{background:var(--ui-soft)}
+.hm-todos .hm-todo-main{flex:1;min-width:0}
+.hm-todos .hm-todo-main b{display:block}
+.hm-todos .ui-progress{margin-top:6px;max-width:260px}
+.hm-passport{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-sp-3);flex-wrap:wrap;border-top:4px solid var(--ui-area-pgy)}
+.hm-switch{display:inline-flex;border:1px solid var(--ui-line);border-radius:999px;padding:3px;background:#fff}
+.hm-switch button{border:0;background:none;border-radius:999px;padding:6px 16px;font:inherit;font-weight:600;color:var(--ui-muted);cursor:pointer}
+.hm-switch button[aria-pressed="true"]{background:var(--ui-primary);color:#fff}
+.hm-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--ui-sp-3);margin-top:var(--ui-sp-3)}
+.hm-groups a{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);padding:10px;color:var(--ui-ink);text-decoration:none;text-align:center}
+.hm-groups a:hover{border-color:#c7d3cc;box-shadow:var(--ui-shadow-pop)}
+.hm-groups img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-bottom:6px}
+.hm-groups span{color:var(--ui-muted);font-size:var(--ui-fs-sm)}
+.hm-latest>summary{cursor:pointer;list-style:none}
+.hm-latest>summary::-webkit-details-marker{display:none}
+.hm-latest>summary h2{display:inline}
+.hm-latest>summary::after{content:" ▸";color:var(--ui-muted)}
+.hm-latest[open]>summary::after{content:" ▾"}
+.hm-tour{text-align:center}
+.hm-linkbtn{border:0;background:none;color:var(--ui-primary);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+@media (max-width:900px){.hm-groups{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:520px){.hm-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-first .ui-btn{width:100%}}

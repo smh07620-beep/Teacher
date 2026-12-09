@@ -38,7 +38,8 @@ def create_course(base, data: Mapping[str, Any]) -> dict:
         raise _fail("COURSE_TITLE_REQUIRED", "請輸入課程名稱")
 
     course_id = f"course-{uuid.uuid4().hex[:12]}"
-    return repository.create_course(
+    section = str(data.get("section", "") or "").strip()[:100]
+    created = repository.create_course(
         course_id=course_id,
         area=area,
         group=group,
@@ -48,6 +49,10 @@ def create_course(base, data: Mapping[str, Any]) -> dict:
         active=False,
         lifecycle_status="draft",
     )
+    if section and created:
+        repository.update_course(course_id, title=title, description=desc, active=False, section=section)
+        created = {**created, "section": section}
+    return created
 
 
 def update_course(base, course_id: str, data: Mapping[str, Any]) -> dict:
@@ -59,7 +64,8 @@ def update_course(base, course_id: str, data: Mapping[str, Any]) -> dict:
     # Lifecycle owns learner visibility. Legacy edit payloads cannot bypass
     # publication readiness by toggling active directly.
     active = bool(entry.get("active", False))
-    repository.update_course(course_id, title=title, description=desc, active=active)
+    section = str(data["section"]).strip()[:100] if "section" in data else None
+    repository.update_course(course_id, title=title, description=desc, active=active, section=section)
     return {"ok": True}
 
 

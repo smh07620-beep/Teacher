@@ -39,6 +39,18 @@ def register_page_routes(app, *, static_dir, current_user):
         # that guard a base-free page-shell owner.
         return send_from_directory(static_dir, "system.html")
 
+    def group_page(group_key):
+        # 2026-12 redesign: the learner group page.  Login is required; the API
+        # decides what this person may see.
+        if not current_user():
+            return redirect(f"/login?next=%2Fg%2F{group_key}")
+        return send_from_directory(static_dir, "group.html")
+
+    def course_page(course_id):
+        if not current_user():
+            return redirect(f"/login?next=%2Fc%2F{course_id}")
+        return send_from_directory(static_dir, "course.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -64,6 +76,8 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/system", "training_system", training_system),
         ("/teach", "teach_entry", teach_entry),
         ("/admin", "admin_entry", admin_entry),
+        ("/g/<group_key>", "learner_group_page", group_page),
+        ("/c/<course_id>", "learner_course_page", course_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 
