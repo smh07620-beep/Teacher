@@ -19,8 +19,9 @@ def read(path: Path) -> str:
 
 
 def measure() -> dict[str, int]:
-    js = sorted(STATIC.glob("*.js"))
-    css = sorted(STATIC.glob("*.css"))
+    # static/app/ is the 2026-12 redesign; it is held to the same budget.
+    js = sorted([*STATIC.glob("*.js"), *STATIC.glob("app/*.js")])
+    css = sorted([*STATIC.glob("*.css"), *STATIC.glob("app/*.css")])
     html = sorted(STATIC.glob("*.html"))
     return {
         "patchFiles": sum(1 for p in js if PATCH_NAME.search(p.stem)),

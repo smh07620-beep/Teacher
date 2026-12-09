@@ -31,7 +31,7 @@ class TeacherUiResilience1014Tests(unittest.TestCase):
             "renderAdminQuizCategories",
             "assessment-empty-recovery-1014",
             "重新同步此範圍",
-            "教材轉檔失敗不會刪除考卷資料",
+            "教材轉檔失敗不會刪除考試資料",
         ):
             self.assertIn(marker, self.source)
 

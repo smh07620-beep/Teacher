@@ -8,7 +8,7 @@
 2. 提供 /api/slides 給前端讀取目前所有簡報清單（內建 + 使用者上傳）。
 3. 提供 /api/slides/upload：接收使用者上傳的 Office/PDF 教材。
    V5.7.0 延續單一 preview.pdf，並新增資料庫背景工作佇列、失敗續接、Fast Web View、
-   預覽快取暖機與考卷發布快照；舊 WebP/PNG 教材仍相容。
+   預覽快取暖機與考試發布快照；舊 WebP/PNG 教材仍相容。
 4. 提供 /api/slides/<id> (DELETE)：刪除管理者上傳的教材。
 
 部署需求：
@@ -1170,7 +1170,7 @@ GROUPS = {
     "grpBB": "4 血庫組",
     "grpBact": "5 細菌組",
     "grpHema": "6 血液組",
-    # V5.3.19：PGY 共通資源入口。沿用 group_key 欄位，讓教材、課程、考卷、進度
+    # V5.3.19：PGY 共通資源入口。沿用 group_key 欄位，讓教材、課程、考試、進度
     # 都可以直接使用既有資料模型，不需要另開第二套資料表。
     "grpNew": "新進醫檢師專區",
     "grpPgyDocs": "PGY專用資料放置區",
@@ -1204,7 +1204,7 @@ def has_permission(user, permission):
     return canonical_has_permission(user, permission)
 DEFAULT_TRAINING_AREA = "internal"
 
-# 舊版生化四份考卷保留原 category 代碼，方便既有教材連結與成績紀錄相容；考卷本身已改為動態資料庫管理。
+# 舊版生化四份考試保留原 category 代碼，方便既有教材連結與成績紀錄相容；考試本身已改為動態資料庫管理。
 CATEGORY_LABELS = {
     "subA1": "1-1 一致性與法定傳染病通報",
     "subA2": "1-2 c503一般作業流程與異常訊號故障排除",
@@ -2307,12 +2307,12 @@ def init_quiz_db():
             """)
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS training_area TEXT NOT NULL DEFAULT 'internal'")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS blind_mode BOOLEAN NOT NULL DEFAULT FALSE")
-            # V5.4.0：考卷層級設定。draw_count=0 代表使用全部啟用題目。
+            # V5.4.0：考試層級設定。draw_count=0 代表使用全部啟用題目。
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS draw_count INTEGER NOT NULL DEFAULT 0")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS passing_score INTEGER NOT NULL DEFAULT 80")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS audience TEXT NOT NULL DEFAULT ''")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS draw_rules JSONB NOT NULL DEFAULT '{}'::jsonb")
-            # V5.6.1：出題流程必須經過審核後才能發布；既有考卷視為已審核以維持相容。
+            # V5.6.1：出題流程必須經過審核後才能發布；既有考試視為已審核以維持相容。
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'approved'")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS reviewer_name TEXT NOT NULL DEFAULT ''")
             conn.execute("ALTER TABLE quiz_categories ADD COLUMN IF NOT EXISTS reviewed_at TEXT NOT NULL DEFAULT ''")
@@ -2693,9 +2693,9 @@ def init_teaching_plan_db():
 
 
 def seed_builtin_bio_quizzes():
-    """V5.3.7 一次性 migration：把舊版前端寫死的 4 份生化考卷搬進資料庫。
+    """V5.3.7 一次性 migration：把舊版前端寫死的 4 份生化考試搬進資料庫。
 
-    migration 完成後以 app_meta 記錄，因此管理者日後刪除或修改考卷時，
+    migration 完成後以 app_meta 記錄，因此管理者日後刪除或修改考試時，
     重新啟動服務不會把舊題庫重新塞回來。
     """
     seed_path = BASE_DIR / "data" / "builtin_quiz_seed.json"
@@ -2750,8 +2750,8 @@ def seed_builtin_bio_quizzes():
 def migrate_v540_exam_settings():
     """V5.4.0 一次性相容升級。
 
-    V5.3.x 前台預設每份考卷抽 10 題。第一次啟動 V5.4.0 時，
-    把當下已存在且未設定抽題數的考卷保留為 10 題；之後新建考卷
+    V5.3.x 前台預設每份考試抽 10 題。第一次啟動 V5.4.0 時，
+    把當下已存在且未設定抽題數的考試保留為 10 題；之後新建考試
     仍使用資料表預設 draw_count=0（全部啟用題目）。
     """
     conn, kind = _db_conn()
@@ -2814,7 +2814,7 @@ def resolve_category_label(category, group_key):
 
 
 def category_label_map():
-    """一次讀取所有動態考卷名稱，避免教材清單逐筆連 Supabase 查名稱（N+1）。"""
+    """一次讀取所有動態考試名稱，避免教材清單逐筆連 Supabase 查名稱（N+1）。"""
     labels = dict(CATEGORY_LABELS)
     try:
         labels.update(assessment_repository.category_labels())
@@ -5084,7 +5084,7 @@ def api_ai_generate_questions():
     progress_id = re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("progressId", "") or ""))[:80]
     if progress_id:
         clear_upload_progress(progress_id)
-        set_upload_progress(progress_id, 2, "準備 AI 出題", "正在驗證考卷與教材設定")
+        set_upload_progress(progress_id, 2, "準備 AI 出題", "正在驗證考試與教材設定")
     category_id = str(data.get("quizCategoryId", "")).strip()
     cat = get_quiz_category(category_id)
     if not cat:
@@ -5108,7 +5108,7 @@ def api_ai_generate_questions():
         if not mat or not mat.get("active", True):
             return jsonify({"error": f"找不到指定教材：{mid}"}), 404
         if mat.get("group") != cat.get("group") or mat.get("area") != cat.get("area"):
-            return jsonify({"error": "所選教材與考卷不屬於同一訓練區/組別"}), 400
+            return jsonify({"error": "所選教材與考試不屬於同一訓練區/組別"}), 400
         meta = mat.get("storageMeta") or {}
         if meta.get("generated") and not data.get("allowAiDerivatives"):
             # AI 語音/影片只是原教材的衍生品：預設回到原始教材出題，
@@ -6427,7 +6427,7 @@ def api_dashboard_me():
     active_material_ids = {str(m.get('id', '')) for m in materials if m.get('id')}
     material_done = len(active_material_ids & completed_material_ids)
 
-    # 一份已發布考卷只要有完成且達該卷及格分數的紀錄，即視為已通過。
+    # 一份已發布考試只要有完成且達該卷及格分數的紀錄，即視為已通過。
     passed_quiz_ids = set()
     pending_review_count = 0
     for rec in records:

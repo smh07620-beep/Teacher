@@ -13,7 +13,7 @@
   let reconcileScheduled=false;
 
   function stepper(step){
-    const labels=['選擇考卷','編輯題目','預覽確認'];
+    const labels=['選擇考試','編輯題目','預覽確認'];
     return `<div class="grid grid-cols-3 gap-2 mb-5">${labels.map((label,i)=>{const n=i+1,done=n<step,active=n===step;return `<div class="rounded-xl border px-3 py-2 text-center ${active?'border-teal-300 bg-teal-50 text-teal-900':done?'border-emerald-200 bg-emerald-50 text-emerald-800':'border-slate-200 bg-white text-slate-400'}"><div class="text-xs font-black">${done?'✓':n}</div><div class="mt-0.5 text-xs font-bold">${label}</div></div>`;}).join('')}</div>`;
   }
 
@@ -55,7 +55,7 @@
     details.setAttribute('aria-hidden','true');
     const summary=document.createElement('summary');
     summary.className='cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3';
-    summary.innerHTML='<span><span class="font-black text-slate-900">建立整套課程</span><span class="ml-2 text-xs text-slate-500">課程＋教材＋考卷</span></span><span class="text-xs font-bold text-violet-700">收合</span>';
+    summary.innerHTML='<span><span class="font-black text-slate-900">建立整套課程</span><span class="ml-2 text-xs text-slate-500">課程＋教材＋考試</span></span><span class="text-xs font-bold text-violet-700">收合</span>';
     card.parentNode?.insertBefore(details,card);
     details.appendChild(summary);
     details.appendChild(card);
@@ -169,7 +169,7 @@
       await window.adminAddQuizQuestion?.(state.question.catId);
       const succeeded=!!before&&!(canonicalQuestion?.value.trim());
       if(!succeeded)throw new Error('題目尚未建立，請檢查欄位或權限後再試。');
-      window.TeacherContentComposer72?.showOutcome?.('success','題目已建立','題目已加入考卷。你可以繼續出下一題，或回到已建立題目清單管理。',[
+      window.TeacherContentComposer72?.showOutcome?.('success','題目已建立','題目已加入考試。你可以繼續出下一題，或回到已建立題目清單管理。',[
         {label:'回到已建立題目',run:async()=>{window.teacherContentStudioClose?.();await window.AppWorkspaceRoutes.open('assessment');await window.renderAdminQuizCategories?.(true);const panel=document.getElementById(`qpanel-${state.question.catId}`);if(panel?.classList.contains('hidden'))await window.toggleQuizQuestionsPanel?.(state.question.catId);panel?.scrollIntoView({behavior:'smooth',block:'start'});scheduleReconcile();}},
         {label:'繼續出下一題',primary:true,run:()=>{state.question.draft=null;window.teacherContentStudioOpen?.();renderQuestionEdit();}}
       ]);

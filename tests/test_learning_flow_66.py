@@ -103,7 +103,7 @@ class LearningFlow66Tests(
         for marker in (
             "Teacher 6.6 M3 · empty exam guard",
             "teacher66ShowEmptyExam",
-            "此考卷尚待題庫建置",
+            "此考試尚待題庫建置",
             "尚待題庫建置・目前 0 題",
             "data-empty-exam",
             "data-exam-not-ready",

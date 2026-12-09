@@ -114,7 +114,7 @@
     return `<button type="button" data-teacher-action-index="${index}" data-teacher-action-kind="${escapeHtml(item.kind || '')}" data-teacher-action-id="${escapeHtml(item.id || '')}" class="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">${escapeHtml(item.actionLabel || '前往處理')}</button>`;
   }
 
-  // 草稿（課程／考卷）可以直接從待辦刪除；伺服器仍會檢查權限與範圍。
+  // 草稿（課程／考試）可以直接從待辦刪除；伺服器仍會檢查權限與範圍。
   function deleteDraftButton(item, index) {
     if (item.kind !== 'draft') return '';
     return `<button type="button" data-teacher-draft-delete-index="${index}" class="shrink-0 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-black text-rose-700 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60">刪除草稿</button>`;
@@ -124,10 +124,10 @@
     const isExam = Boolean(item.examId);
     const id = String(isExam ? item.examId : (item.courseId || item.resourceId || item.id || ''));
     if (!id) return false;
-    const label = String(item.title || (isExam ? '這份考卷' : '這門課程')).replace(/^考卷：/, '');
+    const label = String(item.title || (isExam ? '這份考試' : '這門課程')).replace(/^考試：/, '');
     const note = isExam
-      ? '會刪除這份草稿考卷與它的題目。'
-      : '只會刪除課程本身；底下的教材與考卷會保留，變成「未關聯」。';
+      ? '會刪除這份草稿考試與它的題目。'
+      : '只會刪除課程本身；底下的教材與考試會保留，變成「未關聯」。';
     if (!window.confirm(`確定刪除草稿「${label}」嗎？\n\n${note}\n刪除後無法復原。`)) return false;
     const url = isExam ? `/api/quiz-categories/${encodeURIComponent(id)}` : `/api/courses/${encodeURIComponent(id)}`;
     const response = await fetch(url, {method: 'DELETE', credentials: 'same-origin'});
@@ -267,10 +267,10 @@
     }, 160);
   }
 
-  // 老師未完成的考卷：已審核→直接進發布；否則回到出題。
+  // 老師未完成的考試：已審核→直接進發布；否則回到出題。
   async function openExamDraft(examId, ready, item) {
-    // 待辦會列出所有範圍的草稿考卷；考卷頁只顯示目前的訓練區／組別，
-    // 所以要切到這份考卷所在的範圍，避免「待辦有、考卷頁找不到」。
+    // 待辦會列出所有範圍的草稿考試；考試頁只顯示目前的訓練區／組別，
+    // 所以要切到這份考試所在的範圍，避免「待辦有、考試頁找不到」。
     // 頁面切換（show）會重設下拉選單，因此「先切頁、再設範圍、再重新載入」。
     const area = String(item?.area || ''), group = String(item?.group || '');
     await window.AppWorkspaceRoutes.show('assessment', true);
@@ -287,7 +287,7 @@
     setSelect(groupSelect, group);
     if (area || group) await Promise.resolve(window.renderAdminQuizCategories?.(true));
     const opener = ready ? window.adminOpenExamPublish : window.openTeacherContentExam;
-    if (typeof opener !== 'function') throw new Error('找不到開啟考卷的功能');
+    if (typeof opener !== 'function') throw new Error('找不到開啟考試的功能');
     return opener(examId);
   }
 
@@ -400,7 +400,7 @@
     }
   }
 
-  // 通知中心的連結帶有 examId 時，進來後直接接回那份考卷。
+  // 通知中心的連結帶有 examId 時，進來後直接接回那份考試。
   const linkedExamId = new URLSearchParams(window.location.search).get('examId');
   if (linkedExamId && new URLSearchParams(window.location.search).get('workspace') === 'assessment') {
     setTimeout(() => { openExamDraft(linkedExamId, false).catch(() => {}); }, 1200);

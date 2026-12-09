@@ -101,7 +101,7 @@
       chip('教材完成', `${Number(online.materialsCompleted || 0)}/${Number(online.materialsTotal || 0)}`),
       chip('整體學習進度', `${Number(online.percent || 0)}%`),
       chip('進行中課程', String(Number(online.activeCourses || 0))),
-      chip('待完成考核', String(Number(online.examsPending || 0))),
+      chip('待完成考試', String(Number(online.examsPending || 0))),
       chip('考試平均', numberOrDash(s.averageExamScore), '/ 100')
     ];
     if (includePgy) {

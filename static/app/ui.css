@@ -1,0 +1,128 @@
+/* 全站外觀規則（2026-12 改版）——所有新畫面只用這一份。
+ * 字級 3 種＋標題 1 種；按鈕主要／次要 2 種；卡片 1 種；狀態色 4 種；區域色只用在頂部色帶。 */
+:root{
+  --ui-font:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  --ui-fs-sm:13px;--ui-fs:15px;--ui-fs-lg:20px;--ui-fs-title:26px;
+  --ui-sp-1:4px;--ui-sp-2:8px;--ui-sp-3:12px;--ui-sp-4:16px;--ui-sp-5:24px;--ui-sp-6:32px;
+  --ui-r:10px;--ui-r-lg:16px;
+  --ui-ink:#24302a;--ui-muted:#5f6b65;--ui-faint:#8a948f;
+  --ui-line:#e1e7e3;--ui-bg:#f6f7f4;--ui-surface:#fff;--ui-soft:#eef3f0;
+  --ui-primary:#2f6b4f;--ui-primary-hover:#245a41;--ui-on-primary:#fff;
+  /* 區域色：只用在頂部色帶與區域標籤 */
+  --ui-area-internal:#2f6b4f;--ui-area-pgy:#5b4fb3;
+  /* 狀態色：全站一致 */
+  --ui-done:#2f7d4f;--ui-done-bg:#e6f3ea;
+  --ui-doing:#2563a8;--ui-doing-bg:#e7f0fa;
+  --ui-wait:#68716c;--ui-wait-bg:#eef0ee;
+  --ui-late:#b23b32;--ui-late-bg:#fbeceb;
+  --ui-shadow:0 1px 2px rgba(36,48,42,.06),0 4px 14px rgba(36,48,42,.06);
+  --ui-shadow-pop:0 12px 32px rgba(36,48,42,.16);
+}
+.ui,.ui *{box-sizing:border-box}
+.ui{font-family:var(--ui-font);font-size:var(--ui-fs);line-height:1.65;color:var(--ui-ink)}
+.ui h1{font-size:var(--ui-fs-title);line-height:1.3;margin:0;font-weight:700}
+.ui h2{font-size:var(--ui-fs-lg);line-height:1.35;margin:0;font-weight:700}
+.ui h3{font-size:var(--ui-fs);margin:0;font-weight:700}
+.ui-muted{color:var(--ui-muted)}.ui-small{font-size:var(--ui-fs-sm)}
+
+/* 按鈕：主要（深綠，全頁只亮一顆）／次要 */
+.ui-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:var(--ui-r);border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-ink);font:inherit;font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s}
+.ui-btn:hover{background:var(--ui-soft)}
+.ui-btn:focus-visible{outline:3px solid rgba(47,107,79,.3);outline-offset:2px}
+.ui-btn-primary{background:var(--ui-primary);border-color:var(--ui-primary);color:var(--ui-on-primary)}
+.ui-btn-primary:hover{background:var(--ui-primary-hover)}
+.ui-btn[disabled]{opacity:.5;cursor:not-allowed}
+.ui-btn-block{width:100%}
+
+/* 卡片 */
+.ui-card{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);padding:var(--ui-sp-4);box-shadow:var(--ui-shadow)}
+a.ui-card{display:block;color:inherit;text-decoration:none;transition:border-color .15s,box-shadow .15s}
+a.ui-card:hover{border-color:#c7d3cc;box-shadow:var(--ui-shadow-pop)}
+
+/* 狀態標籤 */
+.ui-status{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:var(--ui-fs-sm);font-weight:600;white-space:nowrap}
+.ui-status-done{background:var(--ui-done-bg);color:var(--ui-done)}
+.ui-status-doing{background:var(--ui-doing-bg);color:var(--ui-doing)}
+.ui-status-wait{background:var(--ui-wait-bg);color:var(--ui-wait)}
+.ui-status-late{background:var(--ui-late-bg);color:var(--ui-late)}
+.ui-status-new{background:var(--ui-soft);color:var(--ui-muted)}
+
+/* 進度條 */
+.ui-progress{height:8px;border-radius:999px;background:var(--ui-soft);overflow:hidden}
+.ui-progress>i{display:block;height:100%;background:var(--ui-done);border-radius:inherit}
+
+/* 空狀態、載入中 */
+.ui-empty{padding:var(--ui-sp-6) var(--ui-sp-4);text-align:center;color:var(--ui-muted)}
+.ui-empty svg{width:56px;height:56px;color:#b9c7bf;margin-bottom:8px}
+.ui-skel{border-radius:8px;background:linear-gradient(90deg,#eceeea 25%,#f6f7f4 50%,#eceeea 75%);background-size:200% 100%;animation:ui-sweep 1.2s ease-in-out infinite;min-height:1em}
+@keyframes ui-sweep{to{background-position:-200% 0}}
+
+/* 提示（已儲存） */
+.ui-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#24302a;color:#fff;padding:10px 18px;border-radius:999px;font:600 var(--ui-fs)/1.4 var(--ui-font);z-index:2147483000;box-shadow:var(--ui-shadow-pop);opacity:0;transition:opacity .2s}
+.ui-toast.on{opacity:1}
+
+/* ===== 全站功能列 ===== */
+body.ui-shell-on{padding-top:0}
+body.ui-shell-on .v56-header,body.ui-shell-on .v56-bottom-nav,body.ui-shell-on .official-main-header,body.ui-shell-on [data-legacy-shell]{display:none}
+.ui-topbar{position:sticky;top:0;z-index:2147482000;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.4) blur(6px);border-bottom:1px solid var(--ui-line)}
+.ui-topbar[data-area="pgy"]{box-shadow:inset 0 3px 0 var(--ui-area-pgy)}
+.ui-topbar[data-area="internal"]{box-shadow:inset 0 3px 0 var(--ui-area-internal)}
+.ui-topbar-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:var(--ui-sp-4);padding:8px var(--ui-sp-4);min-height:58px}
+.ui-brand{display:flex;align-items:center;gap:8px;color:var(--ui-ink);text-decoration:none;font-weight:700;white-space:nowrap}
+.ui-brand svg{width:30px;height:30px;flex:none}
+.ui-crumbs{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ui-muted);font-size:var(--ui-fs-sm);overflow:hidden;white-space:nowrap}
+.ui-crumbs a{color:var(--ui-muted);text-decoration:none}.ui-crumbs a:hover{color:var(--ui-ink);text-decoration:underline}
+.ui-crumbs b{color:var(--ui-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ui-topbar-spacer{flex:1}
+.ui-search{position:relative}
+.ui-search input{width:240px;min-height:38px;border:1px solid var(--ui-line);border-radius:999px;padding:0 14px 0 34px;font:inherit;font-size:var(--ui-fs-sm);background:var(--ui-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b65' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 11px center/16px no-repeat}
+.ui-search input:focus{outline:none;border-color:var(--ui-primary);background-color:#fff}
+.ui-iconbtn{position:relative;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:999px;border:0;background:transparent;color:var(--ui-ink);cursor:pointer}
+.ui-iconbtn:hover{background:var(--ui-soft)}
+.ui-iconbtn svg{width:21px;height:21px}
+.ui-rel{position:relative}
+.ui-dot.ui-dot-inline{position:static;margin-left:2px}
+.ui-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--ui-late);border:2px solid #fff}
+.ui-me{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--ui-line);background:#fff;font:inherit;font-weight:600;cursor:pointer}
+.ui-me svg{width:20px;height:20px;flex:none}
+.ui-me:hover{background:var(--ui-soft)}
+.ui-pop{position:absolute;right:0;top:calc(100% + 8px);min-width:240px;background:#fff;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);box-shadow:var(--ui-shadow-pop);padding:6px;z-index:2147482500}
+.ui-pop[hidden]{display:none}
+.ui-pop-head{padding:8px 12px;color:var(--ui-muted);font-size:var(--ui-fs-sm);border-bottom:1px solid var(--ui-line);margin-bottom:4px}
+.ui-pop a,.ui-pop button.ui-pop-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;color:var(--ui-ink);text-decoration:none;font:inherit;text-align:left;cursor:pointer}
+.ui-pop a:hover,.ui-pop button.ui-pop-item:hover,.ui-pop a.is-active{background:var(--ui-soft)}
+.ui-pop svg{width:18px;height:18px;color:var(--ui-muted);flex:none}
+.ui-pop-sep{border-top:1px solid var(--ui-line);margin:4px 0}
+.ui-pop-label{padding:6px 12px 2px;color:var(--ui-faint);font-size:12px}
+.ui-count{margin-left:auto;background:var(--ui-soft);color:var(--ui-ink);border-radius:999px;padding:0 8px;font-size:12px;font-weight:700}
+.ui-todo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;color:var(--ui-ink);text-decoration:none}
+.ui-todo:hover{background:var(--ui-soft)}
+.ui-todo small{display:block;color:var(--ui-muted);font-size:var(--ui-fs-sm)}
+.ui-area-tag{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:var(--ui-area-internal)}
+.ui-area-tag[data-area="pgy"]{background:var(--ui-area-pgy)}
+
+/* 教師工具浮動按鈕 */
+.ui-fab{position:fixed;right:20px;bottom:20px;z-index:2147481000}
+.ui-fab>button{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--ui-primary);color:#fff;font:700 var(--ui-fs)/1 var(--ui-font);box-shadow:var(--ui-shadow-pop);cursor:pointer}
+.ui-fab>button svg{width:20px;height:20px}
+.ui-fab[data-area="pgy"]>button{background:var(--ui-area-pgy)}
+.ui-fab .ui-pop{right:0;bottom:calc(100% + 10px);top:auto;min-width:270px}
+
+/* 導覽 */
+.ui-tour{position:fixed;inset:0;z-index:2147483100;background:rgba(20,28,24,.45);display:grid;place-items:center;padding:16px}
+.ui-tour-card{max-width:380px;background:#fff;border-radius:var(--ui-r-lg);padding:var(--ui-sp-5);box-shadow:var(--ui-shadow-pop)}
+.ui-tour-card p{margin:8px 0 16px;color:var(--ui-muted)}
+.ui-tour-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+@media (max-width:760px){
+  .ui-topbar-in{gap:6px;padding:6px 10px;min-height:52px}
+  .ui-brand span,.ui-crumbs,.ui-search input,#ui-bell{display:none}
+  .ui-topbar .ui-search-toggle{display:inline-grid}
+  .ui-search.open input{display:block;position:fixed;left:10px;right:10px;top:58px;width:auto}
+  .ui-me span{display:none}
+  .ui-fab{right:12px;bottom:12px}
+}
+.ui-search-toggle{display:none}
+.ui-search-results{position:absolute;right:0;top:calc(100% + 8px);width:min(420px,92vw)}
+@media (max-width:760px){.ui-search-results{position:fixed;left:10px;right:10px;top:104px;width:auto}}
+@media (prefers-reduced-motion:reduce){.ui-skel{animation:none}.ui-toast{transition:none}}

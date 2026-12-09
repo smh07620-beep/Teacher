@@ -12,7 +12,7 @@ class ContentContainerConvergence77Tests(unittest.TestCase):
     def test_studio_outer_surface_only_exposes_exam_management(self):
         self.assertIn('openTeacherAssessmentWorkspace',self.studio)
         self.assertNotIn('openTeacherAssessmentCreateWorkspace',self.studio)
-        self.assertIn('考卷工作畫面',self.studio)
+        self.assertIn('考試工作畫面',self.studio)
         self.assertNotIn("card('question'",self.studio)
         self.assertNotIn("card('image-question'",self.studio)
         self.assertNotIn("card('video-question'",self.studio)
@@ -43,7 +43,7 @@ class ContentContainerConvergence77Tests(unittest.TestCase):
     def test_ai_uses_current_exam_and_has_bounded_prepare_flow(self):
         self.assertNotIn('chooseExamForAi',self.studio)
         self.assertIn('const deadline=Date.now()+6000',self.studio)
-        for text in ('正在切換考卷工作區','正在讀取考卷','正在開啟題庫','正在掛載 AI 出題工作室','↻ 重新嘗試'):
+        for text in ('正在切換考試工作區','正在讀取考試','正在開啟題庫','正在掛載 AI 出題工作室','↻ 重新嘗試'):
             self.assertIn(text,self.studio)
 
     def test_ai_primary_surface_is_purpose_plus_count(self):

@@ -58,7 +58,7 @@ class AiAuthoringUxConvergence76Tests(unittest.TestCase):
         panels = ROOT.joinpath('static/teacher-content-tool-panels-710.js').read_text(encoding='utf-8')
         csp = ROOT.joinpath('static/system-csp-actions.js').read_text(encoding='utf-8')
         self.assertIn('data-csp-click="aiGoBackToExam(', ai)
-        self.assertNotIn('data-csp-click="aiGoReviewQuestions(', ai)  # 只保留一個「返回考卷」
+        self.assertNotIn('data-csp-click="aiGoReviewQuestions(', ai)  # 只保留一個「返回考試」
         for action in ('aiGoReviewQuestions', 'aiGoBackToExam'):
             self.assertIn(f"window.{action}=", ai)
             self.assertIn(f"'{action}'", csp)

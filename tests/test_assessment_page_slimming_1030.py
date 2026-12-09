@@ -14,7 +14,7 @@ class AssessmentPageSlimmingTests(unittest.TestCase):
     def test_tab_bar_replaces_flow_chips_and_review_shortcut(self):
         js = read("teacher-workspace-1014.js")
         self.assertIn("data-assessment-tab-1030", js)
-        for label in ("📝 考卷", "待批改", "歷史紀錄", "教學分析"):
+        for label in ("📝 考試", "待批改", "歷史紀錄", "教學分析"):
             self.assertIn(label, js)
         self.assertNotIn("teacher-assessment-step-1014", js)
         self.assertNotIn("ensureAssessmentReviewShortcut", js)
@@ -32,7 +32,7 @@ class AssessmentPageSlimmingTests(unittest.TestCase):
         js = read("admin-question-bank.js")
         self.assertEqual(js.count("data-quiz-primary-1030"), 1)
         labels = set(re.findall(r"primary:'([^']+)'", js))
-        self.assertEqual(labels, {"繼續編輯", "發布", "查看考卷"})
+        self.assertEqual(labels, {"繼續編輯", "發布", "查看考試"})
         self.assertIn("whitespace-nowrap", js)
         # delete only through the ⋯ menu, which keeps the cascade confirm
         self.assertEqual(js.count('data-csp-click="adminDeleteQuizCategory'), 1)

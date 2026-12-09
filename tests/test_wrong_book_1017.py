@@ -28,7 +28,7 @@ class WrongBookTests(unittest.TestCase):
               "answerConfig": {"reviewSource": {"materialId": "m1", "page": 4}}}
         q2 = {"id": "q2", "question": "第二題", "options": ["A", "B"], "correct": 1}
         for aid, when in (("a1", "2026-10-01"), ("a2", "2026-10-10")):
-            conn.execute("INSERT INTO exam_attempts VALUES (?,?,?,?,?,?,?)", (aid, "stu", "submitted", "cat", "生化考卷", json.dumps([q1, q2]), when))
+            conn.execute("INSERT INTO exam_attempts VALUES (?,?,?,?,?,?,?)", (aid, "stu", "submitted", "cat", "生化考試", json.dumps([q1, q2]), when))
         rows = [("q1", "a1", "1", 0), ("q2", "a1", "0", 0), ("q1", "a2", "1", 0), ("q2", "a2", "1", 1)]
         conn.executemany("INSERT INTO question_attempt_analytics VALUES (?,?,?,?, '')", rows)
         with mock.patch.object(wrong_book.repo, "_connect", return_value=(_NoClose(conn), "sqlite")):

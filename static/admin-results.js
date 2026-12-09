@@ -9,7 +9,7 @@
     if(!r) return;
     currentReviewRecordIndex = index;
     const essays = (r.answersDetail || []).map((a,i)=>({a,i})).filter(x=>x.a.questionType === 'essay');
-    if(!essays.length){ alert('此考卷沒有問答題。'); return; }
+    if(!essays.length){ alert('此考試沒有問答題。'); return; }
     document.getElementById('essay-review-panel').classList.remove('hidden');
     document.getElementById('essay-review-meta').textContent = `${r.name}｜${r.empId}｜${r.quizTitle}｜目前：${r.reviewStatus==='pending'?'待批改':`${r.score} 分`}`;
     const reviewerInput = document.getElementById('essay-reviewer-name');

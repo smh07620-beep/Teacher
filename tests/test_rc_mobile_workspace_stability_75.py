@@ -28,7 +28,7 @@ class RcMobileWorkspaceStability75Tests(unittest.TestCase):
         self.assertIn("if(action==='ai')return mountAiPanel(catId);", self.studio)
         self.assertNotIn('chooseExamForAi', self.studio)
         self.assertNotIn("assessment681Tab?.('ai')", self.studio)
-        self.assertIn('已鎖定目前考卷；關聯教材會自動帶入', self.studio)
+        self.assertIn('已鎖定目前考試；關聯教材會自動帶入', self.studio)
 
     def test_modified_browser_javascript_syntax(self):
         for asset in ('admin-workspace.js', 'admin-question-bank.js', 'teacher-content-studio-71.js'):

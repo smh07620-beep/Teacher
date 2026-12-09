@@ -39,7 +39,7 @@ class AdminWorkspaceInformationArchitecture681Tests(unittest.TestCase):
             'admin-course-summary-grid',
             '課程',
             '教材',
-            '考卷',
+            '考試',
             '待整理',
             'admin-course-list',
         ):

@@ -87,7 +87,7 @@
   function syncAssessmentScope() {
     const area = document.getElementById('admin-quiz-area');
     const group = document.getElementById('admin-quiz-group');
-    // 使用者已經選好的訓練區／組別要保留：這個函式每次重畫考卷清單都會被呼叫，
+    // 使用者已經選好的訓練區／組別要保留：這個函式每次重畫考試清單都會被呼叫，
     // 若一律改回網址或預設組別，切換組別時選單會立刻跳回生化組。
     const chosen = { area: area?.value || '', group: group?.value || '' };
     window.populateAdminGroupSelects?.();
@@ -120,7 +120,7 @@
     box.className = 'mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950';
     const text = document.createElement('div');
     text.className = 'font-bold';
-    text.textContent = `目前範圍（${scope.area} / ${scope.group}）沒有讀到可管理考卷。教材轉檔失敗不會刪除考卷資料。`;
+    text.textContent = `目前範圍（${scope.area} / ${scope.group}）沒有讀到可管理考試。教材轉檔失敗不會刪除考試資料。`;
     const actions = document.createElement('div');
     actions.className = 'mt-3 flex flex-wrap gap-2';
     const refresh = document.createElement('button');

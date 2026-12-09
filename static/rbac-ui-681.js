@@ -115,7 +115,7 @@ window.TeacherRBAC681Ready = (async function () {
         entryIcon: '👨‍🏫',
         entryLabel: '教師工作區',
         heading: '組別教學工作區',
-        summary: '管理所屬組別的教材、題庫、考卷、評核與成績。',
+        summary: '管理所屬組別的教材、題庫、考試、評核與成績。',
         teachingLabel: '組內課程與評量',
         evaluationLabel: '學員評核與成績',
         platformLabel: '教學工具'
@@ -127,7 +127,7 @@ window.TeacherRBAC681Ready = (async function () {
         entryIcon: '👨‍🏫',
         entryLabel: '教師工作區',
         heading: '教師工作區',
-        summary: '只顯示教學內容、題庫考卷與自己負責學員相關功能。',
+        summary: '只顯示教學內容、題庫考試與自己負責學員相關功能。',
         teachingLabel: '課程、教材與評量',
         evaluationLabel: '負責學員與成績',
         platformLabel: '教學工具'

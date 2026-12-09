@@ -95,7 +95,7 @@
   };
 
   window.loadQuizQuestionsIntoPanel = async function(catId){
-    // 優先取「看得見」的那份面板（同一份考卷可能同時有隱藏的原始面板與搬進工作畫面的那份）。
+    // 優先取「看得見」的那份面板（同一份考試可能同時有隱藏的原始面板與搬進工作畫面的那份）。
     const pick=name=>typeof window.pickQuestionEl==='function'?window.pickQuestionEl(name,catId):document.getElementById(`${name}-${catId}`);
     const list=pick('qlist');
     if(list) list.innerHTML='<p class="text-xs text-slate-400 py-3">讀取題庫中…</p>';
@@ -255,7 +255,7 @@
       return;
     }
     const detail=bad?`\n\n有 ${bad} 項問題將會略過：\n${(check.errors||[]).slice(0,8).join('\n')}${bad>8?`\n…另有 ${bad-8} 項`:''}`:'';
-    if(!confirm(`檢查完成：共 ${total} 題，可匯入 ${good} 題。${detail}\n\n確定匯入這 ${good} 題？匯入後考卷需重新審核。`)) return;
+    if(!confirm(`檢查完成：共 ${total} 題，可匯入 ${good} 題。${detail}\n\n確定匯入這 ${good} 題？匯入後考試需重新審核。`)) return;
     // Step 2: real import.
     let d;
     try{ d=await post(false); }catch(e){ alert(e.message); return; }

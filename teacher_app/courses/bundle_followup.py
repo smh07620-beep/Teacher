@@ -135,7 +135,7 @@ def validate_bundle_target(
     if expected_category and str(category or "") != expected_category:
         raise ApiError(
             "FOLLOWUP_EXAM_MISMATCH",
-            "教材操作的考卷關聯與原建立流程不一致。",
+            "教材操作的考試關聯與原建立流程不一致。",
             status=409,
         )
 

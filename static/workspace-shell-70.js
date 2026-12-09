@@ -223,7 +223,7 @@
       <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div class="flex items-start justify-between gap-3 flex-wrap">
           <div><h4 class="font-black text-slate-950 text-lg">🔎 稽核／唯讀紀錄</h4>
-          <p class="text-xs text-slate-500 mt-1">顯示 PGY 流程與帳號、考卷、題目、教材、AI、備份還原等系統管理事件。所有資料皆為唯讀。</p></div>
+          <p class="text-xs text-slate-500 mt-1">顯示 PGY 流程與帳號、考試、題目、教材、AI、備份還原等系統管理事件。所有資料皆為唯讀。</p></div>
           <button id="audit-refresh-70" type="button" class="text-xs border border-slate-300 bg-white px-3 py-2 rounded-xl">🔄 更新</button>
         </div>
         <div id="audit-status-70" class="text-xs text-slate-500">讀取中…</div>

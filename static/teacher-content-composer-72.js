@@ -52,7 +52,7 @@
     const {area,group}=scope();
     const response=await fetch(`/api/quiz-categories?area=${encodeURIComponent(area)}&group=${encodeURIComponent(group)}`,{credentials:'same-origin'});
     const data=await response.json().catch(()=>[]);
-    if(!response.ok)throw new Error(data.error||'無法讀取考卷清單');
+    if(!response.ok)throw new Error(data.error||'無法讀取考試清單');
     return Array.isArray(data)?data:[];
   }
 
@@ -62,12 +62,12 @@
 
   async function renderQuestionStart(preset){
     const host=body();if(!host)return;
-    host.innerHTML=`${stepper(1)}<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">正在讀取目前組別的考卷…</div>`;
+    host.innerHTML=`${stepper(1)}<div class="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">正在讀取目前組別的考試…</div>`;
     try{
       const categories=await loadCategories();
-      if(!categories.length){host.innerHTML=`${stepper(1)}<div class="rounded-2xl border border-amber-200 bg-amber-50 p-5"><h4 class="font-black text-amber-950">目前還沒有考卷</h4><p class="mt-1 text-sm text-amber-800">考卷由「建立課程」第 3 步建立；請先建立課程與考卷，再回來新增題目。</p><div class="mt-4 flex gap-2"><button data-studio-action="course" class="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white">前往建立課程</button><button data-studio-back class="rounded-xl border bg-white px-4 py-2 text-sm font-bold">返回</button></div></div>`;return;}
+      if(!categories.length){host.innerHTML=`${stepper(1)}<div class="rounded-2xl border border-amber-200 bg-amber-50 p-5"><h4 class="font-black text-amber-950">目前還沒有考試</h4><p class="mt-1 text-sm text-amber-800">考試由「建立課程」第 3 步建立；請先建立課程與考試，再回來新增題目。</p><div class="mt-4 flex gap-2"><button data-studio-action="course" class="rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white">前往建立課程</button><button data-studio-back class="rounded-xl border bg-white px-4 py-2 text-sm font-bold">返回</button></div></div>`;return;}
       const title=preset==='image'?'圖片判讀題':preset==='video'?'影片互動題':'一般考題';
-      host.innerHTML=`${stepper(1)}<div class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-5"><h4 class="text-lg font-black text-slate-900">${esc(title)}</h4><p class="mt-1 text-xs text-slate-500">第一步先選考卷；下一步只顯示這種題型需要的欄位。</p><label class="mt-4 block text-sm font-bold text-slate-700">加入哪一份考卷？<select id="composer-question-exam-72" class="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">${categories.map(c=>`<option value="${esc(c.id)}">${esc(c.title||c.id)}</option>`).join('')}</select></label>${preset==='image'?imageKindOptions():''}<div class="mt-5 flex justify-between gap-2"><button data-studio-back class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">取消</button><button data-composer-question-next data-preset="${esc(preset)}" class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-black text-white">下一步：編輯題目</button></div></div>`;
+      host.innerHTML=`${stepper(1)}<div class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-5"><h4 class="text-lg font-black text-slate-900">${esc(title)}</h4><p class="mt-1 text-xs text-slate-500">第一步先選考試；下一步只顯示這種題型需要的欄位。</p><label class="mt-4 block text-sm font-bold text-slate-700">加入哪一份考試？<select id="composer-question-exam-72" class="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">${categories.map(c=>`<option value="${esc(c.id)}">${esc(c.title||c.id)}</option>`).join('')}</select></label>${preset==='image'?imageKindOptions():''}<div class="mt-5 flex justify-between gap-2"><button data-studio-back class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">取消</button><button data-composer-question-next data-preset="${esc(preset)}" class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-black text-white">下一步：編輯題目</button></div></div>`;
     }catch(error){host.innerHTML=`${stepper(1)}<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message)}</div>`;}
   }
 
@@ -128,7 +128,7 @@
       await window.adminAddQuizQuestion?.(catId);
       const succeeded=!!before&&!(question?.value.trim());
       if(!succeeded)return;
-      showOutcome('success','題目已建立','題目已加入這份考卷的題庫。接下來可以繼續出題，或回到題庫檢查排序與啟用狀態。',[
+      showOutcome('success','題目已建立','題目已加入這份考試的題庫。接下來可以繼續出題，或回到題庫檢查排序與啟用狀態。',[
         {label:'回題庫',run:()=>document.getElementById(`qlist-${catId}`)?.scrollIntoView({behavior:'smooth',block:'start'})},
         {label:'繼續出下一題',primary:true,run:()=>{const tag=document.getElementById(`qform-${catId}-tag`);if(imageKind&&tag&&!tag.value)tag.value=imageKind;paintQuestionPreview(catId,document.querySelector('[data-composer-question-preview]'));question?.scrollIntoView({behavior:'smooth',block:'center'});question?.focus();}}
       ]);
@@ -141,7 +141,7 @@
     const host=question.closest('.rounded-xl')||question.parentElement;if(!host)return;
     if(imageKind){const tag=document.getElementById(`qform-${catId}-tag`);if(tag&&!tag.value)tag.value=imageKind;}
     const existing=host.querySelector('[data-composer-question-guide]');if(existing){paintQuestionPreview(catId,host.querySelector('[data-composer-question-preview]'));return;}
-    const guide=document.createElement('div');guide.dataset.composerQuestionGuide='1';guide.className='rounded-2xl border border-teal-200 bg-teal-50/70 p-3';guide.innerHTML=`${stepper(2,['選擇考卷','編輯題目','學生預覽'])}<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-sm font-black text-teal-950">教師出題導引</div><div class="text-xs text-teal-700 mt-0.5">必要欄位先完成；右下方會即時呈現學生看到的題目。</div></div><span class="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-teal-700">${preset==='image'?'圖片判讀題':preset==='video'?'影片互動題':'一般考題'}</span></div>`;
+    const guide=document.createElement('div');guide.dataset.composerQuestionGuide='1';guide.className='rounded-2xl border border-teal-200 bg-teal-50/70 p-3';guide.innerHTML=`${stepper(2,['選擇考試','編輯題目','學生預覽'])}<div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-sm font-black text-teal-950">教師出題導引</div><div class="text-xs text-teal-700 mt-0.5">必要欄位先完成；右下方會即時呈現學生看到的題目。</div></div><span class="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-teal-700">${preset==='image'?'圖片判讀題':preset==='video'?'影片互動題':'一般考題'}</span></div>`;
     host.prepend(guide);
     const preview=document.createElement('div');preview.dataset.composerQuestionPreview='1';preview.className='rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4';preview.innerHTML=`<div class="mb-3 flex items-center justify-between"><div><div class="text-sm font-black text-indigo-950">③ 學生預覽</div><div class="text-xs text-indigo-700">只模擬學員看到的內容，不會顯示答案。</div></div><span data-preview-readiness class="rounded-full bg-amber-100 px-2 py-1 text-xs font-bold text-amber-800">建立前檢查</span></div><div data-preview-media></div><div data-preview-question class="font-black text-slate-900"></div><div data-preview-options class="mt-3 space-y-2"></div><div data-preview-answer class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800"></div>`;
     const add=[...host.querySelectorAll('button')].find(b=>b.getAttribute('onclick')?.includes('adminAddQuizQuestion'));

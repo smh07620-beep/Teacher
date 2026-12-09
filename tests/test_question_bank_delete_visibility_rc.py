@@ -9,11 +9,11 @@ QUESTION_PANEL = ROOT / "static" / "admin-question-panel.js"
 def test_question_delete_actions_are_visible_and_explicit():
     source = QUESTION_BANK.read_text(encoding="utf-8")
     assert "window.exposeQuestionDeleteActions" in source
-    assert "🗑️ 刪除考卷" in source
+    assert "🗑️ 刪除考試" in source
     assert "🗑️ 刪除已選題目" in source
     assert "🗑️ 刪除" in source
     assert "MutationObserver" in source
-    # 1030: 刪除考卷 lives only inside the ⋯ menu (one primary button per row).
+    # 1030: 刪除考試 lives only inside the ⋯ menu (one primary button per row).
     overflow_menu = source.index('<details data-quiz-overflow-78')
     delete_menu = source.index('data-csp-click="adminDeleteQuizCategory', overflow_menu)
     assert delete_menu > overflow_menu

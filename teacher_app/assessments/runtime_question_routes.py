@@ -540,7 +540,7 @@ def register_runtime_question_routes(owner, *, runtime: QuestionRuntime | None =
         if denied:
             return denied
         data = request.get_json(silent=True) or {}
-        # 同一份考卷已有出題工作在跑時不重複送出（避免白白消耗 Gemini 每天 20 次等免費額度），
+        # 同一份考試已有出題工作在跑時不重複送出（避免白白消耗 Gemini 每天 20 次等免費額度），
         # 直接回傳進行中的工作，讓畫面接續顯示進度。逾時（預設 20 分鐘）的舊工作不會鎖住。
         category_id = str(data.get("quizCategoryId") or "").strip()
         if category_id:

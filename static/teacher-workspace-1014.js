@@ -218,7 +218,7 @@
         <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           ${guideCard('1','課程設定','填寫課程名稱與範圍；有指派權限時，同一步設定學習對象、學習要求（指定完成／自由選讀）與完成期限。')}
           ${guideCard('2','教材＋AI','上傳新教材或選擇既有教材，先確認系統辨識；需要時才從這一步啟動 AI PowerPoint、講稿／配音或影片製作，完成後會回到原課程。')}
-          ${guideCard('3','評量／考卷','可以選擇稍後建立、教師自己出題，或讓 AI 產生候選題；Blueprint 與題型配額收在進階設定。')}
+          ${guideCard('3','評量／考試','可以選擇稍後建立、教師自己出題，或讓 AI 產生候選題；Blueprint 與題型配額收在進階設定。')}
           ${guideCard('4','確認發布','最後確認教材、評量、學習指派與 AI 產物；只有正式發布後，學員才會看到這門課。')}
         </div>
         <div class="mt-3 rounded-xl border border-slate-200 bg-white/80 px-3 py-2">
@@ -467,7 +467,7 @@
     markTeacherNav('announcements');
   }
 
-  // 評量頁上方分頁列：考卷｜待批改(n)｜歷史紀錄｜教學分析。
+  // 評量頁上方分頁列：考試｜待批改(n)｜歷史紀錄｜教學分析。
   // 取代舊的六顆流程晶片、四張統計卡與「待批改→歷史紀錄」捷徑區塊。
   function setAssessmentTab(name) {
     const flow = document.getElementById('teacher-assessment-flow-1014');
@@ -490,7 +490,7 @@
       flow.setAttribute('role', 'tablist');
       flow.setAttribute('aria-label', '評量與追蹤');
       flow.innerHTML = `
-        <button type="button" role="tab" data-assessment-tab-1030="exams" class="teacher-assessment-tab-1030 is-active" aria-selected="true">📝 考卷</button>
+        <button type="button" role="tab" data-assessment-tab-1030="exams" class="teacher-assessment-tab-1030 is-active" aria-selected="true">📝 考試</button>
         <button type="button" role="tab" id="teacher-open-pending-review-1014" data-assessment-tab-1030="pending" class="teacher-assessment-tab-1030" aria-selected="false">待批改<span id="teacher-assessment-pending-badge-1030" class="teacher-assessment-badge-1030 hidden">0</span></button>
         <button type="button" role="tab" id="teacher-open-review-1014" data-assessment-tab-1030="history" class="teacher-assessment-tab-1030" aria-selected="false">歷史紀錄</button>
         <button type="button" role="tab" id="teacher-open-overdue-1019" data-assessment-tab-1030="overdue" class="teacher-assessment-tab-1030" aria-selected="false">未完成名單</button>

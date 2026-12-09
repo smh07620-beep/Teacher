@@ -218,7 +218,7 @@
   async function goToExam(catId) {
     const meta = categories().find(c => String(c.id) === String(catId)) || {};
     if (isLocked(meta.courseId)) {
-      alert(gateFor(meta.courseId)?.reason || '讀完教材後解鎖考卷。');
+      alert(gateFor(meta.courseId)?.reason || '讀完教材後解鎖考試。');
       return;
     }
     if (typeof window.openCourseExam === 'function') await window.openCourseExam(catId);
@@ -229,7 +229,7 @@
   function rememberExam(catId) {
     const data = (g('allQuizData') || {})[catId] || {};
     const meta = categories().find(c => String(c.id) === String(catId)) || {};
-    ss.set(RETURN_KEY, {catId, title: data.title || meta.title || '考卷', courseId: data.courseId || meta.courseId || '', submitted: Boolean((g('isSubmittedMap') || {})[catId])});
+    ss.set(RETURN_KEY, {catId, title: data.title || meta.title || '考試', courseId: data.courseId || meta.courseId || '', submitted: Boolean((g('isSubmittedMap') || {})[catId])});
   }
   function backToStudy(module) {
     const catId = g('currentCatKey');

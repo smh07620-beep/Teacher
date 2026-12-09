@@ -144,6 +144,11 @@ Add or update tests for at least these cases:
 2. 不覆寫別人的全域函式。需要「某事發生後做什麼」就發事件：`window.dispatchEvent(new CustomEvent('teacher:material-opened', {detail}))`，其他模組 `addEventListener`。
 3. 不用 `MutationObserver` 改畫面；畫面由 render 函式依狀態一次畫好。純監測用途需在檔頭註明。
 4. 不用文字比對判斷狀態，一律看 `data-*` 屬性或狀態物件。
-5. 樣式只用 `static/design-tokens.css` 的 token 與元件 class（`.btn`、`.card`、`.badge`、`.field`、`.skeleton`、`.empty-state`）；新程式不得加 `!important`，不得寫 `text-[11px]` 之類小於 12px 的任意字級。
+5. 2026-12 改版起，新畫面樣式只用 `static/app/ui.css`（`.ui-btn`、`.ui-card`、`.ui-status-*`、`.ui-progress`、`.ui-empty`、`.ui-skel`）；全站功能列與教師工具只由 `static/app/shell.js` 負責。舊畫面暫用 `static/design-tokens.css`。新程式不得加 `!important`，不得寫 `text-[11px]` 之類小於 12px 的任意字級。
 6. `python tools/ui_debt_report.py` 統計補丁檔、`MutationObserver`、`!important`、小字級數量；`tests/test_ui_debt_budget_20261016.py` 只准減少不准增加。
 7. 進度、輪詢類請求要批次或退避（見 `AppApiClient.pollBackoff`），不要每個操作各打一次 API。
+
+
+## 2026-12 改版用詞（全站一致）
+
+教材（要讀／看的）、考試（線上作答；不再用考卷）、實作評核（DOPS、mini-CEX）、討論紀錄、課程。狀態色：完成＝綠、進行中＝藍、等別人處理＝灰、逾期／未通過＝紅；區域色只用在頂部色帶（PGY 紫、院內綠）。

@@ -1,4 +1,4 @@
-"""2026-10-09: 考卷合併成一頁、教材區對齊、配音標記與移除、PGY 學員區塊精簡。"""
+"""2026-10-09: 考試合併成一頁、教材區對齊、配音標記與移除、PGY 學員區塊精簡。"""
 import unittest
 from pathlib import Path
 
@@ -89,10 +89,10 @@ class ExamPublishConsolidationTests(unittest.TestCase):
         self.assertEqual(html.count('data-csp-click="examPrimaryAction()"'), 1)
         self.assertNotIn("✅ 完成審核", html)
         self.assertIn("window.examPrimaryAction = primaryAction", settings)
-        self.assertIn("publish.textContent = published ? '💾 儲存變更' : '🚀 發布考卷'", settings)
+        self.assertIn("publish.textContent = published ? '💾 儲存變更' : '🚀 發布考試'", settings)
         # 結果顯示在頁面上方固定橫幅，且發布成功講明「學員現在看得到」。
         self.assertIn("sticky top-2 z-30", settings)
-        self.assertIn("已發布！學員現在看得到這份考卷", settings)
+        self.assertIn("已發布！學員現在看得到這份考試", settings)
         self.assertIn("⏳ 處理中…", settings)
 
     def test_audience_is_one_block_and_advanced_options_are_collapsed(self):
@@ -201,7 +201,7 @@ class MaterialsManagedInsideEditCourseTests(unittest.TestCase):
     def test_step_two_waits_for_materials_then_advances_itself(self):
         wiz = read("course-wizard-681.js")
         self.assertIn("function maybeAdvanceAfterMaterials()", wiz)
-        self.assertIn("全部完成後會自動前往「評量 / 考卷」", wiz)
+        self.assertIn("全部完成後會自動前往「評量 / 考試」", wiz)
         nxt = wiz[wiz.index("async function next()"):wiz.index("function back()")]
         self.assertIn("state.pendingAdvance=true;announceWaitingForMaterials();return;", nxt)
         self.assertIn("const ok=await create();", nxt)

@@ -3,11 +3,11 @@
 'use strict';
 
 const MODE_META={
-  later:{label:'稍後建立',next:'這次先不建立考卷，可直接前往確認與發布。'},
-  bank:{label:'自己出題',next:'開啟考卷工作區，可逐題建立，也可從既有題庫加入。'},
+  later:{label:'稍後建立',next:'這次先不建立考試，可直接前往確認與發布。'},
+  bank:{label:'自己出題',next:'開啟考試工作區，可逐題建立，也可從既有題庫加入。'},
   ai:{label:'AI 協助出題',next:'開啟 AI 出題工作區；AI 可協助產生單選、多選、是非、填空、問答與影音互動候選題。'},
   atlas:{label:'🔬 用圖譜出題',next:'直接開啟「圖片點選題」：從已發布、已框選標記的圖譜挑一張，讓學員在圖上點出指定的細胞。不必先經過「圖片轉圖譜」。'},
-  blueprint:{label:'Blueprint（進階）',next:'題型配額與抽題規則保留在考卷進階設定，不放在主要建立流程。'}
+  blueprint:{label:'Blueprint（進階）',next:'題型配額與抽題規則保留在考試進階設定，不放在主要建立流程。'}
 };
 const AI_PLAN_META={
   none:{label:'不需要 AI 製作',detail:'直接使用目前教材；未來仍可從課程管理再次進入 AI 製作。'},
@@ -185,7 +185,7 @@ function mount(){
   window.courseWizard681OpenAssessmentAuthoring=openAssessmentAuthoring;
 window.courseWizard681QuickPublishExam=async function(){
   const say=(t,bad)=>{const el=document.getElementById('cw681-exam-quick-status');if(el){el.textContent=t;el.className=`mt-1 text-xs font-bold ${bad?'text-rose-700':'text-emerald-700'}`;}};
-  const id=state.categoryId;if(!id)return say('找不到考卷，請按「前往考卷設定」。',true);
+  const id=state.categoryId;if(!id)return say('找不到考試，請按「前往考試設定」。',true);
   const opensAt=document.getElementById('cw681-exam-opens')?.value||'',closesAt=document.getElementById('cw681-exam-closes')?.value||'';
   if(!opensAt||!closesAt||new Date(opensAt)>=new Date(closesAt))return say('請填開始時間，且最後考核日期要晚於開始時間。',true);
   const call=async(url,method,body)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.issues?.length?`${d.error}：${d.issues.join('、')}`:(d.error||'操作失敗'));return d;};
@@ -197,7 +197,7 @@ window.courseWizard681QuickPublishExam=async function(){
     const fresh=await call(`/api/quiz-categories/${encodeURIComponent(id)}`,'GET');
     if(fresh.reviewStatus!=='approved')await call(`/api/quiz-categories/${encodeURIComponent(id)}/review`,'POST',{});
     await call(`/api/quiz-categories/${encodeURIComponent(id)}/publish`,'POST',{});
-    say('✅ 考卷已發布，正在繼續發布課程…');
+    say('✅ 考試已發布，正在繼續發布課程…');
     await publishAndOpenCourseWorkspace();
   }catch(e){say(`❌ ${e.message}`,true);}
 };
@@ -230,7 +230,7 @@ function actionFooter(){
 
 function render(){
   const root=el('course-wizard-681');if(!root)return;
-  const steps=['課程設定','教材＋AI','評量／考卷','確認發布'];
+  const steps=['課程設定','教材＋AI','評量／考試','確認發布'];
   root.innerHTML=`<div class="flex flex-wrap gap-2">${steps.map((name,i)=>`<span class="rounded-full px-3 py-1 text-xs font-bold ${state.step===i+1?'bg-violet-700 text-white':state.step>i+1?'bg-violet-100 text-violet-800':'bg-slate-100 text-slate-500'}">${i+1} ${name}</span>`).join('')}</div><div class="rounded-xl border border-violet-200 bg-violet-50/30 p-4"><div id="cw681-step"></div><div class="mt-4 flex justify-between gap-2"><button ${state.step===1||state.busy?'disabled':''} data-csp-click="courseWizard681Back()" class="rounded border px-4 py-2 text-sm disabled:opacity-40">上一步</button>${actionFooter()}</div><div id="cw681-status" class="mt-3 text-xs text-violet-900"></div></div>`;
   const box=el('cw681-step');
   if(state.step===1){box.innerHTML=stepOne();bindStepOneControls();}
@@ -278,8 +278,8 @@ function stepOne(){
   const editNote=state.editing?`<div class="md:col-span-2 rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900"><b>✏️ 正在編輯既有課程</b><p class="mt-1">可直接點上方步驟跳到想修改的地方。課程名稱、訓練區與組別已鎖定；要調整名稱、學習目標、日期或教材順序，請按下方按鈕。</p><button type="button" data-csp-click="teachingEditCourse('${esc(state.course?.id||'')}')" class="mt-2 rounded-lg border border-violet-300 bg-white px-3 py-1.5 font-bold text-violet-800">調整課程安排（名稱、目標、日期、教材順序）</button></div>`:'';
   const checkpointNote=state.editing?editNote:state.created?'<div class="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800"><b>✓ 課程草稿 checkpoint 已建立</b><p class="mt-1">課程名稱、訓練區與組別已鎖定；學習對象、學習要求與期限仍可在發布前調整。</p></div>':'';
   const assignmentPanel=permissionPending?`<section class="md:col-span-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800"><b>學習對象與期限</b><p class="mt-1">正在確認你的學習指派權限…</p></section>`:canAssign?`<section class="md:col-span-2 rounded-xl border border-teal-100 bg-teal-50/50 p-3">
-    <label class="flex items-center gap-2 text-xs font-black text-teal-950"><input id="cw681-assignment-enabled" type="checkbox" ${state.assignmentEnabled?'checked':''}> 發布後立即建立學習指派（課程、教材、考卷一起生效）</label>
-    <p class="mt-1 text-xs text-teal-800">這裡是<b>唯一的指派</b>：課程、課內教材、課內考卷都依這裡的對象，之後不必再到教材或考卷各設定一次。課程可見範圍仍由上方訓練區／組別控制。</p>
+    <label class="flex items-center gap-2 text-xs font-black text-teal-950"><input id="cw681-assignment-enabled" type="checkbox" ${state.assignmentEnabled?'checked':''}> 發布後立即建立學習指派（課程、教材、考試一起生效）</label>
+    <p class="mt-1 text-xs text-teal-800">這裡是<b>唯一的指派</b>：課程、課內教材、課內考試都依這裡的對象，之後不必再到教材或考試各設定一次。課程可見範圍仍由上方訓練區／組別控制。</p>
     <div class="mt-3 grid gap-3 md:grid-cols-4">
       <label class="text-xs font-bold">指派對象<select id="cw681-assignee-type" class="mt-1 w-full rounded border bg-white p-2"></select></label>
       <div class="text-xs font-bold"><label for="cw681-assignee-key">人員／組別</label><select id="cw681-assignee-key" class="mt-1 w-full rounded border bg-white p-2"></select><div id="cw681-assignee-people" class="mt-1 hidden rounded border bg-white p-2"><div class="mb-1 flex items-center justify-between gap-2 text-xs font-normal text-slate-500"><span id="cw681-assignee-count">已選 0 人</span><span><button type="button" id="cw681-assignee-all" class="rounded bg-teal-50 px-2 py-0.5 font-bold text-teal-800">全選</button> <button type="button" id="cw681-assignee-none" class="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-600">清除</button></span></div><div id="cw681-assignee-list" class="max-h-44 space-y-1 overflow-y-auto font-normal"></div></div></div>
@@ -584,7 +584,7 @@ function bindStepTwoControls(){
 
 function examSettingsPanel(){
   const v=state.examSettings||{};
-  return `<div class="mt-3 rounded-xl border border-slate-200 bg-white p-3"><p class="text-xs font-black text-slate-800">考卷設定（發布時一併套用，之後也能在考卷管理修改）</p>
+  return `<div class="mt-3 rounded-xl border border-slate-200 bg-white p-3"><p class="text-xs font-black text-slate-800">考試設定（發布時一併套用，之後也能在考試管理修改）</p>
   <div class="mt-2 grid gap-2 md:grid-cols-2">
     <div id="cw681-who-host" class="md:col-span-2"></div>
     <label class="text-xs font-bold">及格標準（分）<input type="number" min="1" max="100" value="${Number(v.passingScore||80)}" data-csp-change="courseWizard681SetExamField('passingScore',this.value)" class="mt-1 w-full rounded border px-2 py-1.5 text-xs"></label>
@@ -595,14 +595,14 @@ function examSettingsPanel(){
   </div><p class="mt-2 text-xs text-slate-500">審核者、批改者會自動使用你登入的帳號資料，不用另外填。</p></div>`;
 }
 
-// 考卷已經有題目時，「開啟 AI 出題」降為次要按鈕，並明講「可直接按下一步」，避免老師回來後一直重按。
+// 考試已經有題目時，「開啟 AI 出題」降為次要按鈕，並明講「可直接按下一步」，避免老師回來後一直重按。
 function examAuthoringBox(){
   const count=Number(state.examQuestionCount||0);
   const label=state.examMode==='ai'?'✨ 開啟 AI 出題':state.examMode==='atlas'?'🔬 開啟圖譜出題':'✍️ 開啟自己出題';
   if(state.categoryId&&count>0){
-    return `<div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-emerald-900">✅ 考卷已有 <b>${count}</b> 題，可以直接按下方「下一步」。要補題再點右邊。</p><button type="button" ${state.openingAuthoring?'disabled':''} data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">${state.examMode==='ai'?'➕ 再用 AI 補題':'➕ 再補幾題'}</button></div>`;
+    return `<div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-emerald-900">✅ 考試已有 <b>${count}</b> 題，可以直接按下方「下一步」。要補題再點右邊。</p><button type="button" ${state.openingAuthoring?'disabled':''} data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">${state.examMode==='ai'?'➕ 再用 AI 補題':'➕ 再補幾題'}</button></div>`;
   }
-  return `<div class="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-indigo-900">${state.categoryId?'✅ 考卷草稿已建立，可繼續編輯。':'系統會先建立這門課的考卷草稿，再開啟完整出題工作區。'}</p><button type="button" ${state.openingAuthoring?'disabled':''} data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-black text-white disabled:opacity-50">${label} →</button></div>`;
+  return `<div class="mt-3 rounded-xl border border-indigo-200 bg-indigo-50 p-3 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-indigo-900">${state.categoryId?'✅ 考試草稿已建立，可繼續編輯。':'系統會先建立這門課的考試草稿，再開啟完整出題工作區。'}</p><button type="button" ${state.openingAuthoring?'disabled':''} data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-xl bg-indigo-700 px-4 py-2 text-xs font-black text-white disabled:opacity-50">${label} →</button></div>`;
 }
 
 async function refreshExamQuestionCount(){
@@ -660,7 +660,7 @@ async function loadExistingExamSettings(category){
 async function saveWizardExamSettings(id){
   if(!id)return;
   const v=state.examSettings||{};
-  const call=async(url,method,body)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'考卷設定儲存失敗');return d;};
+  const call=async(url,method,body)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'考試設定儲存失敗');return d;};
   const iso=x=>x?new Date(x).toISOString():'';
   if(state.examSettingsDirty){
     const touched=state.examTouchedFields||new Set();
@@ -688,10 +688,10 @@ window.courseWizard681SetExamField=(field,value)=>{state.examSettings={...(state
 
 function stepThree(){
   const primary=['later','bank','ai','atlas'];
-  return `<h5 class="font-black">3. 評量／考卷</h5><p class="mt-1 text-xs text-slate-500">這一步只處理考卷。可以稍後建立、自己出題、讓 AI 協助產生候選題，或用圖譜出「圖片點選題」；Blueprint 收在進階設定。</p>
+  return `<h5 class="font-black">3. 評量／考試</h5><p class="mt-1 text-xs text-slate-500">這一步只處理考試。可以稍後建立、自己出題、讓 AI 協助產生候選題，或用圖譜出「圖片點選題」；Blueprint 收在進階設定。</p>
   <div class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">${primary.map(id=>{const meta=MODE_META[id];return `<button type="button" data-csp-click="courseWizard681SetMode('${id}')" class="rounded-xl border p-3 text-left text-sm ${state.examMode===id?'border-violet-500 bg-violet-100':'bg-white'}"><b>${esc(meta.label)}</b><span class="mt-1 block text-xs text-slate-500">${esc(meta.next)}</span></button>`;}).join('')}</div>
-  ${state.examMode==='later'?'':`<label class="mt-3 block text-xs font-bold">考卷名稱（必填）<input id="cw681-exam" value="${esc(el('wizard-exam-title')?.value||'')}" class="mt-1 w-full rounded border p-2" placeholder="例如：課後評量"></label>${examSettingsPanel()}${examAuthoringBox()}`}
-  <details class="mt-4 rounded-xl border border-slate-200 bg-white p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">進階：Blueprint／題型配額</summary><p class="mt-2 text-xs text-slate-500">Blueprint 不列在主要流程；需要抽題規則與題型配額時，可在考卷工作區的進階設定中使用。</p></details>`;
+  ${state.examMode==='later'?'':`<label class="mt-3 block text-xs font-bold">考試名稱（必填）<input id="cw681-exam" value="${esc(el('wizard-exam-title')?.value||'')}" class="mt-1 w-full rounded border p-2" placeholder="例如：課後評量"></label>${examSettingsPanel()}${examAuthoringBox()}`}
+  <details class="mt-4 rounded-xl border border-slate-200 bg-white p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">進階：Blueprint／題型配額</summary><p class="mt-2 text-xs text-slate-500">Blueprint 不列在主要流程；需要抽題規則與題型配額時，可在考試工作區的進階設定中使用。</p></details>`;
 }
 
 function bindStepThreeControls(){}
@@ -709,7 +709,7 @@ function stepFour(){
   const completionNote=state.created
     ? (canLeaveCourse()?'✅ 課程草稿、教材與選定評量已準備完成；這一步是唯一正式發布點。':'⏳ 新教材仍在背景處理；全部完成前不會讓學員看到課程。')
     : '按下發布時會先安全建立草稿 checkpoint；只有發布檢查通過後才會讓學員看見。';
-  return `<h5 class="font-black">4. 確認與發布</h5>${(()=>{const gaps=stepGaps(4);return gaps.length?`<div class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>⚠️ 發布前請確認</b><ul class="mt-1 list-disc pl-5">${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="mt-2">可點上方步驟回去補齊。</p></div>`:'';})()}<div class="mt-3 rounded-xl border border-violet-100 bg-white p-4"><dl class="grid gap-3 text-sm md:grid-cols-2"><div><dt class="text-xs text-slate-500">課程</dt><dd class="font-bold">${esc(title||'（未填）')}</dd></div><div><dt class="text-xs text-slate-500">可見範圍</dt><dd>${esc(s.area)} · ${esc(el('wizard-group')?.selectedOptions?.[0]?.textContent||s.group)}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">說明</dt><dd>${esc(desc||'—')}</dd></div><div><dt class="text-xs text-slate-500">教材</dt><dd>新上傳 ${state.files.length} 份；既有關聯 ${state.existing.length} 份；AI 產物 ${aiCount} 份</dd></div><div><dt class="text-xs text-slate-500">評量／考卷</dt><dd class="font-bold">${esc(mode().label)}${exam?' · '+esc(exam):''}</dd></div><div><dt class="text-xs text-slate-500">學習指派</dt><dd>${esc(assignmentSummary())}</dd></div><div><dt class="text-xs text-slate-500">AI 製作</dt><dd class="font-bold">${esc(aiPlan().label)}${aiCount?' · 已加入 '+aiCount+' 份產物':''}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">既有教材</dt><dd>${state.existing.map(id=>esc((state.materials||[]).find(m=>String(m.id)===String(id))?.title||id)).join('、')||'—'}</dd></div></dl><p class="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">${completionNote}</p></div>`;
+  return `<h5 class="font-black">4. 確認與發布</h5>${(()=>{const gaps=stepGaps(4);return gaps.length?`<div class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>⚠️ 發布前請確認</b><ul class="mt-1 list-disc pl-5">${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="mt-2">可點上方步驟回去補齊。</p></div>`:'';})()}<div class="mt-3 rounded-xl border border-violet-100 bg-white p-4"><dl class="grid gap-3 text-sm md:grid-cols-2"><div><dt class="text-xs text-slate-500">課程</dt><dd class="font-bold">${esc(title||'（未填）')}</dd></div><div><dt class="text-xs text-slate-500">可見範圍</dt><dd>${esc(s.area)} · ${esc(el('wizard-group')?.selectedOptions?.[0]?.textContent||s.group)}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">說明</dt><dd>${esc(desc||'—')}</dd></div><div><dt class="text-xs text-slate-500">教材</dt><dd>新上傳 ${state.files.length} 份；既有關聯 ${state.existing.length} 份；AI 產物 ${aiCount} 份</dd></div><div><dt class="text-xs text-slate-500">評量／考試</dt><dd class="font-bold">${esc(mode().label)}${exam?' · '+esc(exam):''}</dd></div><div><dt class="text-xs text-slate-500">學習指派</dt><dd>${esc(assignmentSummary())}</dd></div><div><dt class="text-xs text-slate-500">AI 製作</dt><dd class="font-bold">${esc(aiPlan().label)}${aiCount?' · 已加入 '+aiCount+' 份產物':''}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">既有教材</dt><dd>${state.existing.map(id=>esc((state.materials||[]).find(m=>String(m.id)===String(id))?.title||id)).join('、')||'—'}</dd></div></dl><p class="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">${completionNote}</p></div>`;
 }
 
 function fileMeta(index,file){return {title:file.name.replace(/\.[^.]+$/,''),materialType:'auto',...(state.fileMeta[index]||{})};}
@@ -758,17 +758,17 @@ function stepGaps(forStep){
   const gaps=[];
   if(forStep>=2&&courseMaterialCount()===0)gaps.push('這門課目前還沒有任何教材（沒有上傳檔案，也沒有選既有教材或 AI 產物），學員學不到內容，也無法發布。');
   if(forStep===2&&state.aiPlan!=='none'&&courseMaterialCount()>0&&!(state.aiProducts||[]).length)gaps.push(`你選了「${aiPlan().label}」，但還沒有完成並加入任何 AI 產物。`);
-  if(forStep>=3&&state.examMode==='later'&&!state.categoryId)gaps.push('目前沒有建立考卷。沒有考卷也可以發布，但學員學完不會有測驗。');
+  if(forStep>=3&&state.examMode==='later'&&!state.categoryId)gaps.push('目前沒有建立考試。沒有考試也可以發布，但學員學完不會有測驗。');
   return gaps;
 }
 
 // 第 2 步按「下一步」時，先把教材送上去並等處理完成，畫面停在這一步顯示進度；
-// 全部完成後才自動前往第 3 步，不再讓老師先進考卷步驟才被擋下。
+// 全部完成後才自動前往第 3 步，不再讓老師先進考試步驟才被擋下。
 function announceWaitingForMaterials(){
   const failed=state.failedUploads.length>0;
   state.resultHtml=failed
     ?'<span class="font-bold text-rose-700">⚠️ 有教材上傳失敗，請先重試未完成的教材，才能前往下一步。</span>'
-    :'<span class="font-bold text-sky-700">⏳ 教材處理中（Worker）。全部完成後會自動前往「評量 / 考卷」，請先不要離開。</span>';
+    :'<span class="font-bold text-sky-700">⏳ 教材處理中（Worker）。全部完成後會自動前往「評量 / 考試」，請先不要離開。</span>';
   const status=el('cw681-status');if(status)status.innerHTML=state.resultHtml;
 }
 
@@ -802,7 +802,7 @@ async function next(){
   syncInputs();
   if(state.step===1&&!String(el('wizard-course-title')?.value||'').trim())return alert('請輸入課程名稱');
   if(state.step===3&&state.examMode!=='later'){
-    if(!String(el('wizard-exam-title')?.value||'').trim())return alert('請輸入考卷名稱，或改選「稍後建立」。');
+    if(!String(el('wizard-exam-title')?.value||'').trim())return alert('請輸入考試名稱，或改選「稍後建立」。');
     const ready=await ensureAssessmentDraft();
     if(!ready)return;
   }
@@ -1269,7 +1269,7 @@ async function ensureCourseDraft(){
   if(!canLeaveCourse()){
     alert(state.failedUploads.length
       ? '仍有教材上傳失敗，請先重試未完成教材。'
-      : '教材正在 R2／Worker 背景處理。完成後即可進入 AI 或考卷工作區。');
+      : '教材正在 R2／Worker 背景處理。完成後即可進入 AI 或考試工作區。');
     return false;
   }
   return true;
@@ -1288,7 +1288,7 @@ async function ensureAssessmentDraft(){
   syncExamInput();
   if(state.examMode==='later')return true;
   const title=String(el('wizard-exam-title')?.value||'').trim();
-  if(!title){alert('請輸入考卷名稱，或改選「稍後建立」。');return false;}
+  if(!title){alert('請輸入考試名稱，或改選「稍後建立」。');return false;}
   if(!await ensureCourseDraft())return false;
   if(!state.categoryId){
     const {area,group}=scope();
@@ -1298,9 +1298,9 @@ async function ensureAssessmentDraft(){
         body:JSON.stringify({area,group,courseId:state.course.id,title,desc:`${state.course?.title||''} 課後評量`,passingScore:Math.max(1,Math.min(100,Number(state.examSettings?.passingScore)||80)),drawCount:0})
       });
       state.categoryId=String(category?.id||'');
-      if(!state.categoryId)throw new Error('考卷草稿建立結果不完整。');
+      if(!state.categoryId)throw new Error('考試草稿建立結果不完整。');
     }catch(error){
-      alert('考卷草稿建立失敗：'+error.message);
+      alert('考試草稿建立失敗：'+error.message);
       return false;
     }
   }
@@ -1368,7 +1368,7 @@ async function openAssessmentAuthoring(requestedMode){
   if(requestedMode&&MODE_META[requestedMode]&&requestedMode!=='later'){
     syncExamInput();
     if(state.examMode!==requestedMode){state.examMode=requestedMode;}
-    // 還沒有考卷、也還沒填考卷名稱時，先帶到第 3 步（已選好「用圖譜出題」），老師填名稱後再開啟。
+    // 還沒有考試、也還沒填考試名稱時，先帶到第 3 步（已選好「用圖譜出題」），老師填名稱後再開啟。
     if(!state.categoryId&&!String(el('wizard-exam-title')?.value||'').trim()){state.step=3;render();el('cw681-exam')?.focus?.();return;}
     render();
   }
@@ -1379,7 +1379,7 @@ async function openAssessmentAuthoring(requestedMode){
 
 async function openAssessmentAuthoringOnce(){
   if(!await ensureAssessmentDraft())return;
-  try{await saveWizardExamSettings(state.categoryId);}catch(error){alert('考卷設定未儲存：'+error.message);return;}
+  try{await saveWizardExamSettings(state.categoryId);}catch(error){alert('考試設定未儲存：'+error.message);return;}
   if(typeof window.openTeacherCourseAssessmentAuthoring==='function'){
     await window.openTeacherCourseAssessmentAuthoring(state.categoryId,state.examMode);
     return;
@@ -1398,7 +1398,7 @@ function clearWizardState(){
   clearWorkflowId();
 }
 
-// 編輯既有課程：把既有課程帶入精靈，讓老師從任一步繼續（教材、AI、考卷、指派、發布）。
+// 編輯既有課程：把既有課程帶入精靈，讓老師從任一步繼續（教材、AI、考試、指派、發布）。
 async function editCourse(courseId,step=2){
   courseId=String(courseId||'').trim();
   if(!courseId)return false;
@@ -1581,7 +1581,7 @@ async function createWizardAssignment(courseId){
   return postWizardAssignment(courseId,assigneeType,assigneeKey);
 }
 
-// 教師在「發布課程」時，該課程底下已完成出題的考卷一併發布（審核→設定對象與期間→發布）。
+// 教師在「發布課程」時，該課程底下已完成出題的考試一併發布（審核→設定對象與期間→發布）。
 async function autoPublishCourseExams(courseId,say){
   const call=async(url,method,body)=>{const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.issues?.length?`${d.error}：${d.issues.join('、')}`:(d.error||'操作失敗'));return d;};
   const sc=(typeof scope==='function'?scope():{})||{};
@@ -1590,11 +1590,11 @@ async function autoPublishCourseExams(courseId,say){
   const all=await call('/api/quiz-categories/admin?'+q.toString(),'GET');
   const mine=(Array.isArray(all)?all:[]).filter(x=>String(x.courseId||'')===courseId&&!x.active);
   const failed=[];
-  if(state.categoryId&&mine.some(x=>String(x.id)===String(state.categoryId))){try{await saveWizardExamSettings(state.categoryId);}catch(e){failed.push('考卷設定：'+e.message);}}
+  if(state.categoryId&&mine.some(x=>String(x.id)===String(state.categoryId))){try{await saveWizardExamSettings(state.categoryId);}catch(e){failed.push('考試設定：'+e.message);}}
   for(const exam of mine){
-    const id=String(exam.id),title=String(exam.title||'未命名考卷');
+    const id=String(exam.id),title=String(exam.title||'未命名考試');
     try{
-      say?.(`⏳ 正在發布考卷「${title}」…`);
+      say?.(`⏳ 正在發布考試「${title}」…`);
       const cat=await call(`/api/quiz-categories/${encodeURIComponent(id)}`,'GET');
       if(!String(cat.audience||'').trim())await call(`/api/quiz-categories/${encodeURIComponent(id)}`,'PATCH',{audience:'所有符合課程資格人員'});
       const fresh=await call(`/api/quiz-categories/${encodeURIComponent(id)}`,'GET');
@@ -1623,14 +1623,14 @@ async function publishAndOpenCourseWorkspace(){
     if(examOnlyBlocked){
       const auto=await autoPublishCourseExams(courseId,text=>{if(publicationBox)publicationBox.innerHTML=`<div class="rounded-lg border border-emerald-200 bg-emerald-50 p-2 font-bold text-emerald-800">${esc(text)}</div>`;});
       readiness=await api('/api/courses/'+encodeURIComponent(courseId)+'/readiness');
-      if(auto.failed.length&&!readiness?.ready)readiness={...readiness,blockers:[...(readiness.blockers||[]),{code:'COURSE_EXAM_AUTO_FAILED',message:'自動發布考卷失敗：'+auto.failed.join('；')}]};
+      if(auto.failed.length&&!readiness?.ready)readiness={...readiness,blockers:[...(readiness.blockers||[]),{code:'COURSE_EXAM_AUTO_FAILED',message:'自動發布考試失敗：'+auto.failed.join('；')}]};
     }
     if(!readiness?.ready){
       const blocker=publicationBlockerText(readiness);
-      // 考卷還沒審核／發布時，直接給一個回到考卷的按鈕（考卷頁有「預覽→審核→發布」）。
+      // 考試還沒審核／發布時，直接給一個回到考試的按鈕（考試頁有「預覽→審核→發布」）。
       const examBlocked=state.categoryId&&(Array.isArray(readiness?.blockers)?readiness.blockers:[]).some(item=>item?.code==='COURSE_EXAM_UNPUBLISHED');
       const pad=n=>String(n).padStart(2,'0'),local=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,startDefault=local(new Date(Date.now()-60000)),endDefault=local(new Date(Date.now()+30*86400000));
-      const examButton=examBlocked?`<div class="mt-2 rounded-lg border border-amber-300 bg-white p-2 text-slate-800 font-normal"><p class="font-black text-xs">最後一步：設定考核期間並發布考卷</p><div class="mt-2 grid gap-2 sm:grid-cols-2"><label class="text-xs font-bold">開始時間<input id="cw681-exam-opens" type="datetime-local" value="${startDefault}" class="mt-1 w-full rounded border px-2 py-1 text-xs"></label><label class="text-xs font-bold">最後考核日期<input id="cw681-exam-closes" type="datetime-local" value="${endDefault}" class="mt-1 w-full rounded border px-2 py-1 text-xs"></label></div><p class="mt-1 text-xs text-slate-500">適用人員沿用「所有符合課程資格人員」；題目已審核會自動略過審核。日期可先用預設（30 天），之後可在考卷設定修改。</p><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-csp-click="courseWizard681QuickPublishExam()" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-black text-white">✅ 發布考卷並繼續</button><button type="button" data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-black text-indigo-700">前往考卷設定</button></div><p id="cw681-exam-quick-status" class="mt-1 text-xs font-bold"></p></div>`:'';
+      const examButton=examBlocked?`<div class="mt-2 rounded-lg border border-amber-300 bg-white p-2 text-slate-800 font-normal"><p class="font-black text-xs">最後一步：設定考核期間並發布考試</p><div class="mt-2 grid gap-2 sm:grid-cols-2"><label class="text-xs font-bold">開始時間<input id="cw681-exam-opens" type="datetime-local" value="${startDefault}" class="mt-1 w-full rounded border px-2 py-1 text-xs"></label><label class="text-xs font-bold">最後考核日期<input id="cw681-exam-closes" type="datetime-local" value="${endDefault}" class="mt-1 w-full rounded border px-2 py-1 text-xs"></label></div><p class="mt-1 text-xs text-slate-500">適用人員沿用「所有符合課程資格人員」；題目已審核會自動略過審核。日期可先用預設（30 天），之後可在考試設定修改。</p><div class="mt-2 flex flex-wrap gap-2"><button type="button" data-csp-click="courseWizard681QuickPublishExam()" class="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-black text-white">✅ 發布考試並繼續</button><button type="button" data-csp-click="courseWizard681OpenAssessmentAuthoring()" class="rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-black text-indigo-700">前往考試設定</button></div><p id="cw681-exam-quick-status" class="mt-1 text-xs font-bold"></p></div>`:'';
       if(publicationBox)publicationBox.innerHTML=`<div class="rounded-lg border border-amber-200 bg-amber-50 p-2 font-bold text-amber-900">⚠️ 尚未能正式發布<br>${esc(blocker).replace(/\n/g,'<br>')}${examButton}</div>`;
       alert('目前還不能發布：\n'+blocker);
       return;

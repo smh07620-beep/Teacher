@@ -119,11 +119,11 @@ def start_attempt(base_or_user, user_or_data, data: Mapping[str, Any] | None = N
     actor = require_user(user)
     category_id = _text(data.get("quizCategoryId") or data.get("categoryId"), 100)
     if not category_id:
-        raise ApiError("CATEGORY_REQUIRED", "缺少考卷識別碼。", 400)
+        raise ApiError("CATEGORY_REQUIRED", "缺少考試識別碼。", 400)
     assert_exam_open(category_id)
     category = assessment_repository.get_category_full(category_id)
     if not category or not category.get("active", True):
-        raise ApiError("CATEGORY_NOT_FOUND", "找不到可使用的考卷。", 404)
+        raise ApiError("CATEGORY_NOT_FOUND", "找不到可使用的考試。", 404)
     from teacher_app.assessments import assignees as exam_assignees
 
     exam_assignees.assert_can_take(actor, category_id)
@@ -132,7 +132,7 @@ def start_attempt(base_or_user, user_or_data, data: Mapping[str, Any] | None = N
     # Exams hang under a course: a student must have that course assigned, so a
     # remembered exam id cannot bypass the course assignment.
     if not learning_access.student_may_see_course(actor, _text(category.get("courseId"), 100)):
-        raise ApiError("EXAM_NOT_ASSIGNED", "這份考卷所屬的課程沒有指派給你。", 403)
+        raise ApiError("EXAM_NOT_ASSIGNED", "這份考試所屬的課程沒有指派給你。", 403)
     from teacher_app.learning import gate as learning_gate
 
     unlock = learning_gate.exam_unlock_state(actor, _text(category.get("courseId"), 100))
@@ -140,7 +140,7 @@ def start_attempt(base_or_user, user_or_data, data: Mapping[str, Any] | None = N
         raise ApiError("MATERIALS_NOT_COMPLETE", unlock["reason"], 403, {"gate": unlock})
     questions = option_order.assign(_draw_questions(category), enabled=(category.get("drawRules") or {}).get("shuffleOptions") is not False)
     if not questions:
-        raise ApiError("NO_ACTIVE_QUESTIONS", "此考卷目前沒有可作答的啟用題目。", 409)
+        raise ApiError("NO_ACTIVE_QUESTIONS", "此考試目前沒有可作答的啟用題目。", 409)
     try:
         passing_score = max(1, min(100, int(category.get("passingScore", 80) or 80)))
     except (TypeError, ValueError):
@@ -148,7 +148,7 @@ def start_attempt(base_or_user, user_or_data, data: Mapping[str, Any] | None = N
     attempt = {
         "id": uuid.uuid4().hex, "username": _username(actor),
         "emp_id": _text(actor.get("empId") or actor.get("emp_id"), 100), "quiz_category_id": category_id,
-        "quiz_title": _text(category.get("title") or "考卷", 255), "group_key": _text(category.get("group") or "grpBio", 100),
+        "quiz_title": _text(category.get("title") or "考試", 255), "group_key": _text(category.get("group") or "grpBio", 100),
         "training_area": _text(category.get("area") or "internal", 30), "course_id": _text(category.get("courseId"), 100),
         "passing_score": passing_score, "publication_id": _text(category.get("publicationId"), 100),
         "publication_hash": _text(category.get("publicationHash"), 64),
@@ -221,7 +221,7 @@ def submit_attempt(base_or_user, user_or_attempt_id, attempt_id_or_data, data: M
             evaluator_title = _text(attempt.get("evaluator_title"), 100)
             questions = [dict(q) for q in repo.json_load(attempt.get("questions_json"), []) if isinstance(q, dict)]
             if len(answers) != len(questions):
-                raise ApiError("ANSWER_COUNT_MISMATCH", "作答題數與伺服器考卷不一致，請重新整理。", 409)
+                raise ApiError("ANSWER_COUNT_MISMATCH", "作答題數與伺服器考試不一致，請重新整理。", 409)
             passing_score = max(1, min(100, int(attempt.get("passing_score", 80) or 80)))
             shown_answers = list(answers)
             # Learners answered against their own shuffled option order; grade, record and

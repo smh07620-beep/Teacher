@@ -101,7 +101,7 @@
     };
   };
 
-  // 2026-11-12 · 匯出的考卷要有「題目＋選項＋個人填答」。沿用範本原本的 {questionText}／{userAnswer}
+  // 2026-11-12 · 匯出的考試要有「題目＋選項＋個人填答」。沿用範本原本的 {questionText}／{userAnswer}
   // 兩個欄位，所以不必改 Word 範本：選項接在題目後面，作答欄寫出選項內容並標示對錯。
   // 若不想在表單上顯示對錯與標準答案，把下面改成 false 即可。
   const WORD_SHOW_CORRECT = true;
@@ -256,20 +256,20 @@
         alert('目前無可供匯出的紀錄！');
         return;
       }
-      // Follow the 考卷 filter on screen so one export = one exam's records.
+      // Follow the 考試 filter on screen so one export = one exam's records.
       const records = (window.adminResultsFilterByExam ? window.adminResultsFilterByExam(allRecords) : allRecords)
         .slice()
         .sort((a, b) => String(a.quizTitle || '').localeCompare(String(b.quizTitle || ''), 'zh-Hant')
           || String(a.empId || '').localeCompare(String(b.empId || ''))
           || String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
       if (records.length === 0) {
-        alert('所選考卷目前沒有可匯出的紀錄！');
+        alert('所選考試目前沒有可匯出的紀錄！');
         return;
       }
       const cell = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
       const fmt = window.formatTaipeiTime || (v => v || '');
       const seen = new Map();
-      let csvContent = '\ufeff考核時間,組別,姓名,工號,考試人員類別,考核人員,考核人員職稱,考卷主題,第幾次作答,得分,考核結果\n';
+      let csvContent = '\ufeff考核時間,組別,姓名,工號,考試人員類別,考核人員,考核人員職稱,考試主題,第幾次作答,得分,考核結果\n';
       records.forEach(r => {
         const key = `${r.empId || ''}|${r.quizCategoryId || r.quizTitle || ''}`;
         const attemptNo = (seen.get(key) || 0) + 1;
@@ -280,7 +280,7 @@
         ].join(',') + '\n';
       });
       const chosen = window.adminResultsSelectedExam ? window.adminResultsSelectedExam() : 'all';
-      const examPart = chosen === 'all' ? '全部考卷' : String(records[0].quizTitle || '考卷').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+      const examPart = chosen === 'all' ? '全部考試' : String(records[0].quizTitle || '考試').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);

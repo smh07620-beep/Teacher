@@ -2,9 +2,9 @@
  * One list across every course this teacher can see (server scope via
  * /api/training-command-center/course-tracking), loaded on demand, with a CSV
  * download for follow-up.  Two views:
- *   pending — 還沒逾期，但考卷尚未通過（未考／待批改／未通過）的學員
+ *   pending — 還沒逾期，但考試尚未通過（未考／待批改／未通過）的學員
  *   overdue — 已過完成期限但還沒完成的學員
- * Plus a 考卷 (course) filter.  Shown on the 評量與追蹤 workspace. */
+ * Plus a 考試 (course) filter.  Shown on the 評量與追蹤 workspace. */
 (function () {
   'use strict';
 
@@ -15,7 +15,7 @@
   let courseFilter = '';
 
   const MODES = {
-    pending: {label: '尚未考核（未逾期）', hint: '還沒到期限，但考卷還沒通過的學員：未考、待批改或未通過。', empty: '目前沒有未逾期但尚未考核的學員。', file: '尚未考核名單'},
+    pending: {label: '尚未考核（未逾期）', hint: '還沒到期限，但考試還沒通過的學員：未考、待批改或未通過。', empty: '目前沒有未逾期但尚未考核的學員。', file: '尚未考核名單'},
     overdue: {label: '已逾期', hint: '已過完成期限但還沒完成課程的學員。', empty: '目前沒有逾期未完成的學員。', file: '逾期未完成名單'},
   };
 
@@ -44,8 +44,8 @@
           <button type="button" class="btn btn-secondary" data-overdue-mode="pending" aria-pressed="true">${MODES.pending.label}</button>
           <button type="button" class="btn btn-secondary" data-overdue-mode="overdue" aria-pressed="false">${MODES.overdue.label}</button>
         </span>
-        <label class="text-sm text-slate-500 flex items-center gap-1">考卷
-          <select class="border rounded px-2 py-1 text-sm" data-overdue-course><option value="">全部考卷</option></select></label>
+        <label class="text-sm text-slate-500 flex items-center gap-1">考試
+          <select class="border rounded px-2 py-1 text-sm" data-overdue-course><option value="">全部考試</option></select></label>
       </div>
       <p class="text-sm text-slate-500 mt-2" role="status" data-overdue-status></p>
       <div class="overflow-x-auto" data-overdue-table></div>`;
@@ -107,13 +107,13 @@
     rows.sort((a, b) => (a.dueAt || '9999').localeCompare(b.dueAt || '9999') || a.course.localeCompare(b.course) || a.name.localeCompare(b.name));
     status.textContent = rows.length ? `共 ${rows.length} 位學員。` : MODES[mode].empty;
     section.querySelector('[data-overdue-csv]').classList.toggle('hidden', !rows.length);
-    table.innerHTML = rows.length ? `<table class="w-full text-left mt-2"><thead><tr class="text-sm text-slate-500"><th class="py-1 pr-3">課程／考卷</th><th class="py-1 pr-3">姓名</th><th class="py-1 pr-3">工號</th><th class="py-1 pr-3">期限</th><th class="py-1 pr-3">教材完成</th><th class="py-1">考試</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-100"><td class="py-1.5 pr-3">${esc(r.course)}</td><td class="py-1.5 pr-3 font-bold">${esc(r.name)}</td><td class="py-1.5 pr-3">${esc(r.empId)}</td><td class="py-1.5 pr-3">${esc(r.dueAt || '未設定')}</td><td class="py-1.5 pr-3">${esc(r.progress)}</td><td class="py-1.5">${esc(r.exam)}</td></tr>`).join('')}</tbody></table>` : '';
+    table.innerHTML = rows.length ? `<table class="w-full text-left mt-2"><thead><tr class="text-sm text-slate-500"><th class="py-1 pr-3">課程／考試</th><th class="py-1 pr-3">姓名</th><th class="py-1 pr-3">工號</th><th class="py-1 pr-3">期限</th><th class="py-1 pr-3">教材完成</th><th class="py-1">考試</th></tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-100"><td class="py-1.5 pr-3">${esc(r.course)}</td><td class="py-1.5 pr-3 font-bold">${esc(r.name)}</td><td class="py-1.5 pr-3">${esc(r.empId)}</td><td class="py-1.5 pr-3">${esc(r.dueAt || '未設定')}</td><td class="py-1.5 pr-3">${esc(r.progress)}</td><td class="py-1.5">${esc(r.exam)}</td></tr>`).join('')}</tbody></table>` : '';
   }
 
   function fillCourseSelect(section) {
     const select = section.querySelector('[data-overdue-course]');
     const options = courses.map(course => `<option value="${esc(course.courseId)}">${esc(course.title || course.courseId)}</option>`).join('');
-    select.innerHTML = `<option value="">全部考卷</option>${options}`;
+    select.innerHTML = `<option value="">全部考試</option>${options}`;
     if (courseFilter && courses.some(course => String(course.courseId) === courseFilter)) select.value = courseFilter;
     else { courseFilter = ''; select.value = ''; }
   }
@@ -137,7 +137,7 @@
 
   function downloadCsv() {
     const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [['課程／考卷', '姓名', '工號', '期限', '教材完成', '考試'].map(cell).join(',')]
+    const lines = [['課程／考試', '姓名', '工號', '期限', '教材完成', '考試'].map(cell).join(',')]
       .concat(rows.map(r => [r.course, r.name, r.empId, r.dueAt, r.progress, r.exam].map(cell).join(',')));
     const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
     const link = document.createElement('a');

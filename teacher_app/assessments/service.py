@@ -229,7 +229,7 @@ def update_category(base, category_id: str, data: Mapping[str, Any]) -> dict:
     if config_changed:
         review_status, reviewer_name, reviewer_title, reviewed_at, published_at, active = "draft", "", "", "", "", False
     elif active and review_status != "approved":
-        raise _fail("ASSESSMENT_NOT_REVIEWED", "此考卷尚未完成審核，請先執行『審核』再發布。", 409)
+        raise _fail("ASSESSMENT_NOT_REVIEWED", "此考試尚未完成審核，請先執行『審核』再發布。", 409)
 
     repository.update_category(category_id, {
         "title": title,
@@ -269,14 +269,14 @@ def review_category(
 ) -> dict:
     entry = repository.get_category_full(category_id)
     if not entry:
-        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考卷", 404)
+        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考試", 404)
     reviewer = str(reviewer or _compat_actor_label(base)).strip()[:100]
     reviewer_title = str(reviewer_title or "").strip()[:100]
     if not reviewer:
         raise _fail("REVIEWER_REQUIRED", "無法確認目前登入的審核者", 401)
     questions = repository.list_questions(category_id, include_inactive=False)
     if not questions:
-        raise _fail("ASSESSMENT_EMPTY", "此考卷沒有啟用中的題目，無法完成審核", 409)
+        raise _fail("ASSESSMENT_EMPTY", "此考試沒有啟用中的題目，無法完成審核", 409)
     invalid: list[str] = []
     for index, question in enumerate(questions, start=1):
         if not str(question.get("question", "")).strip():
@@ -307,7 +307,7 @@ def review_category(
 
 def list_publications(base, category_id: str) -> list[dict]:
     if not repository.get_category_full(category_id):
-        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考卷", 404)
+        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考試", 404)
     return [
         {
             "id": row.get("id", ""),
@@ -322,7 +322,7 @@ def list_publications(base, category_id: str) -> list[dict]:
 def publication_snapshot(category_id: str, *, published_by: str = "", exam_window: Mapping[str, Any] | None = None) -> tuple[dict, str, str]:
     category = repository.get_category_full(category_id)
     if not category:
-        raise ValueError("找不到此考卷")
+        raise ValueError("找不到此考試")
     questions = repository.list_questions(category_id, include_inactive=False)
     def question_snapshot(question: Mapping[str, Any]) -> dict:
         version = max(1, int(question.get("version", 1) or 1))
@@ -380,12 +380,12 @@ def publication_snapshot(category_id: str, *, published_by: str = "", exam_windo
 def publish_category(base, category_id: str, *, publisher: str = "") -> dict:
     entry = repository.get_category_full(category_id)
     if not entry:
-        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考卷", 404)
+        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考試", 404)
     if entry.get("reviewStatus") != "approved":
-        raise _fail("ASSESSMENT_NOT_REVIEWED", "此考卷尚未完成審核，不能發布", 409)
+        raise _fail("ASSESSMENT_NOT_REVIEWED", "此考試尚未完成審核，不能發布", 409)
     questions = repository.list_questions(category_id, include_inactive=False)
     if not questions:
-        raise _fail("ASSESSMENT_EMPTY", "此考卷沒有啟用中的題目，不能發布", 409)
+        raise _fail("ASSESSMENT_EMPTY", "此考試沒有啟用中的題目，不能發布", 409)
     if not str(entry.get("audience") or "").strip():
         raise _fail("ASSESSMENT_AUDIENCE_REQUIRED", "發布前必須設定適用人員", 409)
     draw_count = max(0, int(entry.get("drawCount", 0) or 0))
@@ -448,7 +448,7 @@ def publish_category(base, category_id: str, *, publisher: str = "") -> dict:
 def category_materials(base, category_id: str) -> dict:
     category = repository.get_category_full(category_id)
     if not category:
-        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考卷", 404)
+        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考試", 404)
     items = []
     for material in materials_repository.list_uploaded_materials(base, include_inactive=True):
         if material.get("group") == category.get("group") and material.get("area") == category.get("area"):
@@ -471,7 +471,7 @@ def category_materials(base, category_id: str) -> dict:
 def update_category_materials(base, category_id: str, data: Mapping[str, Any]) -> dict:
     category = repository.get_category_full(category_id)
     if not category:
-        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考卷", 404)
+        raise _fail("ASSESSMENT_NOT_FOUND", "找不到此考試", 404)
     raw = data.get("materialIds") or []
     if not isinstance(raw, list):
         raise _fail("MATERIAL_IDS_INVALID", "materialIds 必須是陣列")
@@ -485,9 +485,9 @@ def update_category_materials(base, category_id: str, data: Mapping[str, Any]) -
         material_id = str(value).strip()
         material = scoped_materials.get(material_id)
         if not material:
-            raise _fail("MATERIAL_SCOPE_MISMATCH", "所選教材不存在或不在此考卷的組別／訓練區", 409)
+            raise _fail("MATERIAL_SCOPE_MISMATCH", "所選教材不存在或不在此考試的組別／訓練區", 409)
         if not material.get("active", True):
-            raise _fail("MATERIAL_INACTIVE", "停用教材不能關聯考卷；請先啟用教材", 409)
+            raise _fail("MATERIAL_INACTIVE", "停用教材不能關聯考試；請先啟用教材", 409)
         if material_id not in selected:
             selected.append(material_id)
     try:

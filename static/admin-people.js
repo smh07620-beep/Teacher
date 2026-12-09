@@ -294,7 +294,7 @@
     const out=[];
     try{(typeof cachedCourses!=='undefined'?cachedCourses:[]).forEach(c=>out.push(['course',c.id,'課程｜'+(c.title||c.name||c.id)]));}catch(_){}
     try{(typeof cachedSlidesList!=='undefined'?cachedSlidesList:[]).forEach(m=>out.push(['material',m.id,'教材｜'+(m.title||m.filename||m.id)]));}catch(_){}
-    try{(typeof cachedQuizCategories!=='undefined'?cachedQuizCategories:[]).forEach(q=>out.push(['exam',q.id,'考卷｜'+(q.title||q.id)]));}catch(_){}
+    try{(typeof cachedQuizCategories!=='undefined'?cachedQuizCategories:[]).forEach(q=>out.push(['exam',q.id,'考試｜'+(q.title||q.id)]));}catch(_){}
     return out;
   }
   function column(title,view){

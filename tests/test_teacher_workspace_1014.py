@@ -59,7 +59,7 @@ class TeacherWorkspace1014Tests(unittest.TestCase):
             "建立一門課，照這四步完成",
             "課程設定",
             "教材＋AI",
-            "評量／考卷",
+            "評量／考試",
             "確認發布",
             "指定完成／自由選讀",
             "發布後：",

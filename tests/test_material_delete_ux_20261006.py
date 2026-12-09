@@ -29,7 +29,7 @@ class MaterialDeleteUx20261006Tests(unittest.TestCase):
         self.assertIn("與一般「刪除教材」不同", self.course)
 
     def test_course_delete_explains_orphaned_material_behavior(self):
-        self.assertIn("教材與考卷都會保留", self.course)
+        self.assertIn("教材與考試都會保留", self.course)
         self.assertIn("通用／未歸類", self.course)
         self.assertIn("重新關聯到其他課程", self.course)
 

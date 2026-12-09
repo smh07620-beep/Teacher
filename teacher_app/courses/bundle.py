@@ -74,11 +74,11 @@ def _request_core(data: Mapping[str, Any]):
     if not title:
         raise ApiError("COURSE_TITLE_REQUIRED", "請輸入課程名稱", status=400)
     if exam_mode not in EXAM_MODES:
-        raise ApiError("INVALID_EXAM_MODE", "不支援的考卷建立模式", status=400)
+        raise ApiError("INVALID_EXAM_MODE", "不支援的考試建立模式", status=400)
     if exam_mode != "later" and not exam_title:
         raise ApiError(
             "EXAM_TITLE_REQUIRED",
-            "請輸入考卷名稱，或改選「稍後建立」。",
+            "請輸入考試名稱，或改選「稍後建立」。",
             status=400,
         )
 

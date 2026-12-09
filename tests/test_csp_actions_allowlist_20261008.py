@@ -31,7 +31,7 @@ class WizardGapWarningTests(unittest.TestCase):
         self.assertIn("function stepGaps(forStep)", self.WIZARD)
         self.assertIn("仍要前往下一步嗎？", self.WIZARD)
         self.assertIn("這門課目前還沒有任何教材", self.WIZARD)
-        self.assertIn("目前沒有建立考卷", self.WIZARD)
+        self.assertIn("目前沒有建立考試", self.WIZARD)
 
     def test_final_step_lists_missing_items(self):
         self.assertIn("發布前請確認", self.WIZARD)

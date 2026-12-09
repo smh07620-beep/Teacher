@@ -25,4 +25,4 @@ if __name__ == "__main__":
 class NoRetakeHintForPassers(unittest.TestCase):
     def test_locked_status_does_not_point_to_a_retake_button(self):
         js = (STATIC / "system-exam.js").read_text(encoding="utf-8")
-        self.assertNotIn("重測當前考卷", js)
+        self.assertNotIn("重測當前考試", js)

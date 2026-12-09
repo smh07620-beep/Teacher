@@ -20,7 +20,7 @@ class TeacherContentStudio71Tests(unittest.TestCase):
 
     def test_task_first_content_types_are_visible(self):
         for label in (
-            '考卷工作畫面', '一般考題', '圖片判讀題', '影片互動題', 'AI 輔助出題',
+            '考試工作畫面', '一般考題', '圖片判讀題', '影片互動題', 'AI 輔助出題',
             '教材與課程｜建立課程', '建立課程',
         ):
             self.assertIn(label, self.source)
@@ -73,7 +73,7 @@ class TeacherContentStudio71Tests(unittest.TestCase):
         self.assertIn("v('media-url')", self.composer)
 
     def test_convergence_keeps_question_steps_inside_unified_studio(self):
-        for marker in ('選擇考卷', '編輯題目', '預覽確認', 'data-teacher72-question-preview', 'data-teacher72-question-submit'):
+        for marker in ('選擇考試', '編輯題目', '預覽確認', 'data-teacher72-question-preview', 'data-teacher72-question-submit'):
             self.assertIn(marker, self.convergence)
         self.assertIn("event.stopImmediatePropagation()", self.convergence)
         self.assertIn('prepareCanonicalForm', self.convergence)

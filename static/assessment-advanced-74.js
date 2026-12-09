@@ -74,7 +74,7 @@
   }
 
   function examOptions(selected='') {
-    if (!state.categories.length) return '<option value="">尚無考卷</option>';
+    if (!state.categories.length) return '<option value="">尚無考試</option>';
     return state.categories.map(item => `<option value="${esc(item.id)}" ${String(item.id)===String(selected)?'selected':''}>${esc(item.title || item.id)}</option>`).join('');
   }
 
@@ -102,10 +102,10 @@
           <h5 class="font-black text-sky-950">📈 題目分析</h5>
           <p class="mt-1 text-xs text-sky-700">只讀取既有作答統計，不修改題目。</p>
           <div class="mt-4 rounded-xl border border-sky-200 bg-white p-3">
-            <b class="text-sm text-slate-900">整份考卷題目體檢</b>
-            <p class="mt-1 text-xs text-slate-500">一次列出整份考卷每一題的答對率、鑑別度與選項被選情形，有問題的題目排在最前面。</p>
+            <b class="text-sm text-slate-900">整份考試題目體檢</b>
+            <p class="mt-1 text-xs text-slate-500">一次列出整份考試每一題的答對率、鑑別度與選項被選情形，有問題的題目排在最前面。</p>
             <div class="mt-2 flex flex-wrap items-end gap-2">
-              <label class="text-xs font-bold text-slate-700">考卷<select id="advanced-report-exam-74" class="mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm">${examOptions()}</select></label>
+              <label class="text-xs font-bold text-slate-700">考試<select id="advanced-report-exam-74" class="mt-1 block rounded-lg border border-slate-300 bg-white p-2 text-sm">${examOptions()}</select></label>
               <button type="button" data-item-report class="rounded-lg bg-sky-700 px-3 py-2 text-xs font-bold text-white">開始體檢</button>
               <span id="advanced-report-status-74" class="text-xs text-slate-500" role="status"></span>
             </div>
@@ -127,7 +127,7 @@
         <h5 class="font-black text-teal-950">🎯 出題藍圖</h5>
         <p class="mt-1 text-xs text-teal-700">建立配額規則後，由伺服器保存與發布不可變快照；不在這裡建立或編輯題目。</p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2">
-          <label class="text-xs font-bold text-slate-700">考卷<select id="advanced-blueprint-exam-74" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm">${examOptions()}</select></label>
+          <label class="text-xs font-bold text-slate-700">考試<select id="advanced-blueprint-exam-74" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm">${examOptions()}</select></label>
           <label class="text-xs font-bold text-slate-700">總題數<input id="advanced-blueprint-count-74" type="number" min="1" value="10" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm"></label>
           <label class="text-xs font-bold text-slate-700">主題配額 JSON<textarea id="advanced-blueprint-topic-74" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs">{}</textarea></label>
           <label class="text-xs font-bold text-slate-700">難度配額 JSON<textarea id="advanced-blueprint-difficulty-74" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-mono text-xs">{}</textarea></label>
@@ -180,7 +180,7 @@
     const out = document.getElementById('advanced-blueprint-status-74');
     try {
       const quizCategoryId = document.getElementById('advanced-blueprint-exam-74')?.value || '';
-      if (!quizCategoryId) throw new Error('請先選擇考卷');
+      if (!quizCategoryId) throw new Error('請先選擇考試');
       if (out) out.textContent = '⏳ 建立藍圖中…';
       state.blueprint = await api('/api/exam-blueprints', {
         method:'POST',
@@ -261,7 +261,7 @@
     const out = document.getElementById('advanced-report-status-74');
     const box = document.getElementById('advanced-report-result-74');
     const id = document.getElementById('advanced-report-exam-74')?.value || '';
-    if (!id) { if (out) out.textContent = '請先選擇考卷'; return; }
+    if (!id) { if (out) out.textContent = '請先選擇考試'; return; }
     try {
       if (out) out.textContent = '⏳ 體檢中…';
       state.report = await api(`/api/quiz-categories/${encodeURIComponent(id)}/item-report`);
@@ -269,7 +269,7 @@
       if (out) out.textContent = `共 ${items.length} 題，${state.report.flaggedCount} 題建議檢查，${state.report.insufficientCount} 題作答次數還不夠判斷。`;
       if (box) box.innerHTML = items.length ? `<div class="overflow-x-auto"><table class="w-full text-left">
         <thead><tr class="text-xs text-slate-500"><th class="pb-1 pr-2">#</th><th class="pb-1 pr-2">題目</th><th class="pb-1 pr-2">答對率</th><th class="pb-1 pr-2" title="高分組答對率減低分組答對率，0.3 以上較理想">鑑別度</th><th class="pb-1 pr-2">各選項被選次數</th><th class="pb-1">判讀</th></tr></thead>
-        <tbody>${items.map(reportRow).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">這份考卷目前沒有啟用的題目。</p>';
+        <tbody>${items.map(reportRow).join('')}</tbody></table></div>` : '<p class="text-xs text-slate-500">這份考試目前沒有啟用的題目。</p>';
     } catch (error) {
       if (out) out.textContent = `❌ ${error.message}`;
     }

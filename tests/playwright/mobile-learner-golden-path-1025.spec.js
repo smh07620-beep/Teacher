@@ -74,9 +74,9 @@ test('mobile learner Golden Path stays aligned from todo to course, exam and com
         counts: { learner: 1, total: 1 },
         items: [{
           id: 'exam-bio', resourceId: 'exam-bio', courseId: 'course-bio',
-          persona: 'learner', domain: 'assessment', kind: 'exam', status: 'pending', statusLabel: '待完成考核',
+          persona: 'learner', domain: 'assessment', kind: 'exam', status: 'pending', statusLabel: '待完成考試',
           title: '生化課後考核', area: 'internal', group: 'grpBio', dueAt: '2026-10-08T00:00:00+08:00',
-          overdue: false, detail: '教材已完成，請完成考核', target: 'exam', actionLabel: '前往考核',
+          overdue: false, detail: '教材已完成，請完成考核', target: 'exam', actionLabel: '前往考試',
         }],
       };
     }

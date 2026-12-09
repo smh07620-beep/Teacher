@@ -5,7 +5,7 @@
   const quizListView78={all:[],query:'',status:'all',visible:20};
   let wizardAreaRefreshQueued = false;
 
-  // 「我的待辦」：把做一半（草稿／題目準備中）與待發布的考卷放在最上面，一鍵接回去。
+  // 「我的待辦」：把做一半（草稿／題目準備中）與待發布的考試放在最上面，一鍵接回去。
   function renderQuizTodoStrip(rows){
     const summary=document.querySelector('#admin-quiz-workspace .admin-quiz-summary-line');
     if(!summary)return;
@@ -18,7 +18,7 @@
     }
     const todo=rows.filter(c=>!c.active).slice(0,5);
     if(!todo.length){strip.innerHTML='';return;}
-    strip.innerHTML='<div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-xs font-black text-amber-900">📌 我的待辦（還沒完成的考卷）</p><div class="mt-2 flex flex-wrap gap-2">'+todo.map(c=>{
+    strip.innerHTML='<div class="rounded-xl border border-amber-200 bg-amber-50 p-3"><p class="text-xs font-black text-amber-900">📌 我的待辦（還沒完成的考試）</p><div class="mt-2 flex flex-wrap gap-2">'+todo.map(c=>{
       const st=quizTeacherStatus78(c);
       const action=st.primary==='發布'?`adminOpenExamPublish('${c.id}')`:`openTeacherContentExam('${c.id}')`;
       return `<button type="button" data-csp-click="${action}" class="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-amber-100">${escapeHtml(c.title)}<span class="ml-1 text-amber-700">· ${escapeHtml(st.label)} →</span></button>`;
@@ -150,7 +150,7 @@
     });
 
     root.querySelectorAll('button[data-csp-click*="adminDeleteQuizCategory"]').forEach(btn=>{
-      if(btn.textContent.trim()!=='🗑️ 刪除考卷') btn.textContent='🗑️ 刪除考卷';
+      if(btn.textContent.trim()!=='🗑️ 刪除考試') btn.textContent='🗑️ 刪除考試';
       btn.className='w-full text-left text-xs bg-white hover:bg-rose-50 text-rose-700 px-3 py-2 rounded-lg font-bold';
     });
   };
@@ -180,9 +180,9 @@
 
   window.teacher78DeleteListedDrafts=async function(){
     const list=filteredQuizCategories78().filter(c=>!c.active&&c.reviewStatus!=='approved');
-    if(!list.length)return alert('目前沒有可刪除的草稿考卷');
+    if(!list.length)return alert('目前沒有可刪除的草稿考試');
     const names=list.slice(0,8).map(c=>'・'+(c.name||c.title||c.id)).join('\n')+(list.length>8?`\n…共 ${list.length} 份`:'');
-    if(!confirm(`確定一次刪除以下 ${list.length} 份草稿考卷？\n裡面的題目也會一併刪除，無法復原。\n\n${names}`))return;
+    if(!confirm(`確定一次刪除以下 ${list.length} 份草稿考試？\n裡面的題目也會一併刪除，無法復原。\n\n${names}`))return;
     let ok=0,fail=0;
     for(const c of list){
       try{const r=await fetch(`/api/quiz-categories/${encodeURIComponent(c.id)}`,{method:'DELETE'});if(r.ok){ok++;delete allQuizData[c.id];}else fail++;}catch(e){fail++;}
@@ -190,14 +190,14 @@
     try{Object.keys(dynamicCategoriesCache).forEach(k=>delete dynamicCategoriesCache[k]);adminQuizCategoriesCache.clear();}catch(e){}
     await window.renderAdminQuizCategories(true);
     try{await window.refreshAdminMaterialCategoryOptions();}catch(e){}
-    alert(`已刪除 ${ok} 份草稿考卷`+(fail?`，${fail} 份刪除失敗，請重試`:''));
+    alert(`已刪除 ${ok} 份草稿考試`+(fail?`，${fail} 份刪除失敗，請重試`:''));
   };
   function renderQuizList78(){
     const box=document.getElementById('admin-quiz-categories-list');if(!box)return;
     const filtered=filteredQuizCategories78(),shown=filtered.slice(0,quizListView78.visible);
     renderQuizOverview78();
     box.dataset.productSection='current-work';
-    box.innerHTML=`<div data-quiz-list-tools-78 class="sticky top-0 z-10 rounded-xl border border-slate-200 bg-white/95 p-2 backdrop-blur"><div class="grid gap-2 sm:grid-cols-[1fr_150px_auto]"><input value="${escapeHtml(quizListView78.query)}" data-csp-input="teacher78FilterQuizCategories(this.value)" placeholder="🔎 搜尋考卷名稱…" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"><select data-csp-change="teacher78SetQuizStatus(this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"><option value="all" ${quizListView78.status==='all'?'selected':''}>全部狀態</option><option value="active" ${quizListView78.status==='active'?'selected':''}>已發布</option><option value="approved" ${quizListView78.status==='approved'?'selected':''}>已審核</option><option value="draft" ${quizListView78.status==='draft'?'selected':''}>草稿</option></select><span class="self-center text-xs text-slate-400">${filtered.length} 份考卷</span></div>${quizListView78.status==='draft'&&filtered.length?`<button type="button" data-csp-click="teacher78DeleteListedDrafts()" class="mt-2 w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-100">🗑️ 一鍵刪除目前列出的 ${filtered.length} 份草稿考卷</button>`:''}</div><div data-quiz-list-items-78 class="space-y-2">${shown.length?shown.map(quizCategoryCardHTML).join(''):'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-500">沒有符合條件的考卷。</div>'}</div>${shown.length<filtered.length?`<button type="button" data-csp-click="teacher78LoadMoreQuizCategories()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">顯示更多（尚有 ${filtered.length-shown.length} 份）</button>`:''}`;
+    box.innerHTML=`<div data-quiz-list-tools-78 class="sticky top-0 z-10 rounded-xl border border-slate-200 bg-white/95 p-2 backdrop-blur"><div class="grid gap-2 sm:grid-cols-[1fr_150px_auto]"><input value="${escapeHtml(quizListView78.query)}" data-csp-input="teacher78FilterQuizCategories(this.value)" placeholder="🔎 搜尋考試名稱…" class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-sm"><select data-csp-change="teacher78SetQuizStatus(this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm"><option value="all" ${quizListView78.status==='all'?'selected':''}>全部狀態</option><option value="active" ${quizListView78.status==='active'?'selected':''}>已發布</option><option value="approved" ${quizListView78.status==='approved'?'selected':''}>已審核</option><option value="draft" ${quizListView78.status==='draft'?'selected':''}>草稿</option></select><span class="self-center text-xs text-slate-400">${filtered.length} 份考試</span></div>${quizListView78.status==='draft'&&filtered.length?`<button type="button" data-csp-click="teacher78DeleteListedDrafts()" class="mt-2 w-full rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-bold text-rose-700 hover:bg-rose-100">🗑️ 一鍵刪除目前列出的 ${filtered.length} 份草稿考試</button>`:''}</div><div data-quiz-list-items-78 class="space-y-2">${shown.length?shown.map(quizCategoryCardHTML).join(''):'<div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-sm text-slate-500">沒有符合條件的考試。</div>'}</div>${shown.length<filtered.length?`<button type="button" data-csp-click="teacher78LoadMoreQuizCategories()" class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">顯示更多（尚有 ${filtered.length-shown.length} 份）</button>`:''}`;
     window.exposeQuestionDeleteActions(box);
     updateQuizWorkspacePresentation();
     collapseQuizPanels78(box);
@@ -288,14 +288,14 @@
       const count=Number(c?.questionCount||0);
       if(c?.active){
         const now=Date.now(), opens=c?.examWindow?.opens_at ? new Date(c.examWindow.opens_at).getTime() : 0, closes=c?.examWindow?.closes_at ? new Date(c.examWindow.closes_at).getTime() : 0;
-        if(opens&&now<opens)return {primary:'查看考卷',label:'尚未開始',tone:'bg-sky-50 text-sky-700',next:'等待開放時間／檢查發布設定'};
+        if(opens&&now<opens)return {primary:'查看考試',label:'尚未開始',tone:'bg-sky-50 text-sky-700',next:'等待開放時間／檢查發布設定'};
         if(closes&&now>closes){
           const pending=Number(c?.reviewSummary?.pending||0), total=Number(c?.reviewSummary?.total||0);
-          if(pending>0)return {primary:'查看考卷',label:'待批改',tone:'bg-indigo-50 text-indigo-700',next:`尚有 ${pending} 份作答待人工批改`};
-          if(total>0)return {primary:'查看考卷',label:'完成',tone:'bg-violet-50 text-violet-700',next:'查看考核結果與歷史紀錄'};
-          return {primary:'查看考卷',label:'已截止',tone:'bg-slate-200 text-slate-700',next:'目前沒有待批改作答'};
+          if(pending>0)return {primary:'查看考試',label:'待批改',tone:'bg-indigo-50 text-indigo-700',next:`尚有 ${pending} 份作答待人工批改`};
+          if(total>0)return {primary:'查看考試',label:'完成',tone:'bg-violet-50 text-violet-700',next:'查看考核結果與歷史紀錄'};
+          return {primary:'查看考試',label:'已截止',tone:'bg-slate-200 text-slate-700',next:'目前沒有待批改作答'};
         }
-        return {primary:'查看考卷',label:'進行中',tone:'bg-emerald-50 text-emerald-700',next:'查看作答／待批改'};
+        return {primary:'查看考試',label:'進行中',tone:'bg-emerald-50 text-emerald-700',next:'查看作答／待批改'};
       }
       if(c?.reviewStatus==='approved')return {primary:'發布',label:'待發布',tone:'bg-sky-50 text-sky-700',next:'確認對象、期限後發布'};
       if(count>0)return {primary:'繼續編輯',label:'題目準備中',tone:'bg-indigo-50 text-indigo-700',next:'完成題目並送審'};
@@ -323,16 +323,16 @@
                           <span class="text-xs px-2 py-0.5 rounded-full ${teacherStatus.tone} font-bold">${teacherStatus.label}</span>${c.blindMode?'<span class="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-white font-bold">導師設定：盲測</span>':''}
                           ${quizStepperHTML(c)}<span class="text-xs font-bold text-indigo-700">下一步：${escapeHtml(teacherStatus.next)}</span>
                       </div>
-                      <div class="flex flex-wrap gap-1.5 mt-1.5" title="${escapeHtml(c.desc || '尚未填寫考卷說明')}"><span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700">👤 ${escapeHtml(examAudienceLabel(c))}</span><span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700">🧠 題庫 ${Number(c.questionCount||0)} 題</span><span class="text-xs px-2 py-1 rounded-full bg-teal-50 text-teal-700">📋 ${escapeHtml(examDrawLabel(c))}</span><span class="text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">🎯 及格 ${Number(c.passingScore||80)} 分</span>${c.publicationHash?`<span class="text-xs px-2 py-1 rounded-full bg-violet-50 text-violet-700" title="發布快照 SHA-256：${escapeHtml(c.publicationHash)}">🔒 快照 ${escapeHtml(c.publicationHash.slice(0,10))}</span>`:''}</div>
+                      <div class="flex flex-wrap gap-1.5 mt-1.5" title="${escapeHtml(c.desc || '尚未填寫考試說明')}"><span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700">👤 ${escapeHtml(examAudienceLabel(c))}</span><span class="text-xs px-2 py-1 rounded-full bg-slate-100 text-slate-700">🧠 題庫 ${Number(c.questionCount||0)} 題</span><span class="text-xs px-2 py-1 rounded-full bg-teal-50 text-teal-700">📋 ${escapeHtml(examDrawLabel(c))}</span><span class="text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">🎯 及格 ${Number(c.passingScore||80)} 分</span>${c.publicationHash?`<span class="text-xs px-2 py-1 rounded-full bg-violet-50 text-violet-700" title="發布快照 SHA-256：${escapeHtml(c.publicationHash)}">🔒 快照 ${escapeHtml(c.publicationHash.slice(0,10))}</span>`:''}</div>
                   </div>
                   <div class="flex gap-2 shrink-0 items-center whitespace-nowrap">
                        <button data-admin-role="questions-action" data-quiz-primary-1030 data-csp-click="window.openTeacherContentExam?.('${c.id}') || adminEditQuizCategory('${c.id}')" title="${escapeHtml(teacherStatus.primary)}：題目與設定都在同一頁" class="whitespace-nowrap shrink-0 text-xs bg-indigo-700 hover:bg-indigo-600 text-white px-4 py-2 rounded-lg font-black">進入</button>
-                      <details data-quiz-overflow-78 class="relative"><summary class="list-none cursor-pointer whitespace-nowrap text-xs bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-lg font-bold" aria-label="更多考卷操作">⋯</summary><div class="absolute right-0 mt-1 z-50 flex w-48 flex-col gap-0.5 whitespace-normal bg-white border border-slate-200 shadow-xl rounded-xl p-2"><button data-csp-click="adminDeleteQuizCategory('${c.id}')" class="w-full text-left text-xs hover:bg-rose-50 text-rose-700 px-3 py-2 rounded-lg">🗑️ 刪除考卷</button></div></details>
+                      <details data-quiz-overflow-78 class="relative"><summary class="list-none cursor-pointer whitespace-nowrap text-xs bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-lg font-bold" aria-label="更多考試操作">⋯</summary><div class="absolute right-0 mt-1 z-50 flex w-48 flex-col gap-0.5 whitespace-normal bg-white border border-slate-200 shadow-xl rounded-xl p-2"><button data-csp-click="adminDeleteQuizCategory('${c.id}')" class="w-full text-left text-xs hover:bg-rose-50 text-rose-700 px-3 py-2 rounded-lg">🗑️ 刪除考試</button></div></details>
                   </div>
               </div>
               <div id="qpanel-${c.id}" class="hidden border-t border-slate-200 p-4 space-y-4 rounded-b-2xl bg-slate-50/60">
                   <section id="qmaterial-link-${c.id}" class="hidden bg-cyan-50/60 rounded-xl border border-cyan-200 p-3 space-y-3">
-                      <div class="flex items-start justify-between gap-3 flex-wrap"><div><p class="text-sm font-black text-cyan-950">🔗 重新關聯教材</p><p class="text-xs text-cyan-700 mt-1">勾選要綁定此考卷的教材。若教材原本綁定其他考卷，儲存後會改綁到目前考卷。</p></div><button data-csp-click="closeQuizMaterialLinker('${c.id}')" class="text-xs text-slate-500 hover:text-slate-800">收合</button></div>
+                      <div class="flex items-start justify-between gap-3 flex-wrap"><div><p class="text-sm font-black text-cyan-950">🔗 重新關聯教材</p><p class="text-xs text-cyan-700 mt-1">勾選要綁定此考試的教材。若教材原本綁定其他考試，儲存後會改綁到目前考試。</p></div><button data-csp-click="closeQuizMaterialLinker('${c.id}')" class="text-xs text-slate-500 hover:text-slate-800">收合</button></div>
                       <div class="flex gap-2"><input id="qmaterial-search-${c.id}" data-csp-input="filterQuizMaterialLinker('${c.id}')" placeholder="搜尋教材名稱…" class="flex-1 px-3 py-2 border border-cyan-200 rounded-xl text-xs bg-white"><button data-csp-click="saveQuizMaterialLinks('${c.id}')" class="bg-cyan-700 hover:bg-cyan-600 text-white text-xs font-bold px-4 py-2 rounded-xl">💾 儲存關聯</button></div>
                       <div id="qmaterial-list-${c.id}" class="max-h-72 overflow-auto space-y-1.5"><p class="text-xs text-slate-400">讀取教材中…</p></div><div id="qmaterial-status-${c.id}" class="text-xs text-cyan-700"></div>
                   </section>
@@ -349,7 +349,7 @@
                           </div>
                           <span id="qbulk-progress-${c.id}" class="text-xs text-slate-500"></span>
                       </div>
-                      <div id="qlist-${c.id}" class="space-y-2"></div><div id="qsticky-save-${c.id}" class="sticky bottom-2 z-20 mt-3 rounded-xl border border-teal-200 bg-white/95 backdrop-blur shadow-lg p-2.5 flex items-center justify-between gap-3"><span id="qsticky-msg-${c.id}" class="text-xs text-slate-500">先按題目右邊的「編輯」修改內容，再按這裡一次儲存。</span><details class="md:col-span-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"><summary class="cursor-pointer text-xs font-bold text-slate-600">AI 匯入題目時要分享給其他組嗎？（預設只給本組；誰能考試在下方「誰能使用這份考卷」設定）</summary><select id="ai-audience-${c.id}" class="mt-2 w-full max-w-xs px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"><option value="group_only" selected>🔒 本組限定（預設）</option><option value="all_staff">🌐 全科共用</option></select></details><button data-csp-click="adminSaveExpandedQuestionEdits('${c.id}')" class="text-xs bg-teal-700 hover:bg-teal-600 text-white px-4 py-2 rounded-lg font-bold">💾 儲存全部修改</button></div>
+                      <div id="qlist-${c.id}" class="space-y-2"></div><div id="qsticky-save-${c.id}" class="sticky bottom-2 z-20 mt-3 rounded-xl border border-teal-200 bg-white/95 backdrop-blur shadow-lg p-2.5 flex items-center justify-between gap-3"><span id="qsticky-msg-${c.id}" class="text-xs text-slate-500">先按題目右邊的「編輯」修改內容，再按這裡一次儲存。</span><details class="md:col-span-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"><summary class="cursor-pointer text-xs font-bold text-slate-600">AI 匯入題目時要分享給其他組嗎？（預設只給本組；誰能考試在下方「誰能使用這份考試」設定）</summary><select id="ai-audience-${c.id}" class="mt-2 w-full max-w-xs px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"><option value="group_only" selected>🔒 本組限定（預設）</option><option value="all_staff">🌐 全科共用</option></select></details><button data-csp-click="adminSaveExpandedQuestionEdits('${c.id}')" class="text-xs bg-teal-700 hover:bg-teal-600 text-white px-4 py-2 rounded-lg font-bold">💾 儲存全部修改</button></div>
                   </section>
 
                   <section data-ai-question-studio="${c.id}" class="rounded-2xl border border-violet-200 bg-white overflow-hidden">
@@ -364,7 +364,7 @@
                                   <div class="rounded-xl border border-violet-100 bg-violet-50/40 p-3 space-y-2.5">
                                       <div class="flex flex-col lg:flex-row gap-2 lg:items-center">
                                           <div class="relative flex-1"><span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔎</span><input id="ai-material-search-${c.id}" data-csp-input="filterAiMaterials('${c.id}')" placeholder="搜尋教材名稱、檔名…" class="w-full pl-8 pr-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"></div>
-                                          <select id="ai-material-scope-${c.id}" data-csp-change="filterAiMaterials('${c.id}',true)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"><option value="linked">優先：本考卷教材</option><option value="all">查看本組全部教材</option></select>
+                                          <select id="ai-material-scope-${c.id}" data-csp-change="filterAiMaterials('${c.id}',true)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"><option value="linked">優先：本考試教材</option><option value="all">查看本組全部教材</option></select>
                                           <select id="ai-material-kind-${c.id}" data-csp-change="filterAiMaterials('${c.id}',true)" class="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"><option value="all">全部類型</option><option value="text">📄 文件</option><option value="image">🖼️ 圖片 / Atlas</option><option value="video">🎬 影片</option><option value="audio">🎧 音訊</option><option value="subtitle">💬 字幕</option></select>
                                           <button type="button" data-csp-click="recommendAiMaterials('${c.id}')" class="px-3 py-2 rounded-xl bg-white border border-violet-200 text-violet-700 text-xs font-bold hover:bg-violet-50">✨ 建議教材</button>
                                       </div>
@@ -413,14 +413,14 @@
 
   function updateQuizWorkspacePresentation(){
       const title=document.querySelector('#admin-quiz-workspace h4'); const desc=document.querySelector('#admin-quiz-workspace h4 + p');
-      if(title) title.textContent='📝 題庫與考卷';
-      if(desc) desc.textContent='考卷、題庫、AI 出題、出題藍圖與題目分析集中管理；預設顯示考卷。';
+      if(title) title.textContent='📝 題庫與考試';
+      if(desc) desc.textContent='考試、題庫、AI 出題、出題藍圖與題目分析集中管理；預設顯示考試。';
       document.querySelectorAll('[data-admin-role="questions-action"],[data-admin-role="exam-action"]').forEach(x=>x.classList.remove('hidden'));
   }
 
   window.setAdminQuizSyncStatus=setAdminQuizSyncStatus;
-  // 考卷卡片右邊的「⋯」更多操作：貼近畫面底部時改成往上展開，
-  // 避免選單被底部固定列蓋住、還要再往下捲才點得到「考卷設定」。
+  // 考試卡片右邊的「⋯」更多操作：貼近畫面底部時改成往上展開，
+  // 避免選單被底部固定列蓋住、還要再往下捲才點得到「考試設定」。
   document.addEventListener('toggle',event=>{
     const details=event.target;
     if(!(details instanceof HTMLDetailsElement)||!details.matches('[data-quiz-overflow-78]'))return;
@@ -440,15 +440,15 @@
   },true);
 
   window.adminOpenExamPublish=async function(catId){
-    // 「發布」直接進到該考卷的「設定與發布」，不用再多點一次。
+    // 「發布」直接進到該考試的「設定與發布」，不用再多點一次。
     try{
       if(typeof window.openTeacherContentExam!=='function')return window.toggleQuizQuestionsPanel?.(catId);
       await window.openTeacherContentExam(catId);
       window.teacherContentStudioExamAction?.('settings',catId);
-    }catch(e){alert(`❌ ${e.message||'無法開啟考卷設定'}`);}
+    }catch(e){alert(`❌ ${e.message||'無法開啟考試設定'}`);}
   };
   window.adminQuickReviewExam=async function(catId){
-    if(!confirm('確定送審這份考卷？系統會檢查所有啟用中的題目（題幹、選項、問答題評分參考）。通過後再按「發布」即可。'))return;
+    if(!confirm('確定送審這份考試？系統會檢查所有啟用中的題目（題幹、選項、問答題評分參考）。通過後再按「發布」即可。'))return;
     try{
       const r=await fetch(`/api/quiz-categories/${encodeURIComponent(catId)}/review`,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
       const d=await r.json().catch(()=>({}));

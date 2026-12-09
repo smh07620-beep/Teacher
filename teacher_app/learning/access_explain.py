@@ -38,7 +38,7 @@ def _window_step(category_id: str) -> dict[str, Any] | None:
         except Exception:
             value = None
         if value and ((before and now < value) or (not before and now > value)):
-            return _step("考試時間", False, f"此考卷{label}。")
+            return _step("考試時間", False, f"此考試{label}。")
     return _step("考試時間", True, "目前在開放期間內。")
 
 
@@ -85,7 +85,7 @@ def explain(user: Mapping[str, Any], kind: str, item: Mapping[str, Any], learner
     if kind == "material":
         steps.append(_step("教材狀態", bool(item.get("active", True)), "教材啟用中。" if item.get("active", True) else "教材已停用。"))
     if kind == "exam":
-        steps.append(_step("考卷狀態", bool(item.get("active", True)), "考卷啟用中。" if item.get("active", True) else "考卷已停用。"))
+        steps.append(_step("考試狀態", bool(item.get("active", True)), "考試啟用中。" if item.get("active", True) else "考試已停用。"))
         window = _window_step(str(item.get("id") or ""))
         if window:
             steps.append(window)
@@ -93,7 +93,7 @@ def explain(user: Mapping[str, Any], kind: str, item: Mapping[str, Any], learner
             from teacher_app.learning import gate
 
             state = gate.exam_unlock_state(user, course_id)
-            steps.append(_step("考卷解鎖", state["unlocked"], "必讀教材都已讀完。" if state["unlocked"] else state["reason"]))
+            steps.append(_step("考試解鎖", state["unlocked"], "必讀教材都已讀完。" if state["unlocked"] else state["reason"]))
         except Exception:
             pass
 
@@ -102,7 +102,7 @@ def explain(user: Mapping[str, Any], kind: str, item: Mapping[str, Any], learner
     else:
         allowed = access.can_access_learning_item(user, item, learner_view)
         if kind == "exam":
-            allowed = allowed and all(step["passed"] for step in steps if step["name"] in {"考卷狀態", "考試時間"})
+            allowed = allowed and all(step["passed"] for step in steps if step["name"] in {"考試狀態", "考試時間"})
     blocker = next((f"{step['name']}：{step['reason']}" for step in steps if not step["passed"]), "")
     if not allowed and not blocker:
         blocker = "學習範圍規則未放行（內容擁有組別與受眾設定）。"

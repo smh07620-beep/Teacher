@@ -1,4 +1,4 @@
-"""Results screens must keep each exam separate (考卷主題 / 考卷篩選 / 台灣時間)."""
+"""Results screens must keep each exam separate (考試主題 / 考試篩選 / 台灣時間)."""
 from pathlib import Path
 import unittest
 

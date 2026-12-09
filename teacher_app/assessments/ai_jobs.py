@@ -61,7 +61,7 @@ def prepare_request(data: Mapping[str, Any], runtime, actor: Mapping[str, Any] |
         if not material or not material.get("active", True):
             raise LookupError(f"找不到指定教材：{material_id}")
         if material.get("group") != category.get("group") or material.get("area") != category.get("area"):
-            raise ValueError("所選教材與考卷不屬於同一訓練區/組別")
+            raise ValueError("所選教材與考試不屬於同一訓練區/組別")
 
     try:
         count = int(data.get("count", 5) or 5)

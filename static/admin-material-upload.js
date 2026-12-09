@@ -210,7 +210,7 @@
     }
   };
 
-  // 以下拉選單選擇「對應考卷」，取代原本要自己輸入考卷代碼的 prompt。
+  // 以下拉選單選擇「對應考試」，取代原本要自己輸入考試代碼的 prompt。
   async function pickMaterialExamCategory(material, group){
     let rows = [];
     try {
@@ -225,7 +225,7 @@
       const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
       const dialog = document.createElement('dialog');
       dialog.className = 'rounded-2xl p-0 shadow-xl backdrop:bg-slate-900/40';
-      dialog.innerHTML = `<form method="dialog" class="w-[min(92vw,420px)] space-y-3 p-5"><h4 class="text-base font-black text-slate-900">這份教材對應哪一份考卷？</h4><select class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">不對應考卷（未分類）</option>${rows.map(c => `<option value="${esc(c.id)}" ${String(c.id) === current ? 'selected' : ''}>${esc(c.title || c.name || c.id)}${c.active ? '' : '（草稿）'}</option>`).join('')}</select><div class="flex justify-end gap-2"><button value="cancel" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">取消</button><button value="ok" class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">確定</button></div></form>`;
+      dialog.innerHTML = `<form method="dialog" class="w-[min(92vw,420px)] space-y-3 p-5"><h4 class="text-base font-black text-slate-900">這份教材對應哪一份考試？</h4><select class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="">不對應考試（未分類）</option>${rows.map(c => `<option value="${esc(c.id)}" ${String(c.id) === current ? 'selected' : ''}>${esc(c.title || c.name || c.id)}${c.active ? '' : '（草稿）'}</option>`).join('')}</select><div class="flex justify-end gap-2"><button value="cancel" class="rounded-xl border border-slate-300 px-4 py-2 text-sm font-bold">取消</button><button value="ok" class="rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white">確定</button></div></form>`;
       dialog.addEventListener('close', () => {
         const ok = dialog.returnValue === 'ok';
         const value = dialog.querySelector('select')?.value ?? current;
@@ -484,14 +484,14 @@
     const s=impact.summary||{};
     const impactMessage=[
       `版本影響分析：V${material.currentVersion||1} → V${nextVersion}`,
-      `• 來源考題：${Number(s.sourceQuestions||0)} 題（已發布考卷 ${Number(s.publishedExams||0)} 份）`,
+      `• 來源考題：${Number(s.sourceQuestions||0)} 題（已發布考試 ${Number(s.publishedExams||0)} 份）`,
       `• AI PowerPoint：${Number(s.publishedPresentations||0)} 份`,
       `• AI 教學影片：${Number(s.publishedVideos||0)} 支`,
       `• 有效課程指派：${Number(s.activeAssignments||0)} 筆`,
       `• 已完成此教材學員：${Number(s.completedLearners||0)} 位`,
       requiresRetraining?`• 本次將要求 ${Number(impact.decision?.retrainingAffectedLearners||0)} 位完成者重新訓練`:'• 本次保留既有完成資格',
       '',
-      '歷史考卷、舊版教材與既有 AI 成品不會被靜默改寫。'
+      '歷史考試、舊版教材與既有 AI 成品不會被靜默改寫。'
     ].join('\n');
     if(!confirm(impactMessage+'\n\n確認了解影響並繼續？')) return;
     const finalMessage = requiresRetraining
@@ -525,7 +525,7 @@
       `📌 ${material.title||'教材'}｜若發布 V${nextVersion} 的影響`,
       '',
       `來源考題：${Number(s.sourceQuestions||0)} 題`,
-      `受影響考卷：${Number(s.impactedExams||0)} 份（已發布 ${Number(s.publishedExams||0)}）`,
+      `受影響考試：${Number(s.impactedExams||0)} 份（已發布 ${Number(s.publishedExams||0)}）`,
       `AI PowerPoint：${Number(s.publishedPresentations||0)} 份`,
       `AI 教學影片：${Number(s.publishedVideos||0)} 支`,
       `課程指派：${Number(s.activeAssignments||0)} 筆`,

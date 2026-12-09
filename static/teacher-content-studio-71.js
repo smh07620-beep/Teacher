@@ -152,14 +152,14 @@
     const {area, group} = scope();
     const response = await fetch(`/api/quiz-categories/admin?area=${encodeURIComponent(area)}&group=${encodeURIComponent(group)}`, {credentials:'same-origin',cache:'no-store'});
     const data = await response.json().catch(() => []);
-    if(!response.ok) throw new Error(data.error || '無法讀取考卷清單');
+    if(!response.ok) throw new Error(data.error || '無法讀取考試清單');
     return Array.isArray(data) ? data : [];
   }
 
   async function loadCategory(catId){
     const response=await fetch(`/api/quiz-categories/${encodeURIComponent(catId)}`,{credentials:'same-origin',cache:'no-store'});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error || (response.status===404?'找不到此考卷，可能已被移除。':'無法讀取考卷'));
+    if(!response.ok)throw new Error(data.error || (response.status===404?'找不到此考試，可能已被移除。':'無法讀取考試'));
     return data && typeof data==='object' ? data : {};
   }
 
@@ -177,12 +177,12 @@
 
   async function prepareAssessment77(selectedScope=scope(),force=false){
     if(!document.getElementById('admin-quiz-categories-list')){
-      await timeout77(window.AppWorkspaceRoutes.open('assessment'),2200,'切換考卷管理');
+      await timeout77(window.AppWorkspaceRoutes.open('assessment'),2200,'切換考試管理');
     }
     const area=document.getElementById('admin-quiz-area'),group=document.getElementById('admin-quiz-group');
     if(area)area.value=selectedScope.area;
     if(group)group.value=selectedScope.group;
-    if(force) await timeout77(window.renderAdminQuizCategories?.(true),2800,'讀取考卷');
+    if(force) await timeout77(window.renderAdminQuizCategories?.(true),2800,'讀取考試');
     return selectedScope;
   }
 
@@ -190,14 +190,14 @@
     studioState.openExamId=''; syncExamDeepLink('');
     restoreAiPanel(); restoreCourseWizard(); restoreExamSettings();
     const host=document.getElementById('teacher-content-studio-body-71'); if(!host)return;
-    host.innerHTML='<p class="text-sm text-slate-500">正在讀取考卷…</p>';
+    host.innerHTML='<p class="text-sm text-slate-500">正在讀取考試…</p>';
     try{
       const categories=await loadCategories();
-      host.innerHTML=`<div class="mx-auto max-w-5xl"><div class="flex items-start justify-between gap-3 flex-wrap"><div><button type="button" data-studio-close class="text-sm font-bold text-slate-500">← 返回評量與出題</button><h4 class="mt-2 text-xl font-black text-slate-950">📋 考卷工作畫面</h4><p class="mt-1 text-xs text-slate-500">考卷由「建立課程」第 3 步建立；這裡選擇既有考卷，進行出題、AI、題庫管理與發布。</p></div></div>${message?`<div class="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">${esc(message)}</div>`:''}<div class="mt-5 grid gap-3">${categories.length?categories.map(c=>`<button type="button" data-exam-open="${esc(c.id)}" class="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-300 hover:shadow-sm"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-black text-slate-900">${esc(c.title||c.id)}</div><div class="mt-1 text-xs text-slate-500">${esc(c.desc||'尚未填寫考卷說明')}</div></div><span class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">題庫 ${Number(c.questionCount||0)} 題</span></div></button>`).join(''):'<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">目前還沒有考卷。請到「教材與課程」建立課程，並在第 3 步建立考卷。</div>'}</div></div>`;
+      host.innerHTML=`<div class="mx-auto max-w-5xl"><div class="flex items-start justify-between gap-3 flex-wrap"><div><button type="button" data-studio-close class="text-sm font-bold text-slate-500">← 返回評量與出題</button><h4 class="mt-2 text-xl font-black text-slate-950">📋 考試工作畫面</h4><p class="mt-1 text-xs text-slate-500">考試由「建立課程」第 3 步建立；這裡選擇既有考試，進行出題、AI、題庫管理與發布。</p></div></div>${message?`<div class="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">${esc(message)}</div>`:''}<div class="mt-5 grid gap-3">${categories.length?categories.map(c=>`<button type="button" data-exam-open="${esc(c.id)}" class="w-full rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-300 hover:shadow-sm"><div class="flex items-center justify-between gap-3"><div class="min-w-0"><div class="font-black text-slate-900">${esc(c.title||c.id)}</div><div class="mt-1 text-xs text-slate-500">${esc(c.desc||'尚未填寫考試說明')}</div></div><span class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">題庫 ${Number(c.questionCount||0)} 題</span></div></button>`).join(''):'<div class="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">目前還沒有考試。請到「教材與課程」建立課程，並在第 3 步建立考試。</div>'}</div></div>`;
     }catch(error){host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message)}<div class="mt-3"><button type="button" data-studio-action="exam" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">重新讀取</button></div></div>`;}
   }
 
-  // 考卷合併成一頁：題目與「設定與發布」直接放在同一個考卷頁，
+  // 考試合併成一頁：題目與「設定與發布」直接放在同一個考試頁，
   // 不再分成「題目管理」「設定與發布」兩個子頁。設定表單沿用既有 canonical DOM（搬進來、離開時搬回）。
   const settingsMount={node:null,placeholder:null};
   function restoreExamSettings(){
@@ -212,12 +212,12 @@
   async function mountExamSettingsInline(catId,slot){
     restoreExamSettings();
     const node=document.querySelector('#admin-section-exam-settings > section');
-    if(!node||!slot){if(slot)slot.innerHTML='<p class="text-xs text-rose-600">考卷設定元件尚未載入，請重新整理。</p>';return false;}
+    if(!node||!slot){if(slot)slot.innerHTML='<p class="text-xs text-rose-600">考試設定元件尚未載入，請重新整理。</p>';return false;}
     const placeholder=document.createElement('div'); placeholder.hidden=true; placeholder.dataset.examSettingsPlaceholder='1';
     node.before(placeholder);
     settingsMount.node=node; settingsMount.placeholder=placeholder;
     node.dataset.examEmbedded='1';
-    // 在同一頁裡不需要「返回考卷管理」「前往題庫管理」這兩個跳頁按鈕。
+    // 在同一頁裡不需要「返回考試管理」「前往題庫管理」這兩個跳頁按鈕。
     node.querySelectorAll('[data-csp-click="switchAdminWorkspace(\'assessment\',true)"],[data-csp-click="switchAdminWorkspace(\'questions\')"]').forEach(el=>{el.classList.add('hidden');el.dataset.examEmbeddedHide='1';});
     slot.replaceChildren(node);
     document.getElementById('exam-settings-actions')?.classList.remove('hidden');
@@ -230,23 +230,23 @@
     studioState.openExamId=String(catId); syncExamDeepLink(catId);
     restoreAiPanel(); restoreCourseWizard(); restoreExamSettings(); window.TeacherContentToolPanels710?.restore?.();
     const host=document.getElementById('teacher-content-studio-body-71'); if(!host)return;
-    host.innerHTML='<p class="text-sm text-slate-500">正在開啟考卷…</p>';
+    host.innerHTML='<p class="text-sm text-slate-500">正在開啟考試…</p>';
     try{
       const exam=await loadCategory(catId);
       const id=esc(catId);
-      host.innerHTML=`<div class="mx-auto max-w-5xl" data-exam-page="${id}"><button type="button" data-studio-action="exam" class="text-sm font-bold text-slate-500">← 考卷清單</button>
-      <div class="mt-3 rounded-2xl border border-indigo-200 bg-white p-5"><div class="flex items-start justify-between gap-3 flex-wrap"><div><div class="text-xs font-black tracking-wide text-indigo-700">目前考卷</div><h4 class="mt-1 text-xl font-black text-slate-950">${esc(exam.title||catId)}</h4><p class="mt-1 text-xs text-slate-500">題目和設定都在這一頁：上面加題目，往下捲是題庫，最下面設定與發布。離開後從考卷卡片按「進入」就能接著做。</p></div><span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">題庫 ${Number(exam.questionCount||0)} 題</span></div>
+      host.innerHTML=`<div class="mx-auto max-w-5xl" data-exam-page="${id}"><button type="button" data-studio-action="exam" class="text-sm font-bold text-slate-500">← 考試清單</button>
+      <div class="mt-3 rounded-2xl border border-indigo-200 bg-white p-5"><div class="flex items-start justify-between gap-3 flex-wrap"><div><div class="text-xs font-black tracking-wide text-indigo-700">目前考試</div><h4 class="mt-1 text-xl font-black text-slate-950">${esc(exam.title||catId)}</h4><p class="mt-1 text-xs text-slate-500">題目和設定都在這一頁：上面加題目，往下捲是題庫，最下面設定與發布。離開後從考試卡片按「進入」就能接著做。</p></div><span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">題庫 ${Number(exam.questionCount||0)} 題</span></div>
       <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="加入題目"><span class="text-xs font-black text-slate-700">1｜加入題目：</span><button type="button" data-exam-action="question" data-exam-id="${id}" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold">✏️ 一般考題</button><button type="button" data-exam-action="image" data-exam-id="${id}" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold">🖼️ 圖片判讀題</button><button type="button" data-exam-action="video" data-exam-id="${id}" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold">🎬 影片互動題</button><button type="button" data-exam-action="ai" data-exam-id="${id}" class="rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">2｜✨ AI 輔助出題</button></div>
       <div class="mt-3 flex flex-wrap gap-3 text-xs font-bold"><button type="button" data-exam-action="questions" data-exam-id="${id}" class="text-indigo-700">↓ 🧠 題目管理</button><button type="button" data-exam-action="settings" data-exam-id="${id}" class="text-indigo-700">↓ 3｜管理與發布：⚙️ 設定與發布</button></div></div>
       <section data-exam-questions-slot class="mt-4 scroll-mt-4"><p class="text-xs text-slate-500">讀取題庫中…</p></section>
-      <section data-exam-settings-slot class="mt-4 scroll-mt-4"><p class="text-xs text-slate-500">讀取考卷設定中…</p></section></div>`;
+      <section data-exam-settings-slot class="mt-4 scroll-mt-4"><p class="text-xs text-slate-500">讀取考試設定中…</p></section></div>`;
       const qSlot=host.querySelector('[data-exam-questions-slot]'), sSlot=host.querySelector('[data-exam-settings-slot]');
       try{
         const ok=await window.TeacherContentToolPanels710?.mountQuestionsInline?.(catId,qSlot);
         if(!ok&&qSlot)qSlot.innerHTML='<p class="text-xs text-amber-700">題庫暫時無法載入，可按上方「題目管理」重試。</p>';
       }catch(error){if(qSlot)qSlot.innerHTML=`<p class="text-xs text-rose-600">❌ 題庫載入失敗：${esc(error.message)}</p>`;}
       if(studioState.openExamId===String(catId))await mountExamSettingsInline(catId,sSlot);
-    }catch(error){host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message)}<div class="mt-3"><button type="button" data-studio-action="exam" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">返回考卷管理</button></div></div>`;}
+    }catch(error){host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message)}<div class="mt-3"><button type="button" data-studio-action="exam" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">返回考試管理</button></div></div>`;}
   }
 
   async function restoreExamDeepLink(context={}){
@@ -255,18 +255,18 @@
     const catId=new URLSearchParams(window.location.search).get(EXAM_PARAM)||'';
     const root=document.getElementById(studioId);
     if(!catId || (studioState.openExamId===catId && root && !root.classList.contains('hidden')))return;
-    openStudio('assessment','評量與出題｜考卷工作畫面','目前考卷的手動出題、圖片／影片題、AI、題庫與設定集中在這個全頁工作畫面。');
+    openStudio('assessment','評量與出題｜考試工作畫面','目前考試的手動出題、圖片／影片題、AI、題庫與設定集中在這個全頁工作畫面。');
     await renderExamContainer(catId);
   }
 
   function showExamActionFailure(catId,error){
     const root=ensureStudio();
     const host=document.getElementById('teacher-content-studio-body-71');
-    setStudioChrome('assessment','評量與出題｜考卷工作畫面','目前考卷的出題工具載入失敗，可直接在此重新嘗試。');
+    setStudioChrome('assessment','評量與出題｜考試工作畫面','目前考試的出題工具載入失敗，可直接在此重新嘗試。');
     root?.classList.remove('hidden');
     if(root)document.body.dataset.teacherContentStudioOpen='1';
     if(!host)return;
-    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ 考卷功能暫時無法開啟</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4 flex gap-2 flex-wrap"><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 返回此考卷</button><button type="button" data-studio-action="exam" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考卷管理</button></div></div>`;
+    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ 考試功能暫時無法開啟</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4 flex gap-2 flex-wrap"><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 返回此考試</button><button type="button" data-studio-action="exam" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考試管理</button></div></div>`;
   }
 
   const examActionHandlers=new Map();
@@ -318,7 +318,7 @@
       if(!root){await timeout77(window.AppWorkspaceRoutes.open('course-materials'),2200,'開啟教材與課程管理');root=await waitFor77('#admin-course-material-hub',2400);}
       if(!root)throw new Error('教材與課程管理尚未載入，請重新嘗試。');
       const placeholder=document.createElement('div');placeholder.hidden=true;placeholder.dataset.teacher78MaterialHubPlaceholder='1';root.before(placeholder);materialHubMount.root=root;materialHubMount.placeholder=placeholder;
-      host.innerHTML=`<div class="mx-auto max-w-5xl"><div class="mb-4 flex items-start justify-between gap-3 flex-wrap"><div><button type="button" data-studio-back class="text-sm font-bold text-slate-500">← 返回教材與課程</button><h4 class="mt-2 text-xl font-black text-slate-950">📚 教材與課程管理</h4><p class="mt-1 text-xs text-slate-500">先選課程，再管理該課程的教材與考卷；未歸類內容只保留作為整理入口。</p></div>${canCourse()?'<button type="button" data-studio-action="course" class="rounded-xl bg-violet-700 px-4 py-2 text-sm font-black text-white">＋ 建立課程</button>':''}</div><div data-material-refresh-status-79 class="mb-3 rounded-xl border border-teal-100 bg-teal-50 px-3 py-2 text-xs text-teal-700">正在背景更新課程與教材…</div><div data-material-hub-host-78></div></div>`;
+      host.innerHTML=`<div class="mx-auto max-w-5xl"><div class="mb-4 flex items-start justify-between gap-3 flex-wrap"><div><button type="button" data-studio-back class="text-sm font-bold text-slate-500">← 返回教材與課程</button><h4 class="mt-2 text-xl font-black text-slate-950">📚 教材與課程管理</h4><p class="mt-1 text-xs text-slate-500">先選課程，再管理該課程的教材與考試；未歸類內容只保留作為整理入口。</p></div>${canCourse()?'<button type="button" data-studio-action="course" class="rounded-xl bg-violet-700 px-4 py-2 text-sm font-black text-white">＋ 建立課程</button>':''}</div><div data-material-refresh-status-79 class="mb-3 rounded-xl border border-teal-100 bg-teal-50 px-3 py-2 text-xs text-teal-700">正在背景更新課程與教材…</div><div data-material-hub-host-78></div></div>`;
       host.querySelector('[data-material-hub-host-78]')?.appendChild(root);
       const refreshStatus=host.querySelector('[data-material-refresh-status-79]');
       timeout77(window.renderAdminCourseMaterialHub?.(false),8000,'更新課程與教材').then(()=>refreshStatus?.remove()).catch(error=>{if(refreshStatus){refreshStatus.className='mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700';refreshStatus.textContent=`⚠️ ${error.message}；目前畫面仍可使用，可稍後按更新重試。`;}});
@@ -348,7 +348,7 @@
     window.TeacherCourseAuthoringContext={active:false};
     if(typeof window.switchAdminWorkspace==='function')await window.AppWorkspaceRoutes.show('course-materials',false);
     window.courseWizard681ResumeStep?.(step);
-    openStudio('course-materials','教材與課程｜建立課程','課程設定 → 教材與 AI → 評量／考卷 → 確認發布；子工作完成後會回到原步驟。');
+    openStudio('course-materials','教材與課程｜建立課程','課程設定 → 教材與 AI → 評量／考試 → 確認發布；子工作完成後會回到原步驟。');
     await mountCourseWizardInStudio();
     window.courseWizard681ResumeStep?.(step);
   }
@@ -383,7 +383,7 @@
     if(!canQuestion()||!catId)return false;
     studioState.courseAuthoringStep=3;
     window.TeacherCourseAuthoringContext={active:true,kind:'assessment',returnStep:3,categoryId:String(catId)};
-    setStudioChrome('course-materials','建立課程｜3 評量／考卷','目前只編輯這門課的考卷；完成出題後直接回到建立課程第 3 步。');
+    setStudioChrome('course-materials','建立課程｜3 評量／考試','目前只編輯這門課的考試；完成出題後直接回到建立課程第 3 步。');
     if(mode==='ai'&&window.TeacherContentToolPanels710?.openAi){
       await window.TeacherContentToolPanels710.openAi(catId);
       return true;
@@ -428,7 +428,7 @@
       if(group)group.value=selectedScope.group;
       const placeholder=document.createElement('div');placeholder.hidden=true;placeholder.dataset.teacher77CoursePlaceholder='1';root.before(placeholder);
       courseMount.root=root;courseMount.placeholder=placeholder;
-      host.innerHTML='<div class="mx-auto max-w-4xl"><div class="mb-4"><button type="button" data-course-studio-back class="text-sm font-bold text-slate-500">✕ 離開建立課程</button><h4 class="mt-2 text-xl font-black text-slate-950">🪄 建立課程</h4><p class="mt-1 text-xs text-slate-500">課程、教材與考卷都在這個全頁工作畫面完成，不會跳出另一層大型視窗。</p></div><div data-course-wizard-host-77></div></div>';
+      host.innerHTML='<div class="mx-auto max-w-4xl"><div class="mb-4"><button type="button" data-course-studio-back class="text-sm font-bold text-slate-500">✕ 離開建立課程</button><h4 class="mt-2 text-xl font-black text-slate-950">🪄 建立課程</h4><p class="mt-1 text-xs text-slate-500">課程、教材與考試都在這個全頁工作畫面完成，不會跳出另一層大型視窗。</p></div><div data-course-wizard-host-77></div></div>';
       host.querySelector('[data-course-wizard-host-77]')?.appendChild(root);
       requestAnimationFrame(()=>root.scrollIntoView({behavior:'smooth',block:'start'}));
     }catch(error){restoreCourseWizard();host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message)}<div class="mt-3 flex gap-2"><button type="button" data-studio-action="course" class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 重新嘗試</button><button type="button" data-studio-back class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回</button></div></div>`;}
@@ -515,21 +515,21 @@
     try{
       let panel=document.getElementById(`qpanel-${catId}`);
       if(!panel){
-        aiPrepare77(host,'正在切換考卷工作區…','準備目前考卷的題庫與 AI 工具');
-        await timeout77(window.AppWorkspaceRoutes.open('assessment'),Math.min(1800,remaining()),'切換考卷工作區');
+        aiPrepare77(host,'正在切換考試工作區…','準備目前考試的題庫與 AI 工具');
+        await timeout77(window.AppWorkspaceRoutes.open('assessment'),Math.min(1800,remaining()),'切換考試工作區');
         const area=document.getElementById('admin-quiz-area'),group=document.getElementById('admin-quiz-group');if(area)area.value=selectedScope.area;if(group)group.value=selectedScope.group;
-        aiPrepare77(host,'正在讀取考卷…','同步題庫與關聯教材');
-        await timeout77(window.renderAdminQuizCategories?.(true),Math.min(2300,remaining()),'讀取考卷');
+        aiPrepare77(host,'正在讀取考試…','同步題庫與關聯教材');
+        await timeout77(window.renderAdminQuizCategories?.(true),Math.min(2300,remaining()),'讀取考試');
         panel=document.getElementById(`qpanel-${catId}`);
         if(!panel){
           await alignExamScope(catId);
-          await timeout77(window.renderAdminQuizCategories?.(true),Math.min(2300,remaining()),'讀取考卷');
+          await timeout77(window.renderAdminQuizCategories?.(true),Math.min(2300,remaining()),'讀取考試');
           panel=document.getElementById(`qpanel-${catId}`);
         }
       }
-      if(!panel)throw new Error('找不到指定考卷，請返回考卷管理重新選擇。');
+      if(!panel)throw new Error('找不到指定考試，請返回考試管理重新選擇。');
       if(panel.classList.contains('hidden')){
-        aiPrepare77(host,'正在開啟題庫…','載入本考卷題目與關聯教材');
+        aiPrepare77(host,'正在開啟題庫…','載入本考試題目與關聯教材');
         await timeout77(window.toggleQuizQuestionsPanel?.(catId),Math.min(2200,remaining()),'開啟題庫');
       }
       aiPrepare77(host,'正在掛載 AI 出題工作室…','即將完成');
@@ -537,10 +537,10 @@
       if(!section)section=await waitForAiSection76(catId,Math.min(1400,remaining()));
       if(!section)throw new Error('AI 出題工作室載入逾時，請重新嘗試。');
       const placeholder=document.createElement('div');placeholder.hidden=true;placeholder.dataset.teacher75AiPlaceholder=String(catId);section.before(placeholder);aiMount.section=section;aiMount.placeholder=placeholder;aiMount.catId=String(catId);
-      host.innerHTML=`<div class="mx-auto max-w-4xl"><div class="mb-4"><button type="button" data-exam-open="${esc(catId)}" class="text-sm font-bold text-slate-500">← 返回考卷</button><h4 class="mt-2 text-xl font-black text-slate-950">✨ AI 輔助出題</h4><p class="mt-1 text-xs text-slate-500">已鎖定目前考卷；關聯教材會自動帶入，教師只需選用途與題數。</p></div>${aiPresetPanel76(catId)}<div data-teacher75-ai-host></div></div>`;
+      host.innerHTML=`<div class="mx-auto max-w-4xl"><div class="mb-4"><button type="button" data-exam-open="${esc(catId)}" class="text-sm font-bold text-slate-500">← 返回考試</button><h4 class="mt-2 text-xl font-black text-slate-950">✨ AI 輔助出題</h4><p class="mt-1 text-xs text-slate-500">已鎖定目前考試；關聯教材會自動帶入，教師只需選用途與題數。</p></div>${aiPresetPanel76(catId)}<div data-teacher75-ai-host></div></div>`;
       host.querySelector('[data-teacher75-ai-host]')?.appendChild(section);
       const materialBox=section.querySelector(`#ai-materials-${CSS.escape(String(catId))}`);const materialBlock=materialBox?.closest('.lg\:col-span-3');
-      if(materialBlock&&!materialBlock.closest('[data-ai-material-details-77]')){const details=document.createElement('details');details.dataset.aiMaterialDetails77='1';details.className='rounded-xl border border-violet-100 bg-white';const summary=document.createElement('summary');summary.className='cursor-pointer list-none px-3 py-2 text-xs font-bold text-violet-800';summary.textContent='📚 已自動帶入考卷關聯教材（最多 4 份）｜查看／調整';materialBlock.before(details);details.appendChild(summary);details.appendChild(materialBlock);}
+      if(materialBlock&&!materialBlock.closest('[data-ai-material-details-77]')){const details=document.createElement('details');details.dataset.aiMaterialDetails77='1';details.className='rounded-xl border border-violet-100 bg-white';const summary=document.createElement('summary');summary.className='cursor-pointer list-none px-3 py-2 text-xs font-bold text-violet-800';summary.textContent='📚 已自動帶入考試關聯教材（最多 4 份）｜查看／調整';materialBlock.before(details);details.appendChild(summary);details.appendChild(materialBlock);}
       const controls=['type','difficulty','strategy','focus'].map(name=>document.getElementById(`ai-${name}-${catId}`)?.parentElement).filter(Boolean);
       if(controls.length&&!section.querySelector('[data-ai-advanced-77]')){const details=document.createElement('details');details.dataset.aiAdvanced77='1';details.className='rounded-xl border border-slate-200 bg-white';details.innerHTML='<summary class="cursor-pointer list-none px-3 py-2 text-xs font-bold text-slate-600">⚙️ 進階設定（題型／難度／策略／重點）</summary><div data-ai-advanced-host-77 class="grid gap-3 p-3 sm:grid-cols-2"></div>';const first=controls[0];first.parentElement?.insertBefore(details,first);const advanced=details.querySelector('[data-ai-advanced-host-77]');controls.forEach(node=>advanced?.appendChild(node));}
       const presetSelect=host.querySelector('[data-ai-preset-select-76]'),presetButton=host.querySelector('[data-ai-apply-preset-76]'),customBox=host.querySelector(`[data-ai-custom-mix-76="${CSS.escape(String(catId))}"]`),primaryCount=host.querySelector('[data-ai-primary-count-77]');
@@ -548,7 +548,7 @@
       presetButton?.addEventListener('click',()=>{if(presetSelect?.value==='custom'){customBox?.classList.remove('hidden');return;}applyAiPreset76(catId,presetSelect?.value||'auto');if(primaryCount)setAiControl76(catId,'count',primaryCount.value);});
       primaryCount?.addEventListener('change',()=>setAiControl76(catId,'count',primaryCount.value));
       host.querySelector('[data-ai-apply-custom-76]')?.addEventListener('click',()=>applyAiCustomMix76(catId));applyAiPreset76(catId,'auto');if(primaryCount)setAiControl76(catId,'count',primaryCount.value);
-    }catch(error){restoreAiPanel();host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message||'AI 出題工作室開啟失敗')}<div class="mt-3 flex gap-2 flex-wrap"><button type="button" data-ai-retry-76 class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 重新嘗試</button><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考卷</button></div></div>`;host.querySelector('[data-ai-retry-76]')?.addEventListener('click',()=>mountAiPanel(catId));}
+    }catch(error){restoreAiPanel();host.innerHTML=`<div class="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">❌ ${esc(error.message||'AI 出題工作室開啟失敗')}<div class="mt-3 flex gap-2 flex-wrap"><button type="button" data-ai-retry-76 class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 重新嘗試</button><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考試</button></div></div>`;host.querySelector('[data-ai-retry-76]')?.addEventListener('click',()=>mountAiPanel(catId));}
   }
 
   async function confirmQuestionPreset(preset, catIdOverride=''){
@@ -621,7 +621,7 @@
   async function openAssessmentManagerWorkspace(){
     if(!canQuestion())return false;
     if(!await ensureWorkspacePage('assessment'))return false;
-    openStudio('assessment','評量與出題｜考卷工作畫面','選擇既有考卷，並在完整工作畫面內進行出題、AI、題庫與發布。');
+    openStudio('assessment','評量與出題｜考試工作畫面','選擇既有考試，並在完整工作畫面內進行出題、AI、題庫與發布。');
     await renderExamManager();
     return true;
   }
@@ -630,7 +630,7 @@
     if(!canCourse())return false;
     if(!await ensureWorkspacePage('course-materials'))return false;
     if(window.courseWizard681StartNew?.()===false)return false;
-    openStudio('course-materials','教材與課程｜建立課程','在完整工作畫面建立課程，並沿用既有課程、教材與考卷 canonical owner。');
+    openStudio('course-materials','教材與課程｜建立課程','在完整工作畫面建立課程，並沿用既有課程、教材與考試 canonical owner。');
     await mountCourseWizardInStudio();
     return true;
   }
@@ -638,7 +638,7 @@
   async function openCourseEditWorkspace(courseId,step=2){
     if(!canCourse()){window.teachingEditCourse?.(courseId);return false;}
     if(!await ensureWorkspacePage('course-materials'))return false;
-    openStudio('course-materials','教材與課程｜編輯課程','從任一步修改這門課：教材、AI 製作、考卷、學習指派；完成後回到課程列表。');
+    openStudio('course-materials','教材與課程｜編輯課程','從任一步修改這門課：教材、AI 製作、考試、學習指派；完成後回到課程列表。');
     await mountCourseWizardInStudio();
     const opened=await window.courseWizard681EditCourse?.(courseId,step);
     if(!opened){
@@ -664,8 +664,8 @@
 
   window.teacherContentStudioExamAction=(action,catId)=>dispatchExamAction(action,catId);
   window.TeacherContentStudio71=Object.freeze({registerExamActions,restoreExamSettings});
-  // 考卷頁的清單只認目前選的訓練區／組別；從「需要我處理」等入口進來時，
-  // 先依這份考卷「實際所屬」的範圍切換，才不會出現「找不到指定考卷」。
+  // 考試頁的清單只認目前選的訓練區／組別；從「需要我處理」等入口進來時，
+  // 先依這份考試「實際所屬」的範圍切換，才不會出現「找不到指定考試」。
   async function alignExamScope(catId){
     try{
       const res=await fetch('/api/quiz-categories/'+encodeURIComponent(catId),{credentials:'same-origin',cache:'no-store'});
@@ -684,7 +684,7 @@
     if(!canQuestion())return false;
     if(!await ensureWorkspacePage('assessment'))return false;
     await alignExamScope(catId);
-    openStudio('assessment','評量與出題｜考卷工作畫面','目前考卷的手動出題、圖片／影片題、AI、題庫與設定集中在這個全頁工作畫面。');
+    openStudio('assessment','評量與出題｜考試工作畫面','目前考試的手動出題、圖片／影片題、AI、題庫與設定集中在這個全頁工作畫面。');
     await renderExamContainer(catId);
     return true;
   };

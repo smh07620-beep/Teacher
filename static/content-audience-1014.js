@@ -218,12 +218,12 @@
       const menu = shown.map((item, index) =>
         `${index + 1}. [${groupLabel(item.ownerGroup)}｜${item.audienceLabel || metaFor(item).label}] ${String(item.question || '').replace(/\s+/g,' ').slice(0, 80)}`
       ).join('\n');
-      const answer = prompt(`選擇要複製到目前考卷的共用題目（輸入 1-${shown.length}）：\n\n${menu}`, '1');
+      const answer = prompt(`選擇要複製到目前考試的共用題目（輸入 1-${shown.length}）：\n\n${menu}`, '1');
       if (answer === null) return;
       const index = Number.parseInt(answer, 10) - 1;
       if (!Number.isInteger(index) || index < 0 || index >= shown.length) return alert('題目編號不正確。');
       const source = shown[index];
-      if (!confirm(`從「${groupLabel(source.ownerGroup)}」共用題庫複製這題到目前考卷？\n\n原題仍由來源組管理，你這裡會建立獨立副本。`)) return;
+      if (!confirm(`從「${groupLabel(source.ownerGroup)}」共用題庫複製這題到目前考試？\n\n原題仍由來源組管理，你這裡會建立獨立副本。`)) return;
       const copy = await fetch(`/api/content-audience/questions/${encodeURIComponent(source.id)}/copy`, {
         method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({targetCategoryId:catId}),

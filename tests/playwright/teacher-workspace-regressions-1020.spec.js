@@ -10,7 +10,7 @@ test('exam settings return button always routes to the assessment manager', asyn
     await window.switchAdminWorkspace('assessment', true);
     await window.switchAdminSection('exam-settings', true);
   });
-  await page.getByRole('button', { name: '返回考卷管理' }).click();
+  await page.getByRole('button', { name: '返回考試管理' }).click();
   await expect(page.locator('#admin-section-quiz')).toBeVisible();
 });
 

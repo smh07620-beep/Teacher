@@ -124,7 +124,7 @@ def analyze_material_change(
             "kind": "questions",
             "severity": "high" if published_exams else "medium",
             "label": f"重新審查 {len(questions)} 題來源考題",
-            "reason": "考題來源教材即將改版；歷史考卷 snapshot 保留，但新考卷前應重新確認內容。",
+            "reason": "考題來源教材即將改版；歷史考試 snapshot 保留，但新考試前應重新確認內容。",
         })
     if ppt_derivatives:
         recommendations.append({

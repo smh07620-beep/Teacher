@@ -71,16 +71,16 @@ def _exam_blocker_message(unpublished_exams: list[dict]) -> str:
     """Tell the teacher exactly which exam step is still missing."""
 
     def names(items: list[dict]) -> str:
-        shown = [f"「{str(item.get('title') or '未命名考卷')}」" for item in items[:3]]
+        shown = [f"「{str(item.get('title') or '未命名考試')}」" for item in items[:3]]
         return "、".join(shown) + (f" 等 {len(items)} 份" if len(items) > 3 else "")
 
     not_reviewed = [item for item in unpublished_exams if item.get("reviewStatus") != "approved"]
     reviewed_only = [item for item in unpublished_exams if item.get("reviewStatus") == "approved"]
-    parts = [f"尚有 {len(unpublished_exams)} 份考卷未完成審核／發布。"]
+    parts = [f"尚有 {len(unpublished_exams)} 份考試未完成審核／發布。"]
     if not_reviewed:
-        parts.append(f"考卷{names(not_reviewed)}尚未審核：請到該考卷按「預覽」→「審核」，再按「發布」。")
+        parts.append(f"考試{names(not_reviewed)}尚未審核：請到該考試按「預覽」→「審核」，再按「發布」。")
     if reviewed_only:
-        parts.append(f"考卷{names(reviewed_only)}已審核但尚未發布：請到該考卷按「發布」（需先設定適用人員與考核期間）。")
+        parts.append(f"考試{names(reviewed_only)}已審核但尚未發布：請到該考試按「發布」（需先設定適用人員與考核期間）。")
     return "".join(parts)
 
 

@@ -47,7 +47,7 @@ function handleGlobalLearningSearchKey(event){
     if(q.includes('題庫'))return AppWorkspaceRoutes.open('questions');
     if(q.includes('教師')||q.includes('閱卷')||q.includes('評分'))return AppWorkspaceRoutes.open('teacher');
     if(q.includes('設定'))return AppWorkspaceRoutes.open('system');
-    if(q.includes('考核')||q.includes('考卷'))return switchLearningModule('exam');
+    if(q.includes('考核')||q.includes('考試'))return switchLearningModule('exam');
     switchLearningModule('materials');setTimeout(()=>renderCourseOverview(),0);
 }
 

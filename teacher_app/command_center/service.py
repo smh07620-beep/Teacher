@@ -233,9 +233,9 @@ def _learner_action_items(user: Mapping[str, Any], current: dt.datetime, sink: d
             "persona": "learner",
             "domain": "learning",
             "kind": "exam",
-            "title": str(exam.get("title") or "待完成考核"),
+            "title": str(exam.get("title") or "待完成考試"),
             "status": "remediation" if remediation else "pending",
-            "statusLabel": "補強再測" if remediation else "待完成考核",
+            "statusLabel": "補強再測" if remediation else "待完成考試",
             "group": str(exam.get("group") or ""),
             "area": str(exam.get("area") or "internal"),
             "dueAt": "",
@@ -245,7 +245,7 @@ def _learner_action_items(user: Mapping[str, Any], current: dt.datetime, sink: d
                 if remediation else f"及格標準 {int(exam.get('passingScore') or 80)} 分"
             ),
             "action": "exam",
-            "actionLabel": "前往補強再測" if remediation else "前往考核",
+            "actionLabel": "前往補強再測" if remediation else "前往考試",
             "target": "exam",
         })
 
@@ -618,16 +618,16 @@ def _teacher_exam_draft_items(user: Mapping[str, Any]) -> list[dict[str, Any]]:
             "persona": "teacher",
             "domain": "assessment",
             "kind": "draft",
-            "title": f"考卷：{str(category.get('title') or '未命名考卷')}",
+            "title": f"考試：{str(category.get('title') or '未命名考試')}",
             "status": "exam_ready" if approved else "exam_draft",
             "statusLabel": "待發布" if approved else "草稿",
             "group": str(category.get("group") or ""),
             "area": str(category.get("area") or ""),
             "dueAt": "",
             "overdue": False,
-            "detail": ("題目已審核，確認後即可發布。" if approved else "考卷還沒完成，可接著出題或發布。") + _location_suffix(category),
+            "detail": ("題目已審核，確認後即可發布。" if approved else "考試還沒完成，可接著出題或發布。") + _location_suffix(category),
             "action": "exam_draft",
-            "actionLabel": "發布考卷" if approved else "繼續出題",
+            "actionLabel": "發布考試" if approved else "繼續出題",
             "target": "assessment",
         })
     return values

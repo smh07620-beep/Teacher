@@ -106,7 +106,7 @@ def register_assessment_routes(owner):
             return denied
         category = repository.get_category_full(category_id)
         if not category:
-            return jsonify({"error": "找不到此考卷"}), 404
+            return jsonify({"error": "找不到此考試"}), 404
         # Resolve scope from the persisted assessment, never from browser
         # query/body state.  This keeps direct teacher deep links fail-closed.
         _user, scope_denied = scope_filter.scoped_groups(
@@ -114,7 +114,7 @@ def register_assessment_routes(owner):
         )
         if scope_denied:
             return scope_denied
-        # 清單 API 有帶題數，打開單一考卷時也要帶，否則畫面會顯示「題庫 0 題」。
+        # 清單 API 有帶題數，打開單一考試時也要帶，否則畫面會顯示「題庫 0 題」。
         category = dict(category)
         category["questionCount"] = len(repository.list_questions(category_id, include_inactive=False))
         return jsonify(category)
@@ -122,7 +122,7 @@ def register_assessment_routes(owner):
     def _assignee_scope(category_id):
         category = repository.get_category_full(category_id)
         if not category:
-            return None, (jsonify({"error": "找不到此考卷"}), 404)
+            return None, (jsonify({"error": "找不到此考試"}), 404)
         _user, scope_denied = scope_filter.scoped_groups(
             app, "question.manage", {str(category.get("group") or "").strip()}
         )

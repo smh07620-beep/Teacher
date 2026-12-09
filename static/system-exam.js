@@ -3,7 +3,7 @@ function renumberQuestions(questions) {
     return questions.map((q, idx) => ({ ...q, id: idx + 1 }));
 }
 
-// V5.3.7：六組（包含原本生化組四份考卷）全部由資料庫動態載入。
+// V5.3.7：六組（包含原本生化組四份考試）全部由資料庫動態載入。
 const allQuizData = {};
 let currentCatKey = '';
 let isSubmittedMap = {};
@@ -14,13 +14,13 @@ let questionTimingObserver = null;
 let chartInstance = null;
 
 // ==================================================================
-// 六組考卷皆使用動態考題頁籤 / 題目 —— 全部由後台管理者建立與維護，
+// 六組考試皆使用動態考題頁籤 / 題目 —— 全部由後台管理者建立與維護，
 // 前端只負責讀取 /api/quiz-categories 與 /api/quiz-questions 並渲染。
 // ==================================================================
 let dynamicCategoriesCache = {}; // { 'area:group': [ {id,title,desc,...}, ... ] }
 let blindTestMode = false;
 
-// V5.4.0：考卷摘要；作答與計分由伺服器 attempt 流程唯一負責。
+// V5.4.0：考試摘要；作答與計分由伺服器 attempt 流程唯一負責。
 function examBankCount(c){ return Math.max(0, Number(c?.questionCount || 0)); }
 function examQuotaTotal(c){const r=c?.drawRules||{},q=r?.quotas||{};return r?.mode==='type_quota'?['choice','multi','true_false','fill','essay','image','video','atlas_hotspot','scenario'].reduce((s,k)=>s+Math.max(0,Number(q[k]||0)),0):0;}
 function examActualCount(c){ const bank=examBankCount(c), quota=examQuotaTotal(c), draw=Math.max(0,Number(c?.drawCount||0)); return quota>0?Math.min(quota,bank):(draw>0?Math.min(draw,bank):bank); }
@@ -81,7 +81,7 @@ function resetExamAttemptState(catId=currentCatKey){
     delete isSubmittedMap[catId];
 }
 
-// 學員閱讀區只顯示「被指派」的課程與考卷；教師／管理頁（admin=1 或有 persona）維持完整清單。
+// 學員閱讀區只顯示「被指派」的課程與考試；教師／管理頁（admin=1 或有 persona）維持完整清單。
 // 此旗標只會縮小可見範圍，伺服器仍以身分與指派為準。
 function learnerViewQuery(){
     const p=new URLSearchParams(window.location.search);
@@ -90,15 +90,15 @@ function learnerViewQuery(){
 
 async function renderDynamicExamTabs() {
     const listBox=document.getElementById('dynamic-exam-tabs-list'),emptyBox=document.getElementById('dynamic-exam-tabs-empty');
-    listBox.innerHTML='<p class="text-xs text-slate-400">載入課程考卷中…</p>';emptyBox.classList.add('hidden');
+    listBox.innerHTML='<p class="text-xs text-slate-400">載入課程考試中…</p>';emptyBox.classList.add('hidden');
     try{
         const [res,courseRes]=await Promise.all([fetch(`/api/quiz-categories?group=${currentGroupKey}&area=${currentTrainingArea}${learnerViewQuery()}`),fetch(`/api/courses?area=${encodeURIComponent(currentTrainingArea)}&group=${encodeURIComponent(currentGroupKey)}${learnerViewQuery()}`)]);
         const cats=await res.json();if(courseRes.ok)cachedCourses=await courseRes.json();cachedQuizCategories=Array.isArray(cats)?cats:[];dynamicCategoriesCache[`${currentTrainingArea}:${currentGroupKey}`]=cachedQuizCategories;
-        if(!cachedQuizCategories.length){listBox.innerHTML='';emptyBox.classList.remove('hidden');document.getElementById('current-quiz-title').innerHTML=`<span class="text-teal-600">📝</span> ${GROUPS[currentGroupKey].label} 尚無考題`;document.getElementById('current-quiz-desc').innerText='本組別尚未建立任何考卷，請由管理者後台新增。';document.getElementById('quiz-questions-list').innerHTML='';document.getElementById('quick-jump-grid').innerHTML='';document.getElementById('stat-progress').innerText='0 / 0';document.getElementById('stat-flagged').innerText='0 題';const pctText=document.getElementById('exam-progress-percent');if(pctText)pctText.textContent='0%';const pctBar=document.getElementById('exam-progress-bar');if(pctBar)pctBar.style.width='0%';document.getElementById('result-dashboard').classList.add('hidden');return;}
+        if(!cachedQuizCategories.length){listBox.innerHTML='';emptyBox.classList.remove('hidden');document.getElementById('current-quiz-title').innerHTML=`<span class="text-teal-600">📝</span> ${GROUPS[currentGroupKey].label} 尚無考題`;document.getElementById('current-quiz-desc').innerText='本組別尚未建立任何考試，請由管理者後台新增。';document.getElementById('quiz-questions-list').innerHTML='';document.getElementById('quick-jump-grid').innerHTML='';document.getElementById('stat-progress').innerText='0 / 0';document.getElementById('stat-flagged').innerText='0 題';const pctText=document.getElementById('exam-progress-percent');if(pctText)pctText.textContent='0%';const pctBar=document.getElementById('exam-progress-bar');if(pctBar)pctBar.style.width='0%';document.getElementById('result-dashboard').classList.add('hidden');return;}
         const courseMap=Object.fromEntries((cachedCourses||[]).map(c=>[c.id,c])),courseOrder=(cachedCourses||[]).map(c=>c.id),grouped={};
         cachedQuizCategories.forEach(c=>{const key=c.courseId&&courseMap[c.courseId]?c.courseId:'__orphan__';(grouped[key]||(grouped[key]=[])).push(c);});
         const keys=[...courseOrder.filter(k=>grouped[k]?.length),...(grouped.__orphan__?['__orphan__']:[])];
-        listBox.innerHTML=keys.map(k=>{const course=k==='__orphan__'?null:courseMap[k],items=grouped[k]||[];const desc=course?.desc&&course.desc.trim()!==course.title?.trim()?`<div class="text-xs text-slate-500 mt-1">${escapeHtml(course.desc)}</div>`:'';return `<section class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4"><div class="flex items-start justify-between gap-3 mb-3"><div><div class="text-sm font-black text-slate-800">${course?`📘 ${escapeHtml(course.title)}`:'📁 通用考卷'}</div>${desc}</div><span class="text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded-full px-2.5 py-1">考卷 ${items.length} 份</span></div><div class="grid md:grid-cols-2 xl:grid-cols-3 gap-2.5">${items.map(c=>{const bank=examBankCount(c),actual=examActualCount(c),draft=hasExamDraft(c.id);return `<button type="button" data-csp-click="switchDynamicCategory('${c.id}')" id="dyn-tab-${c.id}" class="tab-btn text-left rounded-xl border border-slate-200 bg-white hover:border-teal-300 hover:shadow-sm p-3 transition-all"><div class="flex items-start justify-between gap-2"><span class="font-black text-sm text-slate-900">📝 ${escapeHtml(c.title)}</span>${draft?'<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">可續答</span>':''}</div><div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-500"><span>👤 ${escapeHtml(examAudienceLabel(c))}</span><span>🎯 及格 ${Number(c.passingScore||80)} 分</span><span>🧠 題庫 ${bank} 題</span><span>📋 本次 ${actual} 題</span></div><div class="mt-2 text-xs font-bold text-teal-700">${escapeHtml(examDrawLabel(c))} → ${draft?'繼續作答':'開始考核'}</div></button>`;}).join('')}</div></section>`;}).join('');
+        listBox.innerHTML=keys.map(k=>{const course=k==='__orphan__'?null:courseMap[k],items=grouped[k]||[];const desc=course?.desc&&course.desc.trim()!==course.title?.trim()?`<div class="text-xs text-slate-500 mt-1">${escapeHtml(course.desc)}</div>`:'';return `<section class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3 sm:p-4"><div class="flex items-start justify-between gap-3 mb-3"><div><div class="text-sm font-black text-slate-800">${course?`📘 ${escapeHtml(course.title)}`:'📁 通用考試'}</div>${desc}</div><span class="text-xs font-bold text-slate-500 bg-white border border-slate-200 rounded-full px-2.5 py-1">考試 ${items.length} 份</span></div><div class="grid md:grid-cols-2 xl:grid-cols-3 gap-2.5">${items.map(c=>{const bank=examBankCount(c),actual=examActualCount(c),draft=hasExamDraft(c.id);return `<button type="button" data-csp-click="switchDynamicCategory('${c.id}')" id="dyn-tab-${c.id}" class="tab-btn text-left rounded-xl border border-slate-200 bg-white hover:border-teal-300 hover:shadow-sm p-3 transition-all"><div class="flex items-start justify-between gap-2"><span class="font-black text-sm text-slate-900">📝 ${escapeHtml(c.title)}</span>${draft?'<span class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">可續答</span>':''}</div><div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-slate-500"><span>👤 ${escapeHtml(examAudienceLabel(c))}</span><span>🎯 及格 ${Number(c.passingScore||80)} 分</span><span>🧠 題庫 ${bank} 題</span><span>📋 本次 ${actual} 題</span></div><div class="mt-2 text-xs font-bold text-teal-700">${escapeHtml(examDrawLabel(c))} → ${draft?'繼續作答':'開始考核'}</div></button>`;}).join('')}</div></section>`;}).join('');
         const requestedExamId=new URLSearchParams(window.location.search).get('examId')||'';
         const requestedCategory=cachedQuizCategories.find(
             c=>String(c.id)===String(requestedExamId)
@@ -111,8 +111,8 @@ async function renderDynamicExamTabs() {
         const initialCategory = requestedCategory || null;
         if (!initialCategory) {
             currentCatKey='';
-            document.getElementById('current-quiz-title').innerHTML='<span class="text-teal-600">📝</span> 請選擇考卷';
-            document.getElementById('current-quiz-desc').innerText=requestedExamId?'找不到指定的考卷，請從清單選擇。':'請從上方清單選擇要開始的考卷。';
+            document.getElementById('current-quiz-title').innerHTML='<span class="text-teal-600">📝</span> 請選擇考試';
+            document.getElementById('current-quiz-desc').innerText=requestedExamId?'找不到指定的考試，請從清單選擇。':'請從上方清單選擇要開始的考試。';
             document.getElementById('quiz-questions-list').innerHTML='';
             document.getElementById('quick-jump-grid').innerHTML='';
             document.getElementById('stat-progress').innerText='0 / 0';
@@ -137,7 +137,7 @@ async function renderDynamicExamTabs() {
                 });
             });
         }
-    }catch(err){console.error(err);listBox.innerHTML='<p class="text-xs text-rose-500">❌ 讀取考卷失敗</p>';}
+    }catch(err){console.error(err);listBox.innerHTML='<p class="text-xs text-rose-500">❌ 讀取考試失敗</p>';}
 }
 
 async function ensureDynamicCategoryLoaded(catId) {
@@ -154,7 +154,7 @@ async function ensureDynamicCategoryLoaded(catId) {
         secureAttemptMap[catId]=attempt.attemptId;
         const normalized=renumberQuestions((attempt.questions||[]).map(normalizePublicQuestion));
         const passingScore=Math.max(1,Math.min(100,Number(attempt.passingScore||catMeta.passingScore||80))),audience=examAudienceLabel(catMeta),baseDesc=(catMeta.desc||'').trim();
-        allQuizData[catId]={title:attempt.quizTitle||catMeta.title||'考卷',desc:`${baseDesc?baseDesc+' · ':''}適用：${audience} · 本次 ${normalized.length} 題 · 及格 ${passingScore} 分`,courseId:attempt.courseId||catMeta.courseId||'',blindMode:!!catMeta.blindMode,passingScore,drawCount:Math.max(0,Number(catMeta.drawCount||0)),drawRules:catMeta.drawRules||{},audience,evaluatorName:attempt.evaluatorName||'',evaluatorTitle:attempt.evaluatorTitle||'',questions:normalized};
+        allQuizData[catId]={title:attempt.quizTitle||catMeta.title||'考試',desc:`${baseDesc?baseDesc+' · ':''}適用：${audience} · 本次 ${normalized.length} 題 · 及格 ${passingScore} 分`,courseId:attempt.courseId||catMeta.courseId||'',blindMode:!!catMeta.blindMode,passingScore,drawCount:Math.max(0,Number(catMeta.drawCount||0)),drawRules:catMeta.drawRules||{},audience,evaluatorName:attempt.evaluatorName||'',evaluatorTitle:attempt.evaluatorTitle||'',questions:normalized};
         userAnswersMap[catId]=draft?.answers?.length===normalized.length?draft.answers:new Array(normalized.length).fill(null);
         flaggedQuestionsMap[catId]=draft?.flags?.length===normalized.length?draft.flags:new Array(normalized.length).fill(false);
         const savedTimings=Array.isArray(draft?.timings)&&draft.timings.length===normalized.length?draft.timings:new Array(normalized.length).fill(0);
@@ -189,7 +189,7 @@ async function switchDynamicCategory(catId) {
 }
 
 
-// 舊版生化頁籤函式保留相容：實際轉交動態考卷。
+// 舊版生化頁籤函式保留相容：實際轉交動態考試。
 function switchCategory(catKey) {
     if (catKey === 'zoneA') return switchDynamicCategory('subA1');
     return switchDynamicCategory(catKey);
@@ -203,7 +203,7 @@ function updateUIForActiveKey() {
     const evaluatorSummary=document.getElementById('exam-evaluator-summary');
     if(evaluatorSummary){
         const identity=[catData.evaluatorName,catData.evaluatorTitle].filter(Boolean).join(' · ');
-        evaluatorSummary.textContent=identity?`考核審核人員：${identity}（由教師審核紀錄自動帶入）`:'此考卷尚未留下可顯示的審核人員資料；成績仍會依伺服器紀錄保存。';
+        evaluatorSummary.textContent=identity?`考核審核人員：${identity}（由教師審核紀錄自動帶入）`:'此考試尚未留下可顯示的審核人員資料；成績仍會依伺服器紀錄保存。';
     }
 
     if (isSubmittedMap[currentCatKey]) {
@@ -318,7 +318,7 @@ async function attachVideoQuestionSubtitles(){
 }
 // 提交後依伺服器回傳的 isCorrect 標示對錯（紅＝答錯、綠＝答對）；只標示對錯，不揭露正確答案。
 function examQuestionVerdict(i){const r=(window.currentExamReviewQuestions||[])[i];return r&&typeof r.isCorrect==='boolean'?r.isCorrect:null;}
-function renderQuestions(){const c=document.getElementById('quiz-questions-list');c.innerHTML='';const quizList=allQuizData[currentCatKey].questions,userAnswers=userAnswersMap[currentCatKey],flags=flaggedQuestionsMap[currentCatKey],submitted=isSubmittedMap[currentCatKey];quizList.forEach((q,i)=>{const type=q.questionType||'choice',ans=userAnswers[i];const verdict=submitted?examQuestionVerdict(i):null;const card=document.createElement('div');card.id=`question-card-${i}`;card.className=submitted?`bg-slate-50/60 p-5 sm:p-6 rounded-2xl border-2 ${verdict===false?'border-rose-300':'border-slate-300'} shadow-sm space-y-4 scroll-mt-24`:'question-card-learning micro-card bg-white p-5 sm:p-6 border space-y-4 scroll-mt-28';let body='';if(type==='essay'){body=`<textarea ${submitted?'disabled':''} data-csp-input="selectEssay(${i},this.value)" rows="7" class="w-full min-h-[190px] border border-slate-300 rounded-2xl p-4 text-sm leading-7" placeholder="請在此完整填寫作答內容……">${escapeHtml(typeof ans==='string'?ans:'')}</textarea><p class="text-xs text-slate-400">問答題由考核者人工閱卷。</p>`;}else if(type==='fill'){body=`<input ${submitted?'disabled':''} value="${escapeHtml(typeof ans==='string'?ans:'')}" data-csp-input="selectFill(${i},this.value)" class="fill-answer" placeholder="請輸入答案"><p class="text-xs text-slate-400">請依題意填入關鍵字或數值。</p>`;}else if(type==='scenario'){body=window.ScenarioQuestion?window.ScenarioQuestion.render(q,i,submitted,ans):'';}else if(type==='atlas_hotspot'){body='';}else{(q.options||[]).forEach((opt,j)=>{const chosen=type==='multi'?(Array.isArray(ans)&&ans.includes(j)):ans===j;let cls='hover:bg-slate-50 cursor-pointer';if(submitted)cls=chosen?(verdict===false?'border-2 border-rose-400 bg-rose-50 font-bold exam-wrong-choice':verdict===true?'border-2 border-emerald-400 bg-emerald-50 font-bold':'border-2 border-teal-400 bg-teal-50 font-bold'):'opacity-60 bg-slate-50';body+=`<label class="choice-learning flex items-start gap-3 p-4 border ${cls}"><input type="${type==='multi'?'checkbox':'radio'}" ${type==='multi'?'class="multi-check mt-1"':'class="mt-1"'} name="question-${i}" ${chosen?'checked':''} ${submitted?'disabled':''} data-csp-change="${type==='multi'?`selectMulti(${i},${j},this.checked)`:`selectOption(${i},${j})`}"><span class="text-sm font-medium"><b class="mr-1">${String.fromCharCode(65+j)}.</b>${escapeHtml(opt)}</span></label>`;});}const videoLocked=!!q.answerConfig?.mediaUrl&&Number(q.answerConfig?.pauseAt||0)>0&&!submitted&&!answerHasValue(ans);card.innerHTML=`<div class="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-3"><div class="flex items-center gap-2 flex-wrap"><span class="w-8 h-8 rounded-lg bg-[#1d4835] text-white flex items-center justify-center font-black">${i+1}</span>${blindTestMode?'':`<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">${escapeHtml(q.category||q.tag||'一般')}</span>`}<span class="question-type-pill ${type==='multi'?'bg-violet-100 text-violet-800':type==='fill'?'bg-sky-100 text-sky-800':type==='essay'?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-600'}">${q.answerConfig?.mediaUrl?'影片・':''}${questionTypeLabel(type)}</span><span id="answer-status-${i}" class="answer-status-pill ${verdict===false?'':answerHasValue(ans)?'answered':'unanswered'}" ${verdict===false?'style="background:#ffe4e6;color:#be123c;border-color:#fda4af"':''}>${verdict===false?'✕ 答錯':verdict===true?'✓ 答對':answerHasValue(ans)?'✓ 已作答':'○ 未作答'}</span></div><button data-csp-click="toggleFlag(${i})" id="flag-btn-${i}" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200">${flags[i]?'🚩 取消標記':'🏳️ 標記此題'}</button></div>${renderQuestionMedia(q,i,submitted)}<div id="video-answer-${i}" class="${videoLocked?'hidden ':''}space-y-4"><h3 class="text-base sm:text-lg font-black leading-relaxed">${escapeHtml(q.question)}</h3><div class="space-y-2.5">${body}</div></div>`;c.appendChild(card);});const b=document.getElementById('submit-btn');if(submitted){b.disabled=true;b.className='w-full sm:w-auto bg-slate-400 text-white font-bold px-8 py-3 rounded-xl shadow cursor-not-allowed';b.textContent='🔒 本分頁考卷已繳交';}else{b.disabled=false;b.className='w-full sm:w-auto bg-amber-600 hover:bg-amber-500 text-white font-bold px-8 py-3 rounded-xl shadow-lg';b.textContent='📋 提交試卷結算成績';}applyExamPaging();updateQuickJumpButtons();window.dispatchEvent(new CustomEvent('teacher:exam-rendered',{detail:{catKey:currentCatKey}}));}
+function renderQuestions(){const c=document.getElementById('quiz-questions-list');c.innerHTML='';const quizList=allQuizData[currentCatKey].questions,userAnswers=userAnswersMap[currentCatKey],flags=flaggedQuestionsMap[currentCatKey],submitted=isSubmittedMap[currentCatKey];quizList.forEach((q,i)=>{const type=q.questionType||'choice',ans=userAnswers[i];const verdict=submitted?examQuestionVerdict(i):null;const card=document.createElement('div');card.id=`question-card-${i}`;card.className=submitted?`bg-slate-50/60 p-5 sm:p-6 rounded-2xl border-2 ${verdict===false?'border-rose-300':'border-slate-300'} shadow-sm space-y-4 scroll-mt-24`:'question-card-learning micro-card bg-white p-5 sm:p-6 border space-y-4 scroll-mt-28';let body='';if(type==='essay'){body=`<textarea ${submitted?'disabled':''} data-csp-input="selectEssay(${i},this.value)" rows="7" class="w-full min-h-[190px] border border-slate-300 rounded-2xl p-4 text-sm leading-7" placeholder="請在此完整填寫作答內容……">${escapeHtml(typeof ans==='string'?ans:'')}</textarea><p class="text-xs text-slate-400">問答題由考核者人工閱卷。</p>`;}else if(type==='fill'){body=`<input ${submitted?'disabled':''} value="${escapeHtml(typeof ans==='string'?ans:'')}" data-csp-input="selectFill(${i},this.value)" class="fill-answer" placeholder="請輸入答案"><p class="text-xs text-slate-400">請依題意填入關鍵字或數值。</p>`;}else if(type==='scenario'){body=window.ScenarioQuestion?window.ScenarioQuestion.render(q,i,submitted,ans):'';}else if(type==='atlas_hotspot'){body='';}else{(q.options||[]).forEach((opt,j)=>{const chosen=type==='multi'?(Array.isArray(ans)&&ans.includes(j)):ans===j;let cls='hover:bg-slate-50 cursor-pointer';if(submitted)cls=chosen?(verdict===false?'border-2 border-rose-400 bg-rose-50 font-bold exam-wrong-choice':verdict===true?'border-2 border-emerald-400 bg-emerald-50 font-bold':'border-2 border-teal-400 bg-teal-50 font-bold'):'opacity-60 bg-slate-50';body+=`<label class="choice-learning flex items-start gap-3 p-4 border ${cls}"><input type="${type==='multi'?'checkbox':'radio'}" ${type==='multi'?'class="multi-check mt-1"':'class="mt-1"'} name="question-${i}" ${chosen?'checked':''} ${submitted?'disabled':''} data-csp-change="${type==='multi'?`selectMulti(${i},${j},this.checked)`:`selectOption(${i},${j})`}"><span class="text-sm font-medium"><b class="mr-1">${String.fromCharCode(65+j)}.</b>${escapeHtml(opt)}</span></label>`;});}const videoLocked=!!q.answerConfig?.mediaUrl&&Number(q.answerConfig?.pauseAt||0)>0&&!submitted&&!answerHasValue(ans);card.innerHTML=`<div class="flex flex-wrap justify-between gap-2 border-b border-slate-100 pb-3"><div class="flex items-center gap-2 flex-wrap"><span class="w-8 h-8 rounded-lg bg-[#1d4835] text-white flex items-center justify-center font-black">${i+1}</span>${blindTestMode?'':`<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">${escapeHtml(q.category||q.tag||'一般')}</span>`}<span class="question-type-pill ${type==='multi'?'bg-violet-100 text-violet-800':type==='fill'?'bg-sky-100 text-sky-800':type==='essay'?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-600'}">${q.answerConfig?.mediaUrl?'影片・':''}${questionTypeLabel(type)}</span><span id="answer-status-${i}" class="answer-status-pill ${verdict===false?'':answerHasValue(ans)?'answered':'unanswered'}" ${verdict===false?'style="background:#ffe4e6;color:#be123c;border-color:#fda4af"':''}>${verdict===false?'✕ 答錯':verdict===true?'✓ 答對':answerHasValue(ans)?'✓ 已作答':'○ 未作答'}</span></div><button data-csp-click="toggleFlag(${i})" id="flag-btn-${i}" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200">${flags[i]?'🚩 取消標記':'🏳️ 標記此題'}</button></div>${renderQuestionMedia(q,i,submitted)}<div id="video-answer-${i}" class="${videoLocked?'hidden ':''}space-y-4"><h3 class="text-base sm:text-lg font-black leading-relaxed">${escapeHtml(q.question)}</h3><div class="space-y-2.5">${body}</div></div>`;c.appendChild(card);});const b=document.getElementById('submit-btn');if(submitted){b.disabled=true;b.className='w-full sm:w-auto bg-slate-400 text-white font-bold px-8 py-3 rounded-xl shadow cursor-not-allowed';b.textContent='🔒 本分頁考試已繳交';}else{b.disabled=false;b.className='w-full sm:w-auto bg-amber-600 hover:bg-amber-500 text-white font-bold px-8 py-3 rounded-xl shadow-lg';b.textContent='📋 提交試卷結算成績';}applyExamPaging();updateQuickJumpButtons();window.dispatchEvent(new CustomEvent('teacher:exam-rendered',{detail:{catKey:currentCatKey}}));}
 
 function questionTimingSeconds(catId=currentCatKey){
     const now=performance.now(),states=questionTimingMap[catId]||[];
@@ -498,7 +498,7 @@ function askUnansweredBeforeSubmit(missing) {
 // --- Submit Quiz; server owns answer-key evaluation and score persistence. ---
 async function submitQuiz() {
     if (isSubmittedMap[currentCatKey]) {
-        alert('本分頁考卷已經提交過，無法重複更改答案。');
+        alert('本分頁考試已經提交過，無法重複更改答案。');
         return;
     }
 
@@ -532,7 +532,7 @@ async function submitQuiz() {
         });
     } catch (error) {
         console.error(error);
-        alert(`成績提交失敗：${error.message}\n\n本次考卷尚未鎖定，請確認網路或伺服器後再提交。`);
+        alert(`成績提交失敗：${error.message}\n\n本次考試尚未鎖定，請確認網路或伺服器後再提交。`);
         if(submitBtn){submitBtn.disabled=false;submitBtn.textContent='📋 提交試卷結算成績';}
         return;
     }

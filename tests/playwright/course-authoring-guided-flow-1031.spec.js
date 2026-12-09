@@ -176,7 +176,7 @@ test('guided course authoring keeps AI and assessment inside the four-step draft
   expect(materialLink.body.courseId).toBe('course-guided-1');
 
   await page.evaluate(() => window.courseWizard681Next());
-  await expect(page.locator('#course-wizard-681')).toContainText('3. 評量／考卷');
+  await expect(page.locator('#course-wizard-681')).toContainText('3. 評量／考試');
   await expect(page.locator('#course-wizard-681')).toContainText('自己出題');
   await expect(page.locator('#course-wizard-681')).toContainText('AI 協助出題');
   await expect(page.locator('#course-wizard-681')).toContainText('進階：Blueprint／題型配額');
@@ -192,7 +192,7 @@ test('guided course authoring keeps AI and assessment inside the four-step draft
   expect(await page.evaluate(() => window.lastAssessmentOpen)).toEqual({ categoryId: 'cat-guided-1', mode: 'ai' });
 
   await page.evaluate(() => window.courseWizard681ResumeStep(3));
-  await expect(page.locator('#course-wizard-681')).toContainText('✅ 考卷草稿已建立，可繼續編輯。');
+  await expect(page.locator('#course-wizard-681')).toContainText('✅ 考試草稿已建立，可繼續編輯。');
   await page.evaluate(() => window.courseWizard681Next());
 
   await expect(page.locator('#course-wizard-681')).toContainText('4. 確認與發布');

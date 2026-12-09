@@ -25,7 +25,7 @@
     details.innerHTML = `
       <summary class="cursor-pointer font-bold">查看紙本留存建議佔位字</summary>
       <div class="mt-2 space-y-2 leading-5">
-        <p><b>文件追溯：</b> {documentTitle} 文件名稱、{documentReference} 紀錄識別碼、{documentVersion} 文件／考卷版本、{groupLabel} 組別、{quizTitle} 考核主題。</p>
+        <p><b>文件追溯：</b> {documentTitle} 文件名稱、{documentReference} 紀錄識別碼、{documentVersion} 文件／考試版本、{groupLabel} 組別、{quizTitle} 考核主題。</p>
         <p><b>時間與輸出：</b> {assessmentDate} 原始考核時間、{exportedAt} 輸出時間、{exportedBy} 輸出人、{paperStatus} 紙本狀態。</p>
         <p><b>簽核與歸檔：</b> {examineeSignature} 受評者簽名、{evaluatorSignature} 評核者簽名、{reviewSignature} 複核簽名、{signatureDate} 簽核日期、{archiveNumber} 歸檔編號、{archiveNote} 留存說明。</p>
         <p class="text-slate-500">這些欄位是新增的可選佔位字；既有 Word 範本沒有放入也不會影響原本匯出。</p>

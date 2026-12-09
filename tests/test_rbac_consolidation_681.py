@@ -118,7 +118,7 @@ class WorkspaceContract681Tests(unittest.TestCase):
             )
             conn.execute(
                 "INSERT INTO quiz_categories(id,title,group_key,training_area,active) VALUES(?,?,?,?,?)",
-                ("exam-hema", "血液考卷", "grpHema", "pgy", 1),
+                ("exam-hema", "血液考試", "grpHema", "pgy", 1),
             )
             conn.execute(
                 "INSERT INTO quiz_questions(id,quiz_category_id) VALUES(?,?)",

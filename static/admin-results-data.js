@@ -19,7 +19,7 @@
     return `${parts.year}-${parts.month}-${parts.day} ${parts.hour==='24'?'00':parts.hour}:${parts.minute}`;
   };
 
-  const UNNAMED_EXAM = '（未命名考卷）';
+  const UNNAMED_EXAM = '（未命名考試）';
   const examKey = r => String(r?.quizCategoryId || r?.quizTitle || '').trim();
   const examLabel = r => String(r?.quizTitle || '').trim() || UNNAMED_EXAM;
   const selectedExam = () => document.getElementById('admin-results-exam')?.value || 'all';
@@ -43,7 +43,7 @@
       exams.set(key, x);
     }
     const options = [...exams.entries()].sort((a,b)=>a[1].label.localeCompare(b[1].label,'zh-Hant'));
-    const html = `<option value="all">全部考卷</option>${options.map(([key,x])=>`<option value="${escapeHtml(key)}">${escapeHtml(x.label)}（${x.n}）</option>`).join('')}`;
+    const html = `<option value="all">全部考試</option>${options.map(([key,x])=>`<option value="${escapeHtml(key)}">${escapeHtml(x.label)}（${x.n}）</option>`).join('')}`;
     if(select.dataset.signature !== html){
       select.innerHTML = html;
       select.dataset.signature = html;
@@ -82,10 +82,10 @@
         byExam.set(key,x);
       }
       const items=[...byExam.values()].sort((a,b)=>a.label.localeCompare(b.label,'zh-Hant'));
-      breakdown.innerHTML=items.length?`<div class="font-black text-sm text-slate-800">各考卷成效</div><p class="text-xs text-slate-500 mt-0.5">上方數字為所有考卷合計；要看單一考卷請使用下方「全部考卷」選單。</p><ul class="mt-1 divide-y divide-slate-100">${items.map(x=>`<li class="flex items-center justify-between gap-3 py-1.5 text-xs"><span class="min-w-0 truncate text-slate-800">${escapeHtml(x.label)}</span><span class="shrink-0 text-slate-600">${x.n} 人次・平均 ${x.scored?(x.sum/x.scored).toFixed(1):'—'}・通過 ${x.scored?Math.round(x.pass/x.scored*100):0}%</span></li>`).join('')}</ul>`:'';
+      breakdown.innerHTML=items.length?`<div class="font-black text-sm text-slate-800">各考試成效</div><p class="text-xs text-slate-500 mt-0.5">上方數字為所有考試合計；要看單一考試請使用下方「全部考試」選單。</p><ul class="mt-1 divide-y divide-slate-100">${items.map(x=>`<li class="flex items-center justify-between gap-3 py-1.5 text-xs"><span class="min-w-0 truncate text-slate-800">${escapeHtml(x.label)}</span><span class="shrink-0 text-slate-600">${x.n} 人次・平均 ${x.scored?(x.sum/x.scored).toFixed(1):'—'}・通過 ${x.scored?Math.round(x.pass/x.scored*100):0}%</span></li>`).join('')}</ul>`:'';
     }else{
       const first=rows[0];
-      breakdown.innerHTML=`<div class="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-900">目前僅統計考卷：${escapeHtml(first?examLabel(first):'')}</div>`;
+      breakdown.innerHTML=`<div class="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-900">目前僅統計考試：${escapeHtml(first?examLabel(first):'')}</div>`;
     }
     const map=new Map();
     for(const r of rows){
@@ -255,7 +255,7 @@
         document.getElementById('admin-results-pagination')?.replaceChildren();
         return;
       }
-      // 依人員收合：一人一列，點開才看到他的各份考卷；分頁以「人」計算。
+      // 依人員收合：一人一列，點開才看到他的各份考試；分頁以「人」計算。
       const people=new Map();
       visibleRecords.forEach(r=>{const k=`${r.empId||''}|${r.name||''}`;if(!people.has(k))people.set(k,[]);people.get(k).push(r);});
       const personKeys=[...people.keys()];
@@ -269,7 +269,7 @@
         const pending=list.filter(r=>r.reviewStatus==='pending').length;
         const latest=list.map(r=>String(r.timestamp||'')).sort().pop();
         const first=list[0];
-        return `<tr class="bg-white hover:bg-indigo-50/40 cursor-pointer border-t-2 border-slate-200" data-person-toggle="${pi}"><td class="p-3 text-indigo-700 font-black" data-person-arrow>${open?'▾':'▸'}</td><td class="p-3 font-mono text-slate-500">${escapeHtml(window.formatTaipeiTime(latest))}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">${escapeHtml(first.groupLabel||'1 生化組')}</span></td><td class="p-3 font-black text-slate-900">${escapeHtml(first.name||'')}</td><td class="p-3 font-mono">${escapeHtml(first.empId||'')}</td><td class="p-3 text-slate-700"><b>${list.length}</b> 份考卷</td><td class="p-3 text-center text-xs font-bold text-green-700">合格 ${passed}/${list.length}${pending?`<div class="text-amber-600">待批改 ${pending}</div>`:''}</td><td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${passed===list.length?'bg-green-100 text-green-800':'bg-amber-100 text-amber-800'}">${passed===list.length?'全部合格':'未全部合格'}</span></td><td class="p-3 text-center"><button type="button" data-person-word="${pi}" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded shadow-sm">📦 匯出此人考卷</button><button type="button" data-person-merge="${pi}" class="ml-1 bg-white border border-indigo-300 text-indigo-800 text-xs px-2.5 py-1 rounded">🖨️ 合併列印</button></td></tr>`;
+        return `<tr class="bg-white hover:bg-indigo-50/40 cursor-pointer border-t-2 border-slate-200" data-person-toggle="${pi}"><td class="p-3 text-indigo-700 font-black" data-person-arrow>${open?'▾':'▸'}</td><td class="p-3 font-mono text-slate-500">${escapeHtml(window.formatTaipeiTime(latest))}</td><td class="p-3"><span class="px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">${escapeHtml(first.groupLabel||'1 生化組')}</span></td><td class="p-3 font-black text-slate-900">${escapeHtml(first.name||'')}</td><td class="p-3 font-mono">${escapeHtml(first.empId||'')}</td><td class="p-3 text-slate-700"><b>${list.length}</b> 份考試</td><td class="p-3 text-center text-xs font-bold text-green-700">合格 ${passed}/${list.length}${pending?`<div class="text-amber-600">待批改 ${pending}</div>`:''}</td><td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${passed===list.length?'bg-green-100 text-green-800':'bg-amber-100 text-amber-800'}">${passed===list.length?'全部合格':'未全部合格'}</span></td><td class="p-3 text-center"><button type="button" data-person-word="${pi}" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs px-2.5 py-1 rounded shadow-sm">📦 匯出此人考試</button><button type="button" data-person-merge="${pi}" class="ml-1 bg-white border border-indigo-300 text-indigo-800 text-xs px-2.5 py-1 rounded">🖨️ 合併列印</button></td></tr>`;
       };
       const pageRows=[];
       pageKeys.forEach((key,pi)=>{const list=people.get(key);list.forEach((r,j)=>pageRows.push({r,key,pi,head:j===0?personRow(key,list,pi):''}));});

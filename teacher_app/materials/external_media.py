@@ -316,7 +316,7 @@ def create_external_material(
     if category:
         quiz = assessment_repository.get_category(category)
         if not quiz or quiz.get("group") != group or quiz.get("area") != area:
-            raise ApiError("ASSESSMENT_SCOPE_MISMATCH", "關聯考卷不在相同訓練區／組別", status=400)
+            raise ApiError("ASSESSMENT_SCOPE_MISMATCH", "關聯考試不在相同訓練區／組別", status=400)
 
     material_id = f"external-{uuid.uuid4().hex[:16]}"
     stamp = now()

@@ -23,7 +23,7 @@ class ResultsBatchExport1106Tests(unittest.TestCase):
         self.assertIn("adminResultsVisibleRecords()", self.js)
 
     def test_word_grouped_per_person(self):
-        self.assertIn("--匯出考卷", self.js)
+        self.assertIn("--匯出考試", self.js)
         self.assertIn("buildRecordDocPayload", self.js)
 
     def test_l03_valid_date_is_course_end_plus_one_year_and_note_blank(self):
@@ -66,7 +66,7 @@ class ResultsGroupedByPersonTests(unittest.TestCase):
         js = (ROOT / "static" / "admin-results-data.js").read_text(encoding="utf-8")
         self.assertIn("data-person-toggle", js)
         self.assertIn("data-person-exam", js)
-        self.assertIn("匯出此人考卷", js)
+        self.assertIn("匯出此人考試", js)
         self.assertNotIn("人員別：", js)
 
 

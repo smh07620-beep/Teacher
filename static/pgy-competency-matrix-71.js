@@ -81,8 +81,8 @@
       card('考試平均', numberOrDash(s.averageExamScore), '/100')
     ].join('');
     table.innerHTML = Number(online.examsPending || 0)
-      ? `<div class="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">目前有 <b>${Number(online.examsPending)}</b> 份待完成考核，可由上方「考核任務」快速進入。</div>`
-      : '<div class="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-700">✓ 目前沒有待完成考核。</div>';
+      ? `<div class="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">目前有 <b>${Number(online.examsPending)}</b> 份待完成考試，可由上方「考核任務」快速進入。</div>`
+      : '<div class="rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2 text-xs text-emerald-700">✓ 目前沒有待完成考試。</div>';
   }
 
   function renderPgy(matrix) {

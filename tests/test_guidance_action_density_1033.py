@@ -35,7 +35,7 @@ class GuidanceActionDensity1033Tests(unittest.TestCase):
         self.assertNotIn("steps.map((step,index)=>`<button", self.media_studio)
 
     def test_assessment_status_is_a_label_not_a_five_step_navigation(self):
-        # 考卷已合成一頁：不再顯示「選考卷→發布」五步流程條，只留一個狀態標籤和一顆主按鈕。
+        # 考試已合成一頁：不再顯示「選考試→發布」五步流程條，只留一個狀態標籤和一顆主按鈕。
         marker = 'id="exam-workflow-card"'
         start = self.system_html.index(marker)
         block = self.system_html[start:start + 700]

@@ -49,7 +49,7 @@
     if (!embedded) window.TeacherContentStudio71?.restoreExamSettings?.();
     const group = document.getElementById('admin-quiz-group')?.value || currentGroupKey;
     const area = document.getElementById('admin-quiz-area')?.value || currentTrainingArea;
-    if (status()) status().textContent = '讀取考卷設定中…';
+    if (status()) status().textContent = '讀取考試設定中…';
     if (!embedded) { await switchAdminSection('exam-settings', true); paintAdminWorkspaceNav('exams'); }
     try {
       const [categoryResponse, courseResponse, windowResponse] = await Promise.all([
@@ -58,10 +58,10 @@
         fetch(`/api/exam-windows/${encodeURIComponent(catId)}`, {})
       ]);
       const categories = await categoryResponse.json().catch(() => []), courses = await courseResponse.json().catch(() => []), windowData = await windowResponse.json().catch(() => ({}));
-      const category = (categories || []).find(item => item.id === catId); if (!category) throw new Error('找不到此考卷');
+      const category = (categories || []).find(item => item.id === catId); if (!category) throw new Error('找不到此考試');
       editingMeta = {...category, group, area};
       document.getElementById('exam-settings-id').value = catId;
-      document.getElementById('exam-settings-heading').textContent = `📋 ${category.title || '考卷'}｜設定`;
+      document.getElementById('exam-settings-heading').textContent = `📋 ${category.title || '考試'}｜設定`;
       document.getElementById('exam-settings-title').value = category.title || '';
       document.getElementById('exam-settings-desc').value = category.desc || '';
       document.getElementById('exam-settings-audience').value = category.audience || (category.active ? '' : '所有符合課程資格人員');
@@ -75,7 +75,7 @@
       document.getElementById('exam-settings-blind').checked = !!category.blindMode;
       { const shuffle = document.getElementById('exam-settings-shuffle'); if (shuffle) shuffle.checked = (category.drawRules || {}).shuffleOptions !== false; }
       const courseSelect = document.getElementById('exam-settings-course');
-      courseSelect.innerHTML = '<option value="">通用考卷（未指定課程）</option>' + (courses || []).map(course => `<option value="${escapeHtml(course.id)}">${escapeHtml(course.title)}</option>`).join('');
+      courseSelect.innerHTML = '<option value="">通用考試（未指定課程）</option>' + (courses || []).map(course => `<option value="${escapeHtml(course.id)}">${escapeHtml(course.title)}</option>`).join('');
       courseSelect.value = category.courseId || '';
       const draw = Math.max(0, Number(category.drawCount || 0)), rules = category.drawRules || {}, quotaMode = rules.mode === 'type_quota';
       document.getElementById(quotaMode ? 'exam-draw-quota' : (draw > 0 ? 'exam-draw-limited' : 'exam-draw-all')).checked = true;
@@ -95,12 +95,12 @@
     const lifecycle=meta.active ? (opens&&now<opens?'scheduled':(closes&&now>closes?'closed':'open')) : '';
     const workflowStatus = document.getElementById('exam-workflow-status');
     if (workflowStatus) workflowStatus.textContent = meta.active ? (lifecycle==='scheduled' ? '🕒 已發布・尚未開始' : lifecycle==='closed' ? '⏰ 已截止・等待批改／完成' : '🟢 進行中') + (meta.publicationHash ? '・快照 ' + meta.publicationHash.slice(0,10) : '') : (meta.reviewStatus === 'approved' ? `✅ 已由 ${meta.reviewerName || '審核者'} 審核，待發布` : '📝 草稿／設定中，完成預覽後請審核');
-    // 只留一顆主按鈕：草稿＝「發布考卷」，已發布＝「儲存變更」；審核在發布時自動完成。
+    // 只留一顆主按鈕：草稿＝「發布考試」，已發布＝「儲存變更」；審核在發布時自動完成。
     const publish = document.getElementById('exam-publish-btn');
     const saveDraft = document.getElementById('exam-settings-save-btn');
     const chip = document.getElementById('exam-state-chip');
     const published = !!meta.active;
-    if (publish) { publish.textContent = published ? '💾 儲存變更' : '🚀 發布考卷'; publish.className = `ml-auto disabled:opacity-60 disabled:cursor-wait text-white font-black text-sm px-6 py-2.5 rounded-xl ${published ? 'bg-indigo-700 hover:bg-indigo-600' : 'bg-emerald-700 hover:bg-emerald-600'}`; publish.disabled = false; }
+    if (publish) { publish.textContent = published ? '💾 儲存變更' : '🚀 發布考試'; publish.className = `ml-auto disabled:opacity-60 disabled:cursor-wait text-white font-black text-sm px-6 py-2.5 rounded-xl ${published ? 'bg-indigo-700 hover:bg-indigo-600' : 'bg-emerald-700 hover:bg-emerald-600'}`; publish.disabled = false; }
     if (saveDraft) saveDraft.classList.toggle('hidden', published);
     if (chip) { chip.textContent = published ? (lifecycle === 'closed' ? '⏰ 已截止' : lifecycle === 'scheduled' ? '🕒 已發布・未開始' : '🟢 已發布・進行中') : '📝 草稿'; chip.className = `text-xs font-black px-3 py-1.5 rounded-full ${published ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`; }
   }
@@ -117,13 +117,13 @@
   async function saveSettings() {
     const catId = document.getElementById('exam-settings-id').value; if (!catId) return;
     const button = document.getElementById('exam-settings-save-btn'), title = document.getElementById('exam-settings-title').value.trim();
-    if (!title) { status().textContent = '❌ 請輸入考卷名稱'; return; }
+    if (!title) { status().textContent = '❌ 請輸入考試名稱'; return; }
     const limited = document.getElementById('exam-draw-limited').checked, quotaMode = document.getElementById('exam-draw-quota').checked;
     const quotas = Object.fromEntries(types.map(type => [type, Math.max(0, parseInt(document.getElementById(`exam-quota-${type}`)?.value || '0', 10) || 0)]));
     if (quotaMode && Object.values(quotas).reduce((a,b) => a + b, 0) <= 0) { status().textContent = '❌ 題型配額至少要設定 1 題'; return; }
     const wasActive = !!editingMeta?.active;
     const payload = {title, desc:document.getElementById('exam-settings-desc').value.trim(), audience:audienceText(), courseId:document.getElementById('exam-settings-course').value || '', drawCount:limited ? Math.max(1, parseInt(document.getElementById('exam-settings-draw-count').value || '1', 10) || 1) : 0, drawRules:{...(quotaMode ? {mode:'type_quota', quotas} : {}), ...(document.getElementById('exam-settings-shuffle')?.checked === false ? {shuffleOptions:false} : {})}, passingScore:Math.max(1, Math.min(100, parseInt(document.getElementById('exam-settings-passing-score').value || '80', 10) || 80)), blindMode:document.getElementById('exam-settings-blind').checked};
-    try { button.disabled = true; status().textContent = '⏳ 儲存設定中…'; const opensAt=document.getElementById('exam-settings-opens-at')?.value||''; const closesAt=document.getElementById('exam-settings-closes-at')?.value||''; if(opensAt&&closesAt&&new Date(opensAt)>=new Date(closesAt))throw new Error('最後考核日期必須晚於開始日期'); const response = await fetch(`/api/quiz-categories/${catId}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '修改失敗'); const windowResponse=await fetch(`/api/exam-windows/${catId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({opensAt:toUtcIso(opensAt),closesAt:toUtcIso(closesAt),reminderEnabled:true})}); const windowData=await windowResponse.json().catch(() => ({})); if(!windowResponse.ok)throw new Error(windowData.error||'考核時間儲存失敗'); await window.ExamAssigneePicker?.saveFor?.(document.getElementById('exam-who-host'), catId); editingMeta = {...(editingMeta || {}), ...payload, examWindow:windowData.window||{}, reviewStatus:data.reviewStatus || 'draft', reviewerName:data.reviewerName || '', reviewedAt:data.reviewedAt || '', publishedAt:data.publishedAt || '', active:!!data.active}; invalidate(catId, editingMeta.group); clearExamDraft(catId); status().textContent = editingMeta.reviewStatus === 'draft' ? (wasActive ? '✅ 已儲存。因為內容有變更，這份考卷回到草稿；請再按「發布考卷」，學員才會看到新版。' : '✅ 草稿已儲存。準備好後按「發布考卷」。') : '✅ 已儲存。'; updateWorkflow(editingMeta); } catch (error) { status().textContent = '❌ ' + error.message; } finally { button.disabled = false; }
+    try { button.disabled = true; status().textContent = '⏳ 儲存設定中…'; const opensAt=document.getElementById('exam-settings-opens-at')?.value||''; const closesAt=document.getElementById('exam-settings-closes-at')?.value||''; if(opensAt&&closesAt&&new Date(opensAt)>=new Date(closesAt))throw new Error('最後考核日期必須晚於開始日期'); const response = await fetch(`/api/quiz-categories/${catId}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '修改失敗'); const windowResponse=await fetch(`/api/exam-windows/${catId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({opensAt:toUtcIso(opensAt),closesAt:toUtcIso(closesAt),reminderEnabled:true})}); const windowData=await windowResponse.json().catch(() => ({})); if(!windowResponse.ok)throw new Error(windowData.error||'考核時間儲存失敗'); await window.ExamAssigneePicker?.saveFor?.(document.getElementById('exam-who-host'), catId); editingMeta = {...(editingMeta || {}), ...payload, examWindow:windowData.window||{}, reviewStatus:data.reviewStatus || 'draft', reviewerName:data.reviewerName || '', reviewedAt:data.reviewedAt || '', publishedAt:data.publishedAt || '', active:!!data.active}; invalidate(catId, editingMeta.group); clearExamDraft(catId); status().textContent = editingMeta.reviewStatus === 'draft' ? (wasActive ? '✅ 已儲存。因為內容有變更，這份考試回到草稿；請再按「發布考試」，學員才會看到新版。' : '✅ 草稿已儲存。準備好後按「發布考試」。') : '✅ 已儲存。'; updateWorkflow(editingMeta); } catch (error) { status().textContent = '❌ ' + error.message; } finally { button.disabled = false; }
   }
 
   async function preview() {
@@ -131,17 +131,17 @@
     const panel = document.getElementById('exam-preview-panel'), list = document.getElementById('exam-preview-list'), meta = document.getElementById('exam-preview-meta'); panel?.classList.remove('hidden'); if (list) list.innerHTML = '<p class="text-xs text-slate-400">建立預覽中…</p>';
     try { const response = await fetch(`/api/quiz-questions/admin?category=${encodeURIComponent(catId)}`, {}), all = await response.json(); if (!response.ok) throw new Error(all.error || '讀取題庫失敗'); let questions = all.filter(question => question.active !== false), quotaMode = document.getElementById('exam-draw-quota')?.checked, limited = document.getElementById('exam-draw-limited')?.checked;
       if (quotaMode) { const quotas = Object.fromEntries(types.map(type => [type, Math.max(0, Number(document.getElementById(`exam-quota-${type}`)?.value || 0))])), selected = [], ids = new Set(); for (const type of types) { questions.filter(question => (question.questionType || 'choice') === type).sort(() => Math.random() - .5).slice(0, quotas[type]).forEach(question => { selected.push(question); ids.add(question.id); }); } const target = Object.values(quotas).reduce((a,b) => a + b, 0); selected.push(...questions.filter(question => !ids.has(question.id)).sort(() => Math.random() - .5).slice(0, Math.max(0, target - selected.length))); questions = selected.sort(() => Math.random() - .5); } else { questions.sort(() => Math.random() - .5); if (limited) questions = questions.slice(0, Math.min(Math.max(1, Number(document.getElementById('exam-settings-draw-count')?.value || 1)), questions.length)); }
-      if (meta) meta.innerHTML = `考卷：<b>${escapeHtml(document.getElementById('exam-settings-title')?.value || '')}</b>　｜　本次預覽 <b>${questions.length}</b> 題　｜　及格 <b>${Number(document.getElementById('exam-settings-passing-score')?.value || 80)}</b> 分`;
+      if (meta) meta.innerHTML = `考試：<b>${escapeHtml(document.getElementById('exam-settings-title')?.value || '')}</b>　｜　本次預覽 <b>${questions.length}</b> 題　｜　及格 <b>${Number(document.getElementById('exam-settings-passing-score')?.value || 80)}</b> 分`;
       if (list) list.innerHTML = questions.length ? questions.map((question, index) => `<div class="rounded-xl border border-slate-200 bg-white p-4"><div class="flex gap-2 flex-wrap mb-2"><span class="text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${questionTypeLabel(question.questionType)}</span><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${difficultyLabel(question.difficulty)}</span></div><div class="font-bold text-sm text-slate-900">${index+1}. ${escapeHtml(question.question || '')}</div>${(question.options || []).length ? `<div class="mt-2 grid sm:grid-cols-2 gap-2 text-xs">${question.options.map((option, optionIndex) => `<div class="rounded-lg border border-slate-200 px-3 py-2">${String.fromCharCode(65+optionIndex)}. ${escapeHtml(option)}</div>`).join('')}</div>` : ''}${question.questionType === 'essay' ? '<textarea disabled rows="3" class="mt-2 w-full border rounded-lg bg-slate-50 p-2 text-xs" placeholder="考生問答輸入區"></textarea>' : ''}</div>`).join('') : '<p class="text-xs text-amber-700">目前沒有可預覽的啟用題目。</p>';
     } catch (error) { if (list) list.innerHTML = `<p class="text-xs text-rose-600">❌ ${escapeHtml(error.message)}</p>`; }
   }
 
-  async function review() { const catId = document.getElementById('exam-settings-id').value; if (!catId) return; await preview(); try { status().textContent = '⏳ 正在檢查題目完整性並送出審核…'; const response = await fetch(`/api/quiz-categories/${catId}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.issues?.length ? `${data.error}：${data.issues.join('、')}` : (data.error || '審核失敗')); const reviewerName=data.reviewerName || '目前登入者'; const reviewer=document.getElementById('exam-reviewer-name'); if(reviewer) reviewer.value=reviewerName; editingMeta = {...(editingMeta || {}), reviewStatus:'approved', reviewerName, reviewedAt:data.reviewedAt, active:false}; status().textContent = `✅ 審核完成：${reviewerName}；現在可發布考卷。`; updateWorkflow(editingMeta); adminQuizCategoriesCache.clear(); } catch (error) { status().textContent = '❌ ' + error.message; } }
+  async function review() { const catId = document.getElementById('exam-settings-id').value; if (!catId) return; await preview(); try { status().textContent = '⏳ 正在檢查題目完整性並送出審核…'; const response = await fetch(`/api/quiz-categories/${catId}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.issues?.length ? `${data.error}：${data.issues.join('、')}` : (data.error || '審核失敗')); const reviewerName=data.reviewerName || '目前登入者'; const reviewer=document.getElementById('exam-reviewer-name'); if(reviewer) reviewer.value=reviewerName; editingMeta = {...(editingMeta || {}), reviewStatus:'approved', reviewerName, reviewedAt:data.reviewedAt, active:false}; status().textContent = `✅ 審核完成：${reviewerName}；現在可發布考試。`; updateWorkflow(editingMeta); adminQuizCategoriesCache.clear(); } catch (error) { status().textContent = '❌ ' + error.message; } }
   function publicationIssues() {
     const issues=[];
     const title=document.getElementById('exam-settings-title')?.value.trim();
     const questionCount=Math.max(0,Number(editingMeta?.questionCount||0));
-    if(!title)issues.push('考卷名稱未設定');
+    if(!title)issues.push('考試名稱未設定');
     if(questionCount<=0)issues.push('沒有可發布的題目');
     const opensAt=document.getElementById('exam-settings-opens-at')?.value||'';
     const closesAt=document.getElementById('exam-settings-closes-at')?.value||'';
@@ -159,14 +159,14 @@
     return issues;
   }
 
-  async function publish() { const catId = document.getElementById('exam-settings-id').value; if (!catId) return; const issues=publicationIssues(); if(issues.length){status().textContent='❌ 發布前請先完成：'+issues.join('、'); return;} if(!confirm('確認發布這份考卷？發布後學員會看到目前設定的正式版本。'))return; try { status().textContent = '⏳ 儲存設定中…'; await saveSettings(); if(String(status().textContent||'').startsWith('❌'))return; status().textContent = '⏳ 檢查題目並審核中…'; const reviewResponse = await fetch(`/api/quiz-categories/${catId}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}), reviewData = await reviewResponse.json().catch(() => ({})); if (!reviewResponse.ok) throw new Error(reviewData.issues?.length ? `${reviewData.error}：${reviewData.issues.join('、')}` : (reviewData.error || '審核失敗')); status().textContent = '⏳ 發布中…'; const response = await fetch(`/api/quiz-categories/${catId}/publish`, {method:'POST', }), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '發布失敗'); editingMeta = {...(editingMeta || {}), active:true, publishedAt:data.publishedAt, reviewStatus:'approved', publicationId:data.publicationId || '', publicationHash:data.publicationHash || '', publishedBy:data.publishedBy || ''}; status().textContent = `🚀 已發布！學員現在看得到這份考卷（共 ${Number(data.snapshotQuestionCount || 0)} 題）${data.publishedBy ? '，發布者：' + data.publishedBy : ''}。要修改請改完後按「儲存變更」。`; updateWorkflow(editingMeta); adminQuizCategoriesCache.clear(); Object.keys(dynamicCategoriesCache).forEach(key => delete dynamicCategoriesCache[key]); } catch (error) { status().textContent = '❌ ' + error.message; } }
+  async function publish() { const catId = document.getElementById('exam-settings-id').value; if (!catId) return; const issues=publicationIssues(); if(issues.length){status().textContent='❌ 發布前請先完成：'+issues.join('、'); return;} if(!confirm('確認發布這份考試？發布後學員會看到目前設定的正式版本。'))return; try { status().textContent = '⏳ 儲存設定中…'; await saveSettings(); if(String(status().textContent||'').startsWith('❌'))return; status().textContent = '⏳ 檢查題目並審核中…'; const reviewResponse = await fetch(`/api/quiz-categories/${catId}/review`, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'}), reviewData = await reviewResponse.json().catch(() => ({})); if (!reviewResponse.ok) throw new Error(reviewData.issues?.length ? `${reviewData.error}：${reviewData.issues.join('、')}` : (reviewData.error || '審核失敗')); status().textContent = '⏳ 發布中…'; const response = await fetch(`/api/quiz-categories/${catId}/publish`, {method:'POST', }), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '發布失敗'); editingMeta = {...(editingMeta || {}), active:true, publishedAt:data.publishedAt, reviewStatus:'approved', publicationId:data.publicationId || '', publicationHash:data.publicationHash || '', publishedBy:data.publishedBy || ''}; status().textContent = `🚀 已發布！學員現在看得到這份考試（共 ${Number(data.snapshotQuestionCount || 0)} 題）${data.publishedBy ? '，發布者：' + data.publishedBy : ''}。要修改請改完後按「儲存變更」。`; updateWorkflow(editingMeta); adminQuizCategoriesCache.clear(); Object.keys(dynamicCategoriesCache).forEach(key => delete dynamicCategoriesCache[key]); } catch (error) { status().textContent = '❌ ' + error.message; } }
   async function toggleBlindMode(catId, enabled) { const button = document.getElementById(`blind-toggle-${catId}`); if (button) { button.disabled = true; button.textContent = '⏳ 更新盲測…'; } try { const response = await fetch(`/api/quiz-categories/${catId}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({blindMode:!!enabled})}), data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || '盲測設定失敗'); const area = document.getElementById('admin-quiz-area')?.value || currentTrainingArea, group = document.getElementById('admin-quiz-group')?.value || currentGroupKey; adminQuizCategoriesCache.delete(adminScopeKey(area, group)); await renderAdminQuizCategories(true); } catch (error) { alert(error.message); if (button) { button.disabled = false; button.textContent = '🕶️ 盲測設定'; } } }
 
   // 「誰能使用」挑選器：不限（預設）／指定組別與個人。設定頁與課程精靈共用；伺服器強制檢查。
-  // 考卷屬於課程時，「誰能考」跟著課程的學習指派；只有未歸課的通用考卷才需要自己指定。
+  // 考試屬於課程時，「誰能考」跟著課程的學習指派；只有未歸課的通用考試才需要自己指定。
   function applyExamWhoMode(courseId, catId, area, group) {
     let host = document.getElementById('exam-who-host'); if (!host) return;
-    if (courseId) { const fresh = host.cloneNode(false); host.replaceWith(fresh); host = fresh; /* 換新節點，避免沿用上一份考卷的對象設定 */ host.innerHTML = '<p class="rounded-lg bg-teal-50 px-3 py-2 text-xs font-bold text-teal-900" data-exam-who-by-course>👥 誰能考：依所屬課程的學習指派（建立課程第 1 步設定），不用在這裡再指定一次。</p>'; return; }
+    if (courseId) { const fresh = host.cloneNode(false); host.replaceWith(fresh); host = fresh; /* 換新節點，避免沿用上一份考試的對象設定 */ host.innerHTML = '<p class="rounded-lg bg-teal-50 px-3 py-2 text-xs font-bold text-teal-900" data-exam-who-by-course>👥 誰能考：依所屬課程的學習指派（建立課程第 1 步設定），不用在這裡再指定一次。</p>'; return; }
     void window.ExamAssigneePicker?.mount(host, {categoryId: catId, area, group});
   }
   const ExamAssigneePicker = (() => {
@@ -180,7 +180,7 @@
       const needle = model.filter.trim().toLowerCase();
       const people = (options.people || []).filter(person => !needle || `${person.name} ${person.username} ${person.empId} ${person.groupLabel}`.toLowerCase().includes(needle));
       host.innerHTML = `<div class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
-        <p class="text-xs font-black text-indigo-900">👥 誰能使用這份考卷</p>
+        <p class="text-xs font-black text-indigo-900">👥 誰能使用這份考試</p>
         <div class="mt-2 flex flex-wrap gap-4 text-sm">
           <label class="inline-flex items-center gap-1.5"><input type="radio" name="who-mode-${esc(host.id)}" value="all" ${model.mode === 'all' ? 'checked' : ''}> 不限制（符合課程資格的人都能考）</label>
           <label class="inline-flex items-center gap-1.5"><input type="radio" name="who-mode-${esc(host.id)}" value="custom" ${model.mode === 'custom' ? 'checked' : ''}> 只限指定的組別／個人</label>
@@ -215,7 +215,7 @@
       paint(host);
     }
 
-    // model 可由呼叫端提供（精靈尚未建立考卷時先暫存選擇）。
+    // model 可由呼叫端提供（精靈尚未建立考試時先暫存選擇）。
     async function mount(host, {categoryId = '', area = '', group = '', model = null} = {}) {
       if (!host) return null;
       const current = model || newModel(); current.options = current.options || null;
@@ -244,7 +244,7 @@
       if (!categoryId || !model) return;
       const response = await fetch(`/api/quiz-categories/${encodeURIComponent(categoryId)}/assignees`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({assignees:listFor(model)})});
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || '考卷對象儲存失敗');
+      if (!response.ok) throw new Error(data.error || '考試對象儲存失敗');
     }
 
     return {mount, newModel, saveModel, saveFor: (host, categoryId) => saveModel(categoryId, models.get(host))};

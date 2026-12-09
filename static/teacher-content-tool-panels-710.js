@@ -33,7 +33,7 @@
     mountState.kind='';
   }
 
-  // 根本修復：考卷清單重畫（同步、儲存、審核後都會發生）時，會在清單裡再蓋出一份全新的工具面板，
+  // 根本修復：考試清單重畫（同步、儲存、審核後都會發生）時，會在清單裡再蓋出一份全新的工具面板，
   // 和已搬到工作畫面的那份撞 id。這裡把清單裡多出來的那份換成佔位符，確保畫面上永遠只有一份。
   function counterpartIn(panel,kind,catId){
     const id=CSS.escape(String(catId));
@@ -68,14 +68,14 @@
     const host=body();
     if(!host)return;
     const label=kind==='ai'?'AI 輔助出題':'題目管理';
-    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ ${esc(label)}開啟失敗</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4 flex flex-wrap gap-2"><button type="button" data-tool-retry class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 重新嘗試</button><button type="button" data-tool-return class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考卷</button></div></div>`;
+    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ ${esc(label)}開啟失敗</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4 flex flex-wrap gap-2"><button type="button" data-tool-retry class="rounded-lg bg-rose-700 px-3 py-2 font-bold text-white">↻ 重新嘗試</button><button type="button" data-tool-return class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考試</button></div></div>`;
     host.querySelector('[data-tool-retry]')?.addEventListener('click',()=>kind==='ai'?openAiTool(catId):openQuestionManager(catId));
     host.querySelector('[data-tool-return]')?.addEventListener('click',()=>returnToExam(catId));
   }
 
   async function prepareCanonicalPanel(catId,{quiet=false}={}){
     const selected=scope();
-    if(!quiet)showLoading('正在準備考卷工作區…','只載入這份考卷需要的功能，不展開其他工具。');
+    if(!quiet)showLoading('正在準備考試工作區…','只載入這份考試需要的功能，不展開其他工具。');
     if(typeof window.openAdminWorkspace==='function')await window.AppWorkspaceRoutes.open('assessment');
     const area=document.getElementById('admin-quiz-area');
     const group=document.getElementById('admin-quiz-group');
@@ -88,7 +88,7 @@
       panel=document.getElementById(`qpanel-${catId}`);
     }
     if(!panel&&typeof window.renderAdminQuizCategories==='function'){
-      // 考卷清單只列「目前選的訓練區／組別」；考卷實際屬於別的範圍時，改依考卷自己的範圍再讀一次。
+      // 考試清單只列「目前選的訓練區／組別」；考試實際屬於別的範圍時，改依考試自己的範圍再讀一次。
       try{
         const res=await fetch('/api/quiz-categories/'+encodeURIComponent(catId),{credentials:'same-origin',cache:'no-store'});
         const cat=res.ok?await res.json().catch(()=>({})):{};
@@ -104,7 +104,7 @@
         }
       }catch(_error){/* 讀不到就維持原本的錯誤提示 */}
     }
-    if(!panel)throw new Error('找不到指定考卷，請返回考卷管理重新選擇。');
+    if(!panel)throw new Error('找不到指定考試，請返回考試管理重新選擇。');
 
     panel.classList.add('hidden');
     return panel;
@@ -124,7 +124,7 @@
     mountState.catId=String(catId);
     mountState.kind=kind;
 
-    const returnLabel=window.TeacherCourseAuthoringContext?.active?'← 完成並回到建立課程｜評量':'← 回到這份考卷';
+    const returnLabel=window.TeacherCourseAuthoringContext?.active?'← 完成並回到建立課程｜評量':'← 回到這份考試';
     host.innerHTML=`<div class="mx-auto max-w-5xl"><div class="mb-3 flex items-center justify-between gap-3 border-b border-slate-200 pb-3"><div class="min-w-0"><button type="button" data-tool-return class="text-xs font-black text-indigo-700">${returnLabel}</button><h4 class="mt-1 text-lg font-black text-slate-950">${esc(title)}</h4><p class="mt-1 text-xs text-slate-500">${esc(desc)}</p></div><span data-tool-sync class="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">同步中…</span></div><div data-tool-host></div></div>`;
     host.querySelector('[data-tool-host]')?.appendChild(node);
     node.classList.remove('hidden');
@@ -153,7 +153,7 @@
       const list=document.getElementById(`qlist-${catId}`);
       const section=list?.closest('section');
       if(!section)throw new Error('題目管理面板尚未載入。');
-      const sync=mountDedicatedNode(catId,'questions',section,'🧠 題目管理','只顯示目前考卷的題庫、搜尋、編輯與批次管理。完成後直接返回考卷。');
+      const sync=mountDedicatedNode(catId,'questions',section,'🧠 題目管理','只顯示目前考試的題庫、搜尋、編輯與批次管理。完成後直接返回考試。');
       panel.classList.add('hidden');
       Promise.resolve(typeof window.loadQuizQuestionsIntoPanel==='function'?window.loadQuizQuestionsIntoPanel(catId):null)
         .then(()=>{if(sync?.isConnected){sync.className='rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700';sync.textContent='✓ 題庫已同步';}})
@@ -164,7 +164,7 @@
     }
   }
 
-  // 考卷單頁：題庫直接放在考卷頁的指定位置，不換頁。
+  // 考試單頁：題庫直接放在考試頁的指定位置，不換頁。
   async function mountQuestionsInline(catId,slot){
     if(!catId||!slot)return false;
     restoreMountedTool();
@@ -214,7 +214,7 @@
       const panel=await prepareCanonicalPanel(catId);
       const section=panel.querySelector(`[data-ai-question-studio="${CSS.escape(String(catId))}"]`)||panel.querySelector('[data-ai-question-studio]');
       if(!section)throw new Error('AI 出題工作室尚未載入。');
-      const sync=mountDedicatedNode(catId,'ai',section,'✨ AI 輔助出題','只顯示 AI 出題工作室；不再展開整份考卷工具。產生、預覽、審核完成後可直接返回考卷。');
+      const sync=mountDedicatedNode(catId,'ai',section,'✨ AI 輔助出題','只顯示 AI 出題工作室；不再展開整份考試工具。產生、預覽、審核完成後可直接返回考試。');
       panel.classList.add('hidden');
 
       Promise.allSettled([
@@ -232,7 +232,7 @@
     }
   }
 
-  // The previous RC injected a qpanel-level "收合考卷工具" control. The
+  // The previous RC injected a qpanel-level "收合考試工具" control. The
   // Studio now owns dedicated child panels, so keep the canonical toggle but
   // remove that obsolete control whenever a legacy path still opens qpanel.
 

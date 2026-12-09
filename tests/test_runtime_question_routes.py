@@ -123,7 +123,7 @@ class RuntimeQuestionRouteTests(unittest.TestCase):
                 );
                 INSERT INTO quiz_categories(
                     id,group_key,training_area,title,active,draw_count,draw_rules,review_status
-                ) VALUES('cat-1','grpBio','internal','考卷',1,1,'{}','approved');
+                ) VALUES('cat-1','grpBio','internal','考試',1,1,'{}','approved');
                 INSERT INTO quiz_questions(
                     id,quiz_category_id,tag,question,question_type,difficulty,image_url,options,correct,answer_config,explanation,sort_order,active
                 ) VALUES('q-seed','cat-1','一般','種子題','choice','standard','','["A","B"]',0,'{}','',0,1);
@@ -293,7 +293,7 @@ class RuntimeQuestionRouteTests(unittest.TestCase):
         try:
             conn.execute(
                 "INSERT INTO quiz_categories(id,group_key,training_area,title,active,draw_count,draw_rules,review_status) "
-                "VALUES('cat-2','grpBio','internal','考卷2',1,1,'{}','approved')"
+                "VALUES('cat-2','grpBio','internal','考試2',1,1,'{}','approved')"
             )
             conn.commit()
         finally:
@@ -403,7 +403,7 @@ class RuntimeQuestionRouteTests(unittest.TestCase):
             ).fetchone()
         finally:
             conn.close()
-        # 題目已審核，但整份考卷內容變動了，仍須重新審核並發布。
+        # 題目已審核，但整份考試內容變動了，仍須重新審核並發布。
         self.assertEqual(category["review_status"], "draft")
         self.assertEqual(category["active"], 0)
         self.assertEqual(stored["status"], "reviewed")

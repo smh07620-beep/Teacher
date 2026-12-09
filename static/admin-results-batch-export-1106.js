@@ -1,5 +1,5 @@
 /* 2026-11-06 · 成績紀錄：依人員一鍵匯出 Word ＋ 產生 QP15-L03 人員能力評估考核紀錄表。
- * 兩個按鈕都依照畫面上的篩選（考卷、通過成績／每次作答、結果、搜尋），包含所有分頁。
+ * 兩個按鈕都依照畫面上的篩選（考試、通過成績／每次作答、結果、搜尋），包含所有分頁。
  */
 (function(){
   'use strict';
@@ -96,7 +96,7 @@
       if(button){ button.disabled = true; button.textContent = '⏳ 匯出中…'; }
       await ensureWordLibs();
       const rows = Array.isArray(onlyRows) ? onlyRows.filter(r => r && r.reviewStatus !== 'pending') : await visibleRecords();
-      if(!rows.length){ alert('目前篩選條件下沒有可匯出的考卷。'); return; }
+      if(!rows.length){ alert('目前篩選條件下沒有可匯出的考試。'); return; }
       if(window.confirmIncompleteExport && !window.confirmIncompleteExport(rows)) return;
       const people = new Map();
       for(const r of rows){
@@ -107,7 +107,7 @@
       const zip = new window.PizZip();
       let count = 0;
       for(const list of people.values()){
-        const folder = `${safeName(list[0].name)}--匯出考卷`;
+        const folder = `${safeName(list[0].name)}--匯出考試`;
         list.sort((a,b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
         const used = new Set();
         for(const r of list){
@@ -123,9 +123,9 @@
       }
       const blob = zip.generate({type:'blob', mimeType:'application/zip'});
       const only = people.size === 1 ? [...people.values()][0][0] : null;
-      const zipName = only ? `${safeName(only.name)}--匯出考卷.zip` : `考卷依人員_${people.size}人_${new Date().toISOString().slice(0,10)}.zip`;
+      const zipName = only ? `${safeName(only.name)}--匯出考試.zip` : `考試依人員_${people.size}人_${new Date().toISOString().slice(0,10)}.zip`;
       saveAs(blob, zipName);
-      if(!onlyRows) alert(`已匯出 ${people.size} 人、共 ${count} 份考卷。\n解壓縮後，每個人一個資料夾（例如「張嘉琴--匯出考卷」）。`);
+      if(!onlyRows) alert(`已匯出 ${people.size} 人、共 ${count} 份考試。\n解壓縮後，每個人一個資料夾（例如「張嘉琴--匯出考試」）。`);
     } catch (error) {
       console.error(error);
       alert(`匯出失敗：${error.message}`);
@@ -136,7 +136,7 @@
 
 
   /* ---------- 合併成一份 Word（方便一次列印） ---------- */
-  // 把各組附件1 範本整個包進 {#records}…{/records}，每份考卷從新的一頁開始。
+  // 把各組附件1 範本整個包進 {#records}…{/records}，每份考試從新的一頁開始。
   function mergedTemplate(buffer){
     const zip = new window.PizZip(buffer);
     const doc = new DOMParser().parseFromString(zip.file('word/document.xml').asText(), 'application/xml');
@@ -167,7 +167,7 @@
       if(button){ button.disabled = true; button.textContent = '⏳ 合併中…'; }
       await ensureWordLibs();
       const rows = Array.isArray(onlyRows) ? onlyRows.filter(r => r && r.reviewStatus !== 'pending') : await visibleRecords();
-      if(!rows.length){ alert('目前篩選條件下沒有可匯出的考卷。'); return; }
+      if(!rows.length){ alert('目前篩選條件下沒有可匯出的考試。'); return; }
       if(window.confirmIncompleteExport && !window.confirmIncompleteExport(rows)) return;
       const sorted = [...rows].sort((a,b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant') || String(a.empId || '').localeCompare(String(b.empId || '')) || String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
       const byGroup = new Map();
@@ -178,8 +178,8 @@
         if(!buffer) throw new Error('沒有可用的 Word 範本，已停止匯出。');
         const records = list.map(r => window.buildRecordDocPayload(r).payload);
         const people = new Set(list.map(r => `${r.empId || ''}|${r.name || ''}`)).size;
-        const label2 = groupName(list[0].groupLabel) || '考卷';
-        const prefix = people === 1 ? `${safeName(list[0].name)}--考卷合併` : `${label2}_考卷合併_${people}人${list.length}份`;
+        const label2 = groupName(list[0].groupLabel) || '考試';
+        const prefix = people === 1 ? `${safeName(list[0].name)}--考試合併` : `${label2}_考試合併_${people}人${list.length}份`;
         files.push({name: `${prefix}_${new Date().toISOString().slice(0,10)}.docx`, data: renderDocx(mergedTemplate(buffer), {records})});
       }
       if(files.length === 1){
@@ -187,7 +187,7 @@
       } else {
         const zip = new window.PizZip();
         files.forEach(f => zip.file(f.name, f.data));
-        saveAs(zip.generate({type:'blob', mimeType:'application/zip'}), `考卷合併_各組_${new Date().toISOString().slice(0,10)}.zip`);
+        saveAs(zip.generate({type:'blob', mimeType:'application/zip'}), `考試合併_各組_${new Date().toISOString().slice(0,10)}.zip`);
       }
     } catch (error) {
       console.error(error);
@@ -202,7 +202,7 @@
     const map = new Map();
     for(const r of rows){
       const key = String(r.quizCategoryId || r.quizTitle || '');
-      if(!map.has(key)) map.set(key, {key, title: r.quizTitle || '（未命名考卷）', rows: []});
+      if(!map.has(key)) map.set(key, {key, title: r.quizTitle || '（未命名考試）', rows: []});
       map.get(key).rows.push(r);
     }
     for(const g of map.values()){
@@ -404,7 +404,7 @@
     box.className = 'fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4';
     box.innerHTML = `<div class="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl space-y-4 my-6">
       <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-black text-slate-900">📋 產生 QP15-L03 人員能力評估考核紀錄表</h3>
-      <p class="text-xs text-slate-500 mt-1">依目前畫面的篩選：${exams.length} 份考卷、${rows.length} 筆紀錄。每份考卷印成一張表，表內列出所有考核者。</p></div>
+      <p class="text-xs text-slate-500 mt-1">依目前畫面的篩選：${exams.length} 份考試、${rows.length} 筆紀錄。每份考試印成一張表，表內列出所有考核者。</p></div>
       <button type="button" data-qp15-close class="text-slate-400 hover:text-slate-700 text-xl leading-none">✕</button></div>
       <div class="grid sm:grid-cols-2 gap-3">
         <label class="text-xs font-bold text-slate-700">名稱<input data-qp15-title class="learning-input mt-1 w-full" value="${esc(saved.title || defaultTitle)}"></label>
@@ -412,7 +412,7 @@
       </div>
       <label class="text-xs font-bold text-slate-700 flex items-center gap-2">頁尾頁碼：第 <input data-qp15-page class="learning-input w-20 text-center" value="${esc(saved.pageNo || '21')}"> 頁<span class="font-normal text-slate-400">（依 QP15 中 L03 所在頁，固定不跳號）</span></label>
       <p class="text-xs text-slate-500">有效日期：<b data-qp15-valid class="text-slate-800"></b>　·　備註欄留空。</p>
-      <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-700"><tr><th class="p-2 text-left">考卷</th><th class="p-2 text-left">評估項目（可修改）</th><th class="p-2 text-left">教育訓練日期</th><th class="p-2 text-left">考核日期</th><th class="p-2 text-center">人數</th></tr></thead>
+      <div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50 text-slate-700"><tr><th class="p-2 text-left">考試</th><th class="p-2 text-left">評估項目（可修改）</th><th class="p-2 text-left">教育訓練日期</th><th class="p-2 text-left">考核日期</th><th class="p-2 text-center">人數</th></tr></thead>
       <tbody class="divide-y divide-slate-100">${exams.map((g,i) => {
         const range = g.first === g.last ? dotted(g.first) : `${dotted(g.first)}～${dotted(g.last)}`;
         const train = (saved.training || {})[g.key] || '';
@@ -476,12 +476,12 @@
         return b;
       };
       const word = make('📦 依人員匯出 Word', 'data-batch-word-1106', 'bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-lg', b => window.exportWordByPerson(b));
-      word.title = '依目前篩選，一次匯出所有人的考卷 Word，每人一個資料夾';
+      word.title = '依目前篩選，一次匯出所有人的考試 Word，每人一個資料夾';
       const l03 = make('📋 QP15-L03 紀錄表', 'data-qp15-l03-1106', 'bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 text-xs font-bold px-3 py-2 rounded-lg', () => window.openQp15L03Dialog());
-      l03.title = '依目前篩選，產生人員能力評估考核紀錄表（每份考卷一張）';
+      l03.title = '依目前篩選，產生人員能力評估考核紀錄表（每份考試一張）';
       csv.insertAdjacentElement('afterend', l03);
       const merged = make('🖨️ 合併成一份 Word', 'data-merged-word-1106', 'bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-800 text-xs font-bold px-3 py-2 rounded-lg', b => window.exportMergedWord(b));
-      merged.title = '依目前篩選，把所有考卷合成一個 Word，每份一頁，方便一次列印';
+      merged.title = '依目前篩選，把所有考試合成一個 Word，每份一頁，方便一次列印';
       csv.insertAdjacentElement('afterend', merged);
       csv.insertAdjacentElement('afterend', word);
     });

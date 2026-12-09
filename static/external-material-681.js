@@ -53,7 +53,7 @@
         api(`/api/quiz-categories/admin?area=${encodeURIComponent(area)}&group=${encodeURIComponent(group)}`)
       ]);
       setOptions('external-material-course',courses,'未指定課程');
-      setOptions('external-material-category',categories,'未指定考卷');
+      setOptions('external-material-category',categories,'未指定考試');
     }catch(error){
       document.getElementById('external-material-preview').textContent='❌ '+error.message;
     }

@@ -188,7 +188,7 @@
     window.pickQuestionEditBox(ids[0])?.scrollIntoView({behavior:'smooth',block:'center'});
   };
 
-  // 同一份考卷的題庫面板可能同時存在兩份（隱藏的原始面板＋搬進工作畫面的那份），id 會重複；
+  // 同一份考試的題庫面板可能同時存在兩份（隱藏的原始面板＋搬進工作畫面的那份），id 會重複；
   // getElementById 只會拿到第一份，資料就會畫到看不見的那份，看得到的那份永遠停在「讀取題庫中…」。
   // 這裡優先取「看得見」的那份（跟 AI 出題面板的作法一致）。
   window.pickQuestionEl = function(name, catId){

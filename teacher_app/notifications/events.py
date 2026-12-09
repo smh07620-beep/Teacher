@@ -59,7 +59,7 @@ def _href(item: Mapping[str, Any]) -> str:
     if target == "pgy-workflow":
         return f"/system?area=pgy&group={group or 'grpNew'}&module=assessment&from=notification-center"
     if item.get("examId"):
-        # 老師的未完成考卷：回到評量工作區，由前端用 examId 直接接回去。
+        # 老師的未完成考試：回到評量工作區，由前端用 examId 直接接回去。
         return workspace_url(
             "assessment", area=area, group=group, persona="teacher",
             source="notification-center", params={"examId": str(item.get("examId"))},
@@ -185,9 +185,9 @@ def _exam_deadline_events(user: Mapping[str, Any], current: dt.datetime) -> list
             "persona": "learner",
             "domain": "assessment",
             "kind": "exam",
-            "title": str(exam.get("title") or "待完成考核"),
+            "title": str(exam.get("title") or "待完成考試"),
             "status": "remediation" if exam.get("remediationRequired") else "pending",
-            "statusLabel": "補強再測" if exam.get("remediationRequired") else "待完成考核",
+            "statusLabel": "補強再測" if exam.get("remediationRequired") else "待完成考試",
             "group": str(exam.get("group") or ""),
             "area": str(exam.get("area") or "internal"),
             "dueAt": due.isoformat(),

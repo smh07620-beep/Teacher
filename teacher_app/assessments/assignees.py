@@ -159,4 +159,4 @@ def assert_can_take(user: Mapping[str, Any] | None, category_id: str) -> None:
     if _is_manager(user):
         return
     if not matches(user, list_assignees(category_id)):
-        raise ApiError("EXAM_NOT_ASSIGNED", "這份考卷沒有指派給你。", 403)
+        raise ApiError("EXAM_NOT_ASSIGNED", "這份考試沒有指派給你。", 403)

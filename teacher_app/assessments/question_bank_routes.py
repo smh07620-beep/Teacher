@@ -218,7 +218,7 @@ def register_question_bank(owner, *, runtime_question_runtime=None):
         """Whole-exam question health check (read-only), scoped to the exam's group."""
         category = repository.get_category_full(category_id)
         if not category:
-            return jsonify({"error": "找不到此考卷"}), 404
+            return jsonify({"error": "找不到此考試"}), 404
         _user, denied = scope_filter.scoped_groups(app, "question.manage", {str(category.get("group") or "").strip()})
         if denied:
             return denied

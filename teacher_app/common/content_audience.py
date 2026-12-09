@@ -354,10 +354,10 @@ def register_content_audience(owner):
         target_category_id = str(body.get("targetCategoryId") or "").strip()
         target_category = assessment_repository.get_category_full(target_category_id)
         if not target_category:
-            return jsonify({"error": "找不到目標考卷／題目頁籤。"}), 404
+            return jsonify({"error": "找不到目標考試／題目頁籤。"}), 404
         target_group = str(target_category.get("group") or "")
         if not _can_manage(user, "question.manage", target_group):
-            return jsonify({"error": "權限不足：無法把題目加入此組考卷。"}), 403
+            return jsonify({"error": "權限不足：無法把題目加入此組考試。"}), 403
         source_question = assessment_repository.get_question(str(question_id))
         source_meta = _question_meta([question_id]).get(str(question_id))
         if not source_question or not source_meta:

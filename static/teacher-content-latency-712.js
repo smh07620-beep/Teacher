@@ -104,7 +104,7 @@
         body
       };
     }catch(error){
-      if(error?.name==='AbortError')throw new Error('考卷清單讀取超過 15 秒，已停止本次請求；主畫面仍可使用，可直接重新嘗試。');
+      if(error?.name==='AbortError')throw new Error('考試清單讀取超過 15 秒，已停止本次請求；主畫面仍可使用，可直接重新嘗試。');
       throw error;
     }finally{
       clearTimeout(timer);
@@ -130,7 +130,7 @@
       return Promise.resolve(responseFrom(cached));
     }
     if(inflight.has(key))return inflight.get(key).then(entry=>{
-      if(!entry)throw new Error('考卷清單背景同步失敗，請重新嘗試。');
+      if(!entry)throw new Error('考試清單背景同步失敗，請重新嘗試。');
       return responseFrom(entry);
     });
     const request=networkEntry(context,next,init)
@@ -158,7 +158,7 @@
 
   apiClient?.use('teacher-content-latency-712',latencyMiddleware,100);
 
-  function showSkeleton(title='正在準備考卷功能…',detail='畫面先保持可用，資料在背景同步。'){
+  function showSkeleton(title='正在準備考試功能…',detail='畫面先保持可用，資料在背景同步。'){
     const host=document.getElementById('teacher-content-studio-body-71');
     if(!host)return;
     host.innerHTML=`<div class="mx-auto max-w-4xl"><div class="rounded-2xl border border-indigo-100 bg-white p-5"><div class="font-black text-slate-900">${esc(title)}</div><div class="mt-1 text-xs text-slate-500">${esc(detail)}</div><div class="mt-5 space-y-3"><div class="h-16 animate-pulse rounded-xl bg-slate-100"></div><div class="h-16 animate-pulse rounded-xl bg-slate-100"></div><div class="h-16 animate-pulse rounded-xl bg-slate-100"></div></div></div></div>`;
@@ -167,7 +167,7 @@
   function showActionError(catId,error){
     const host=document.getElementById('teacher-content-studio-body-71');
     if(!host)return;
-    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ 功能暫時無法開啟</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4"><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考卷</button></div></div>`;
+    host.innerHTML=`<div class="mx-auto max-w-4xl rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700"><div class="font-black">❌ 功能暫時無法開啟</div><div class="mt-1">${esc(error?.message||String(error||'未知錯誤'))}</div><div class="mt-4"><button type="button" data-exam-open="${esc(catId)}" class="rounded-lg border border-rose-200 bg-white px-3 py-2 font-bold">返回考試</button></div></div>`;
   }
 
   async function waitForPanel(catId,timeoutMs=15000){
@@ -195,9 +195,9 @@
 
   async function prepareQuestionPanel(catId,label){
     const selected=currentScope();
-    showSkeleton(label,'正在切換到這份考卷；不再等待整份考卷清單強制重新整理。');
+    showSkeleton(label,'正在切換到這份考試；不再等待整份考試清單強制重新整理。');
     const opened=typeof window.openAdminWorkspace==='function'?await window.AppWorkspaceRoutes.open('assessment'):true;
-    if(opened===false)throw new Error('考卷管理工作區無法開啟。');
+    if(opened===false)throw new Error('考試管理工作區無法開啟。');
     const area=document.getElementById('admin-quiz-area');
     const group=document.getElementById('admin-quiz-group');
     if(area)area.value=selected.area;
@@ -211,7 +211,7 @@
       void Promise.resolve(window.renderAdminQuizCategories(false)).catch(()=>{});
       panel=await waitForPanel(catId,FETCH_TIMEOUT_MS);
     }
-    if(!panel)throw new Error('考卷工作區在 15 秒內仍未準備完成，請重新嘗試。');
+    if(!panel)throw new Error('考試工作區在 15 秒內仍未準備完成，請重新嘗試。');
     return panel;
   }
 
@@ -233,9 +233,9 @@
   async function openSettings(catId){
     try{
       const selected=currentScope();
-      showSkeleton('正在開啟考卷設定…','設定頁先切換；考卷清單同步留在背景。');
+      showSkeleton('正在開啟考試設定…','設定頁先切換；考試清單同步留在背景。');
       const opened=typeof window.openAdminWorkspace==='function'?await window.AppWorkspaceRoutes.open('assessment'):true;
-      if(opened===false)throw new Error('考卷管理工作區無法開啟。');
+      if(opened===false)throw new Error('考試管理工作區無法開啟。');
       const area=document.getElementById('admin-quiz-area');
       const group=document.getElementById('admin-quiz-group');
       if(area)area.value=selected.area;
@@ -245,8 +245,8 @@
     }catch(error){showActionError(catId,error);}
   }
 
-  // 一般／圖片／影片題優先使用考卷工作畫面內的出題面板（710，停留在同一頁）；
-  // 只有該面板沒載入時才退回舊作法（跳到考卷管理最外層的清單）。
+  // 一般／圖片／影片題優先使用考試工作畫面內的出題面板（710，停留在同一頁）；
+  // 只有該面板沒載入時才退回舊作法（跳到考試管理最外層的清單）。
   if(!window.TeacherContentToolPanels710?.openManual){
     window.TeacherContentStudio71?.registerExamActions?.(
       ['question','image','video'],

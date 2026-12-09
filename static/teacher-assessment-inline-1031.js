@@ -38,14 +38,14 @@
     const d = new Date(ms + 8 * 3600 * 1000).toISOString();
     return `${d.slice(0, 10)} ${d.slice(11, 16)}`;
   };
-  const UNNAMED = '（未命名考卷）';
+  const UNNAMED = '（未命名考試）';
   const examKey = r => String(r?.quizCategoryId || r?.quizTitle || '').trim();
   const examName = r => String(r?.quizTitle || '').trim() || UNNAMED;
   function examOptions(selected) {
     const map = new Map();
     state.records.forEach(r => { const k = examKey(r); if (k && !map.has(k)) map.set(k, examName(r)); });
     const items = [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'zh-Hant'));
-    return `<option value="all">全部考卷</option>${items.map(([k, label]) => `<option value="${esc(k)}" ${k === selected ? 'selected' : ''}>${esc(label)}</option>`).join('')}`;
+    return `<option value="all">全部考試</option>${items.map(([k, label]) => `<option value="${esc(k)}" ${k === selected ? 'selected' : ''}>${esc(label)}</option>`).join('')}`;
   }
 
   function panel() { return document.getElementById('admin-section-quiz'); }
@@ -127,7 +127,7 @@
     if (v.openId && index >= 0) { renderPendingDetail(pane, list, index); return; }
     v.openId = '';
     const rows = list.length ? list.map(r => `<li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2"><div class="min-w-0"><b class="text-sm text-slate-900">${esc(r.name)}</b> <span class="text-xs text-slate-500">${esc(r.empId)}</span><div class="truncate text-xs text-slate-600">${esc(r.quizTitle)}<span class="ml-2 text-slate-400">${esc(tw(r.timestamp))}</span></div></div><button type="button" data-assess-open="${esc(r.id)}" class="whitespace-nowrap rounded-lg bg-indigo-700 px-4 py-2 text-xs font-black text-white">批改</button></li>`).join('') : '<li class="rounded-xl bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">🎉 目前沒有待批改的作答</li>';
-    pane.innerHTML = `${noticeHtml('pending')}<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">待批改（${list.length}）</h4></div>${searchBox('pending', '🔎 搜尋姓名、工號或考卷')}<ul class="space-y-2">${rows}</ul>`;
+    pane.innerHTML = `${noticeHtml('pending')}<div class="flex items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">待批改（${list.length}）</h4></div>${searchBox('pending', '🔎 搜尋姓名、工號或考試')}<ul class="space-y-2">${rows}</ul>`;
     restoreSearchFocus(pane, 'pending');
   }
 
@@ -166,11 +166,11 @@
     if (v.openId && index >= 0) { renderHistoryDetail(pane, list, index); return; }
     v.openId = '';
     const shown = list.slice(0, v.visible);
-    const examSelect = `<select data-assess-exam="history" aria-label="依考卷篩選" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${examOptions(v.exam)}</select>`;
+    const examSelect = `<select data-assess-exam="history" aria-label="依考試篩選" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${examOptions(v.exam)}</select>`;
     const filter = `${examSelect}<select data-assess-result class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"><option value="all" ${v.result === 'all' ? 'selected' : ''}>全部結果</option><option value="pass" ${v.result === 'pass' ? 'selected' : ''}>合格</option><option value="fail" ${v.result === 'fail' ? 'selected' : ''}>未通過</option></select>`;
     const rows = shown.length ? shown.map(r => `<li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2"><div class="min-w-0"><b class="text-sm text-slate-900">${esc(r.name)}</b> <span class="text-xs text-slate-500">${esc(r.empId)}</span><div class="truncate text-xs text-slate-600">${esc(r.quizTitle)}<span class="ml-2 text-slate-400">${esc(tw(r.timestamp))}</span></div></div><div class="flex items-center gap-3"><span class="text-sm font-black ${r.status === '合格' ? 'text-emerald-700' : 'text-rose-700'}">${esc(r.score)} 分・${esc(r.status)}</span><button type="button" data-assess-open="${esc(r.id)}" class="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">查看</button></div></li>`).join('') : '<li class="rounded-xl bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">沒有符合條件的紀錄</li>';
     const more = list.length > shown.length ? `<button type="button" data-assess-more class="w-full rounded-xl border border-slate-200 py-2 text-xs font-bold text-slate-600">顯示更多（還有 ${list.length - shown.length} 筆）</button>` : '';
-    pane.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">歷史紀錄（${list.length}）</h4><button type="button" data-assess-results-workspace class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">📄 匯出 Word／清除紀錄（成績管理）</button></div>${searchBox('history', '🔎 搜尋姓名、工號、考卷或組別', filter)}<ul class="space-y-2">${rows}</ul>${more}`;
+    pane.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">歷史紀錄（${list.length}）</h4><button type="button" data-assess-results-workspace class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">📄 匯出 Word／清除紀錄（成績管理）</button></div>${searchBox('history', '🔎 搜尋姓名、工號、考試或組別', filter)}<ul class="space-y-2">${rows}</ul>${more}`;
     restoreSearchFocus(pane, 'history');
   }
 
@@ -221,9 +221,9 @@
     }));
     const weak = [...qmap.values()].map(x => ({...x, rate: Math.round(x.ok / x.total * 100)})).filter(x => x.rate < 80).sort((a, b) => a.rate - b.rate).slice(0, 5);
     const weakHtml = weak.length ? weak.map(x => `<li class="flex items-start justify-between gap-3 py-1.5 text-xs"><span class="min-w-0 text-slate-700">${esc(x.text)}</span><b class="shrink-0 text-rose-700">${x.rate}%（${x.ok}/${x.total}）</b></li>`).join('') : '<li class="py-1.5 text-xs text-slate-500">目前沒有答對率偏低（低於 80%）的題目。</li>';
-    const examSelect = `<select data-assess-exam="analytics" aria-label="依考卷篩選" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${examOptions(examChoice)}</select>`;
-    const scopeNote = examChoice === 'all' ? '<p class="text-xs text-slate-500">上方數字為所有考卷合計；要看單一考卷的平均、通過率與答對率偏低題目，請在右側選擇考卷。</p>' : '';
-    pane.innerHTML = `<div class="max-w-3xl space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">教學分析（簡易統計）</h4>${examSelect}</div>${scopeNote}<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">${chip('考核人次', rows.length)}${chip('平均分', avg.toFixed(1))}${chip('通過率', (done.length ? Math.round(passed / done.length * 100) : 0) + '%')}${chip('待批改', rows.filter(isPending).length)}</div><div><div class="text-xs font-black text-slate-600">各考卷</div><ul class="divide-y divide-slate-100">${examRows || '<li class="py-2 text-xs text-slate-500">目前沒有考核紀錄。</li>'}</ul></div><div><div class="text-xs font-black text-slate-600">答對率偏低的題目（最多 5 題）</div><ul class="divide-y divide-slate-100">${weakHtml}</ul></div></div>`;
+    const examSelect = `<select data-assess-exam="analytics" aria-label="依考試篩選" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">${examOptions(examChoice)}</select>`;
+    const scopeNote = examChoice === 'all' ? '<p class="text-xs text-slate-500">上方數字為所有考試合計；要看單一考試的平均、通過率與答對率偏低題目，請在右側選擇考試。</p>' : '';
+    pane.innerHTML = `<div class="max-w-3xl space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-black text-slate-900">教學分析（簡易統計）</h4>${examSelect}</div>${scopeNote}<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">${chip('考核人次', rows.length)}${chip('平均分', avg.toFixed(1))}${chip('通過率', (done.length ? Math.round(passed / done.length * 100) : 0) + '%')}${chip('待批改', rows.filter(isPending).length)}</div><div><div class="text-xs font-black text-slate-600">各考試</div><ul class="divide-y divide-slate-100">${examRows || '<li class="py-2 text-xs text-slate-500">目前沒有考核紀錄。</li>'}</ul></div><div><div class="text-xs font-black text-slate-600">答對率偏低的題目（最多 5 題）</div><ul class="divide-y divide-slate-100">${weakHtml}</ul></div></div>`;
   }
 
   function render(name) { (name === 'pending' ? renderPending : name === 'analytics' ? renderAnalytics : renderHistory)(); }

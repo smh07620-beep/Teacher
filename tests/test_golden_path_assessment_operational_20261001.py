@@ -57,7 +57,7 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
             conn.close()
 
         self.base.category.update({
-            "reviewerName": "考卷設定教師",
+            "reviewerName": "考試設定教師",
             "reviewerTitle": "醫檢師",
         })
         self.category_patch = patch.object(
@@ -158,7 +158,7 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
 
     def test_submit_review_and_result_use_server_authoritative_identity_and_assignment(self):
         started, submitted = self._submit_essay()
-        self.assertEqual(started["evaluatorName"], "考卷設定教師")
+        self.assertEqual(started["evaluatorName"], "考試設定教師")
         self.assertEqual(started["evaluatorTitle"], "醫檢師")
         self.assertEqual(submitted["status"], "待人工批改")
 
@@ -192,7 +192,7 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
 
         self.assertEqual(row["review_status"], "completed")
         self.assertEqual(row["reviewer_name"], "王老師")
-        self.assertEqual(row["evaluator_name"], "考卷設定教師")
+        self.assertEqual(row["evaluator_name"], "考試設定教師")
         self.assertEqual(row["evaluator_title"], "醫檢師")
         answers = json.loads(row["answers_detail"])
         essay = next(answer for answer in answers if answer.get("questionType") == "essay")
