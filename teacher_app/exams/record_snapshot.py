@@ -55,7 +55,7 @@ def correct_answer_text(question: Mapping[str, Any]) -> str:
     config = question.get("answerConfig") if isinstance(question.get("answerConfig"), Mapping) else {}
     options = option_texts(question)
     if qtype == "multi":
-        return "、".join(LETTERS[i] for i in _indices(config.get("correctIndices")) if 0 <= i < len(LETTERS))
+        return "、".join(_lettered(i, options) for i in _indices(config.get("correctIndices")) if 0 <= i < len(LETTERS))
     if qtype == "fill":
         return "、".join(str(a).strip() for a in (config.get("acceptedAnswers") or []) if str(a).strip())
     if qtype in {"choice", "true_false"}:
@@ -65,12 +65,23 @@ def correct_answer_text(question: Mapping[str, Any]) -> str:
             return ""
         if qtype == "true_false":
             return options[index] if 0 <= index < len(options) else ""
-        return LETTERS[index] if 0 <= index < len(LETTERS) else ""
+        return _lettered(index, options) if 0 <= index < len(LETTERS) else ""
     return ""
 
 
+def _lettered(index: int, options: list[str]) -> str:
+    """'B. 乙' so a reviewer reading paper can check the key without the option list."""
+    letter = LETTERS[index]
+    return f"{letter}. {options[index]}" if 0 <= index < len(options) and options[index] else letter
+
+
+def _stem(value: Any) -> str:
+    return " ".join(str(value or "").split())
+
+
 def _same_stem(detail: Mapping[str, Any], question: Mapping[str, Any]) -> bool:
-    return str(detail.get("questionText") or "").strip() == str(question.get("question") or "").strip()[:5000]
+    # Whitespace/line-break differences must not drop the key from the paperwork.
+    return _stem(detail.get("questionText")) == _stem(str(question.get("question") or "").strip()[:5000])
 
 
 def attach_question_details(records: list[dict], questions_by_record: Mapping[str, list[dict]]) -> list[dict]:

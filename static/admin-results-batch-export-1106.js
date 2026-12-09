@@ -97,6 +97,7 @@
       await ensureWordLibs();
       const rows = Array.isArray(onlyRows) ? onlyRows.filter(r => r && r.reviewStatus !== 'pending') : await visibleRecords();
       if(!rows.length){ alert('目前篩選條件下沒有可匯出的考卷。'); return; }
+      if(window.confirmIncompleteExport && !window.confirmIncompleteExport(rows)) return;
       const people = new Map();
       for(const r of rows){
         const key = `${r.empId || ''}|${r.name || ''}`;
@@ -167,6 +168,7 @@
       await ensureWordLibs();
       const rows = Array.isArray(onlyRows) ? onlyRows.filter(r => r && r.reviewStatus !== 'pending') : await visibleRecords();
       if(!rows.length){ alert('目前篩選條件下沒有可匯出的考卷。'); return; }
+      if(window.confirmIncompleteExport && !window.confirmIncompleteExport(rows)) return;
       const sorted = [...rows].sort((a,b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant') || String(a.empId || '').localeCompare(String(b.empId || '')) || String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
       const byGroup = new Map();
       sorted.forEach(r => { const g = r.groupKey || 'grpBio'; if(!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(r); });

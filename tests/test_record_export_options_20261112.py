@@ -16,8 +16,8 @@ FILL = {"question": "Q3？", "questionType": "fill", "answerConfig": {"acceptedA
 class RecordSnapshotTests(unittest.TestCase):
     def test_key_and_options_in_original_order(self):
         self.assertEqual(rs.option_texts(CHOICE), ["甲", "乙", "丙", "丁"])
-        self.assertEqual(rs.correct_answer_text(CHOICE), "B")
-        self.assertEqual(rs.correct_answer_text(MULTI), "A、C")
+        self.assertEqual(rs.correct_answer_text(CHOICE), "B. 乙")
+        self.assertEqual(rs.correct_answer_text(MULTI), "A. a、C. c")
         self.assertEqual(rs.correct_answer_text(FILL), "10 倍、十倍")
 
     def test_attach_matches_by_position_and_stem(self):
@@ -28,7 +28,7 @@ class RecordSnapshotTests(unittest.TestCase):
         rs.attach_question_details([record], {"attempt-1": [CHOICE, MULTI]})
         first, second = record["answersDetail"]
         self.assertEqual(first["options"], ["甲", "乙", "丙", "丁"])
-        self.assertEqual(first["correctAnswer"], "B")
+        self.assertEqual(first["correctAnswer"], "B. 乙")
         self.assertNotIn("correctAnswer", second)  # stem mismatch: never attach another question's key
 
     def test_records_without_snapshot_are_untouched(self):

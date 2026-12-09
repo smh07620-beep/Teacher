@@ -128,6 +128,21 @@
     });
   };
 
+  // 2026-12-09 · 存查用考核表必須有選項與正確答案。舊制紀錄（沒有作答快照）補不回來時，
+  // 匯出前先列出來讓使用者決定，不默默輸出不完整的表單。
+  const OPTION_TYPES = new Set(['choice', 'multi', 'true_false']);
+  window.recordMissingOptions = function(rec) {
+    const answers = Array.isArray(rec && rec.answersDetail) ? rec.answersDetail : [];
+    return answers.some(a => OPTION_TYPES.has(a.questionType || 'choice') && !(Array.isArray(a.options) && a.options.length));
+  };
+  window.confirmIncompleteExport = function(records) {
+    const missing = (records || []).filter(window.recordMissingOptions);
+    if (!missing.length) return true;
+    const names = missing.slice(0, 8).map(r => `・${r.name || ''} ${r.quizTitle || ''}`).join('\n');
+    const more = missing.length > 8 ? `\n…另 ${missing.length - 8} 份` : '';
+    return window.confirm(`⚠ 以下 ${missing.length} 份是舊制考試紀錄，系統找不到當時的選項資料，匯出的表單上只會有學員選的字母，沒有選項內容與正確答案：\n\n${names}${more}\n\n仍要匯出嗎？`);
+  };
+
   window.buildRecordDocPayload = function(rec) {
     const recordScore = Number.isFinite(Number(rec.score)) ? Number(rec.score) : 0;
     const recordAnswers = Array.isArray(rec.answersDetail) ? rec.answersDetail : [];
@@ -200,6 +215,7 @@
   window.exportRecordToWord = async function(recordIndex) {
     const rec = adminRecords[recordIndex];
     if (!rec) { alert('找不到這筆伺服器成績，請重新整理後台。'); return; }
+    if (!window.confirmIncompleteExport([rec])) return;
     const groupKey = rec.groupKey || 'grpBio';
     const {payload, filenamePart} = window.buildRecordDocPayload(rec);
     const ok = await window.exportWithServerTemplate(groupKey, payload, filenamePart, groupKey === 'grpBio');
