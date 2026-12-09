@@ -143,7 +143,7 @@ test('guided course authoring keeps AI and assessment inside the four-step draft
   await page.locator('#cw681-desc').fill('院內生化組教育訓練');
   await page.evaluate(() => window.courseWizard681Next());
 
-  await expect(page.locator('#course-wizard-681')).toContainText('2. 教材與 AI 製作');
+  await expect(page.locator('#course-wizard-681')).toContainText('2. 學員要讀哪些教材？');
   await expect(page.locator('#course-wizard-681')).toContainText('AI PowerPoint');
   await expect(page.locator('#course-wizard-681')).not.toContainText('3. 評量與 AI');
 
@@ -195,7 +195,7 @@ test('guided course authoring keeps AI and assessment inside the four-step draft
   await expect(page.locator('#course-wizard-681')).toContainText('✅ 考試草稿已建立，可繼續編輯。');
   await page.evaluate(() => window.courseWizard681Next());
 
-  await expect(page.locator('#course-wizard-681')).toContainText('4. 確認與發布');
+  await expect(page.locator('#course-wizard-681')).toContainText('4. 確認發布');
   await expect(page.locator('#course-wizard-681')).toContainText('這一步是唯一正式發布點');
   await expect(page.locator('#course-wizard-681')).toContainText('AI 產物 1 份');
 
