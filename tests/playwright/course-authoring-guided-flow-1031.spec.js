@@ -176,7 +176,7 @@ test('guided course authoring keeps AI and assessment inside the four-step draft
   expect(materialLink.body.courseId).toBe('course-guided-1');
 
   await page.evaluate(() => window.courseWizard681Next());
-  await expect(page.locator('#course-wizard-681')).toContainText('3. 評量／考試');
+  await expect(page.locator('#course-wizard-681')).toContainText('3. 怎麼評量？');
   await expect(page.locator('#course-wizard-681')).toContainText('自己出題');
   await expect(page.locator('#course-wizard-681')).toContainText('AI 協助出題');
   await expect(page.locator('#course-wizard-681')).toContainText('進階：Blueprint／題型配額');
