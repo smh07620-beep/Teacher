@@ -213,7 +213,7 @@
     try{
       const panel=await prepareCanonicalPanel(catId);
       const section=panel.querySelector(`[data-ai-question-studio="${CSS.escape(String(catId))}"]`)||panel.querySelector('[data-ai-question-studio]');
-      if(!section)throw new Error('AI 出題工作室尚未載入。');
+      if(!section)throw new Error('AI 出題工作室尚未載入。');if(section.tagName==='DETAILS')section.open=true;
       const sync=mountDedicatedNode(catId,'ai',section,'✨ AI 輔助出題','只顯示 AI 出題工作室；不再展開整份考試工具。產生、預覽、審核完成後可直接返回考試。');
       panel.classList.add('hidden');
 

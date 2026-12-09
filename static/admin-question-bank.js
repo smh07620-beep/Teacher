@@ -352,11 +352,11 @@
                       <div id="qlist-${c.id}" class="space-y-2"></div><div id="qsticky-save-${c.id}" class="sticky bottom-2 z-20 mt-3 rounded-xl border border-teal-200 bg-white/95 backdrop-blur shadow-lg p-2.5 flex items-center justify-between gap-3"><span id="qsticky-msg-${c.id}" class="text-xs text-slate-500">先按題目右邊的「編輯」修改內容，再按這裡一次儲存。</span><details class="md:col-span-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2"><summary class="cursor-pointer text-xs font-bold text-slate-600">AI 匯入題目時要分享給其他組嗎？（預設只給本組；誰能考試在下方「誰能使用這份考試」設定）</summary><select id="ai-audience-${c.id}" class="mt-2 w-full max-w-xs px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"><option value="group_only" selected>🔒 本組限定（預設）</option><option value="all_staff">🌐 全科共用</option></select></details><button data-csp-click="adminSaveExpandedQuestionEdits('${c.id}')" class="text-xs bg-teal-700 hover:bg-teal-600 text-white px-4 py-2 rounded-lg font-bold">💾 儲存全部修改</button></div>
                   </section>
 
-                  <section data-ai-question-studio="${c.id}" class="rounded-2xl border border-violet-200 bg-white overflow-hidden">
-                      <div class="bg-gradient-to-r from-violet-800 to-indigo-800 text-white px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-                          <div><p class="font-black">✨ AI 教材出題工作室</p><p class="text-xs text-violet-100 mt-0.5">選教材 → 設定題型與難度 → 產生候選題 → 人工審核 → 匯入正式題庫</p></div>
+                  <details data-ai-question-studio="${c.id}" class="rounded-2xl border border-violet-200 bg-white overflow-hidden">
+                      <summary class="cursor-pointer list-none bg-gradient-to-r from-violet-800 to-indigo-800 text-white px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
+                          <div><p class="font-black">✨ 用 AI 出題（每次最多 5 題，點開）</p><p class="text-xs text-violet-100 mt-0.5">選教材 → 題型與難度 → 產生候選題 → 你核對 → 加入題庫</p></div>
                           <span id="ai-status-${c.id}" class="text-xs px-2.5 py-1 rounded-full bg-white/10 ring-1 ring-white/20">檢查 AI 設定中…</span>
-                      </div>
+                      </summary>
                       <div class="p-4 space-y-4">
                           <div class="grid lg:grid-cols-3 gap-3">
                               <div class="lg:col-span-3">
@@ -389,7 +389,7 @@
                           </div>
                           <div id="ai-candidates-${c.id}" class="space-y-3"></div>
                       </div>
-                  </section>
+                  </details>
 
                   <details class="bg-white rounded-xl border border-slate-200 p-3">
                       <summary class="cursor-pointer text-sm font-black text-slate-800">➕ 其他建題方式：手動新增 / 公開連結批次匯入</summary>

@@ -535,7 +535,7 @@
       aiPrepare77(host,'正在掛載 AI 出題工作室…','即將完成');
       let section=panel.querySelector('[data-ai-question-studio]');
       if(!section)section=await waitForAiSection76(catId,Math.min(1400,remaining()));
-      if(!section)throw new Error('AI 出題工作室載入逾時，請重新嘗試。');
+      if(!section)throw new Error('AI 出題工作室載入逾時，請重新嘗試。');if(section.tagName==='DETAILS')section.open=true;
       const placeholder=document.createElement('div');placeholder.hidden=true;placeholder.dataset.teacher75AiPlaceholder=String(catId);section.before(placeholder);aiMount.section=section;aiMount.placeholder=placeholder;aiMount.catId=String(catId);
       host.innerHTML=`<div class="mx-auto max-w-4xl"><div class="mb-4"><button type="button" data-exam-open="${esc(catId)}" class="text-sm font-bold text-slate-500">← 返回考試</button><h4 class="mt-2 text-xl font-black text-slate-950">✨ AI 輔助出題</h4><p class="mt-1 text-xs text-slate-500">已鎖定目前考試；關聯教材會自動帶入，教師只需選用途與題數。</p></div>${aiPresetPanel76(catId)}<div data-teacher75-ai-host></div></div>`;
       host.querySelector('[data-teacher75-ai-host]')?.appendChild(section);
