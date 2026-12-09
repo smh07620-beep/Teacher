@@ -16,6 +16,7 @@ from teacher_app.learning import versioning
 from teacher_app.learning.progress_service import assessment_to_dict, record_to_dict
 from teacher_app.materials import repository as material_repository
 from teacher_app.exams import remediation as exam_remediation
+from teacher_app.materials import companions as material_companions
 
 
 def _record_visible_to_user(user: Mapping[str, Any], record: Mapping[str, Any]) -> bool:
@@ -87,7 +88,7 @@ def dashboard_summary(
 
     all_materials = [
         item
-        for item in material_repository.list_uploaded_materials(include_inactive=False)
+        for item in material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
         if item.get("active", True)
     ]
     all_quizzes = [

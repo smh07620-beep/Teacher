@@ -16,6 +16,7 @@ from teacher_app.learning import certificate_repository
 from teacher_app.learning import progress_service
 from teacher_app.learning import versioning
 from teacher_app.materials import repository as material_repository
+from teacher_app.materials import companions as material_companions
 
 
 def _fail(code: str, message: str, status: int) -> ApiError:
@@ -71,7 +72,7 @@ def _evaluate_course(
 
     materials = [
         item
-        for item in material_repository.list_uploaded_materials(include_inactive=False)
+        for item in material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
         if str(item.get("courseId") or "") == normalized_id
         and item.get("active", True)
     ]

@@ -13,6 +13,7 @@ from teacher_app.common.errors import ApiError
 from teacher_app.courses import repository as course_repository
 from teacher_app.learning import assignment_service, completion, versioning
 from teacher_app.materials import repository as material_repository
+from teacher_app.materials import companions as material_companions
 
 
 def _parse_datetime(value: Any) -> Optional[dt.datetime]:
@@ -197,7 +198,7 @@ def build_course_tracking(
     course_ids=sorted(course_assignments)
     courses={cid:course_repository.get_course(cid) for cid in course_ids}
     courses={cid:row for cid,row in courses.items() if row}
-    materials=material_repository.list_uploaded_materials(include_inactive=False)
+    materials=material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
     exams=assessment_repository.list_categories(include_inactive=False)
 
     learner_rows=list(recipients.values())

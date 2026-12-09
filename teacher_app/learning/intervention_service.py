@@ -19,6 +19,7 @@ from teacher_app.courses import repository as course_repository
 from teacher_app.exams import remediation
 from teacher_app.learning import compliance_service, intervention_repository
 from teacher_app.materials import repository as material_repository
+from teacher_app.materials import companions as material_companions
 
 
 MANAGED_SOURCE_STATUSES = {"overdue", "retraining", "remediation"}
@@ -100,7 +101,7 @@ def _plan_for(row: Mapping[str, Any]) -> dict:
     course_id = str(row.get("courseId") or "")
     materials = [
         item
-        for item in material_repository.list_uploaded_materials(include_inactive=False)
+        for item in material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
         if str(item.get("courseId") or "") == course_id
         and item.get("active", True)
     ]

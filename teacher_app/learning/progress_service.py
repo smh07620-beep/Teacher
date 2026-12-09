@@ -14,6 +14,7 @@ from teacher_app.learning import completion as completion_rules
 from teacher_app.learning import repository as learning_repository
 from teacher_app.learning import versioning
 from teacher_app.materials import repository as material_repository
+from teacher_app.materials import companions as material_companions
 
 
 _POSTGRES_VERSION_COLUMN_PRESENT = False
@@ -255,7 +256,7 @@ def my_progress(
     )
     materials = [
         item
-        for item in material_repository.list_uploaded_materials(include_inactive=False)
+        for item in material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
         if item.get("area") == normalized_area
         and (
             item.get("group") == normalized_group

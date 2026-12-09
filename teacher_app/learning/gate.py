@@ -9,6 +9,7 @@ from teacher_app.learning import access as learning_access
 from teacher_app.learning import repository as learning_repository
 from teacher_app.learning import versioning
 from teacher_app.materials import repository as material_repository
+from teacher_app.materials import companions as material_companions
 
 
 def gate_enabled() -> bool:
@@ -24,7 +25,7 @@ def required_materials(course_id: str) -> list[dict]:
     if not course_id:
         return []
     try:
-        materials = material_repository.list_uploaded_materials(include_inactive=False)
+        materials = material_companions.learning_items(material_repository.list_uploaded_materials(include_inactive=False))
     except Exception:
         # An unreadable material list must not lock every learner out of exams.
         return []
