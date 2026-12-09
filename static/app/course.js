@@ -18,10 +18,76 @@
     return 'open';
   }
 
+  const PGY_KINDS = {discussion: true, dops: true, mini_cex: true};
+
+  // PGY：③ 討論紀錄 ④ 實作評核 ⑤ 學員確認（我已閱讀，確認＝學員簽章）。
+  function pgyRow(step, index, state) {
+    const number = index + 1;
+    const mark = state === 'done' ? '✓' : (step.waiting ? '⌛' : number);
+    let extra = '';
+    if (step.action === 'write' && state === 'next') {
+      extra = `<form class="cs-pgy-form" data-pgy-discussion>
+          <label class="ui-small" for="cs-discussion">討論內容與心得（日期與教學項目會自動帶入）</label>
+          <textarea id="cs-discussion" name="text" rows="6" maxlength="8000" required minlength="10"></textarea>
+          <button class="ui-btn ui-btn-primary" type="submit">送給臨床教師</button>
+        </form>`;
+    } else if (step.recordId && (step.score !== null && step.score !== undefined) && (step.action === 'confirm' || step.done || step.failed)) {
+      const ratings = (step.ratings || []).map(r => `<li>${esc(r.item)}：<b>${esc(r.rating)}</b> / 5</li>`).join('');
+      extra = `<div class="cs-pgy-result">
+          ${step.learnerText ? `<p class="ui-small"><b>我寫的：</b>${esc(step.learnerText)}</p>` : ''}
+          ${ratings ? `<ul class="ui-small">${ratings}</ul>` : ''}
+          <p class="ui-small"><b>總分：</b>${esc(step.score)} 分（80 分及格）${step.teacherName ? `・評核：${esc(step.teacherName)}` : ''}</p>
+          ${step.teacherFeedback ? `<p class="ui-small"><b>老師回饋：</b>${esc(step.teacherFeedback)}</p>` : ''}
+          ${step.action === 'confirm' ? `<button class="ui-btn ui-btn-primary" type="button" data-pgy-confirm="${esc(step.recordId)}">我已閱讀，確認</button>` : ''}
+        </div>`;
+    }
+    const history = (step.history || []).length ? `<span class="ui-small ui-muted">先前評核：${step.history.map(h => `第 ${h.attempt} 次 ${h.score} 分`).join('、')}</span>` : '';
+    return `<li class="cs-step" data-state="${state}" data-kind="${esc(step.kind)}">
+        <span class="cs-mark" aria-hidden="true">${mark}</span>
+        <div class="cs-body"><b>${number}. ${esc(step.title)}</b><span class="ui-small ui-muted">${esc(step.detail || '')}</span>${history}${extra}</div>
+      </li>`;
+  }
+
+  async function post(url, body) {
+    const response = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || '送出失敗，請再試一次');
+    return data;
+  }
+
+  main.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-pgy-discussion]');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion`, {text: form.elements.text.value});
+      load();
+    } catch (error) {
+      button.disabled = false;
+      window.alert(error.message);
+    }
+  });
+
+  main.addEventListener('click', async event => {
+    const button = event.target.closest('[data-pgy-confirm]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await post(`/api/pgy/course-records/${encodeURIComponent(button.dataset.pgyConfirm)}/confirm`);
+      load();
+    } catch (error) {
+      button.disabled = false;
+      window.alert(error.message);
+    }
+  });
+
   function stepRow(step, index, data) {
     const state = stepState(step, index, data);
     const number = index + 1;
     const mark = state === 'done' ? '✓' : number;
+    if (PGY_KINDS[step.kind]) return pgyRow(step, index, state);
     const label = step.kind === 'exam' ? '考試' : '教材';
     let detail = '';
     let action = '';

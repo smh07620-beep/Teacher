@@ -227,7 +227,7 @@ class AIMaterialFrontend97Tests(unittest.TestCase):
     def test_powerpoint_authoring_prefers_multi_file_draft_sources_over_existing_material(self):
         for marker in (
             "multiple class=\"mt-1 block w-full text-sm\"",
-            "AI 來源內容工作台",
+            "用 SOP 讓 AI 做教材",
             "authoringSourceIds",
             "referenceMaterialIds: allAuthoringSourceIds()",
             "補充既有教材（可多選；上方共用來源會自動帶入）",

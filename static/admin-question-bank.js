@@ -392,7 +392,7 @@
                   </details>
 
                   <details class="bg-white rounded-xl border border-slate-200 p-3">
-                      <summary class="cursor-pointer text-sm font-black text-slate-800">➕ 其他建題方式：手動新增 / 公開連結批次匯入</summary>
+                      <summary class="cursor-pointer text-sm font-black text-slate-800">✍️ 手動出題（所有題型都在這裡）／連結批次匯入</summary>
                       <div class="mt-3 grid lg:grid-cols-2 gap-4">
                           <div class="rounded-xl bg-slate-50 p-3 space-y-2">
                               <p class="text-xs font-black text-slate-700">手動新增單題</p>

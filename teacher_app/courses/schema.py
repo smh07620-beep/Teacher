@@ -58,6 +58,8 @@ def init_schema(conn: Any, kind: str) -> None:
         "lifecycle_updated_by": "lifecycle_updated_by TEXT NOT NULL DEFAULT ''",
         # 2026-12: 組別頁分段（PGY 計畫表訓練要項或院內自訂分類，可空）。
         "section": "section TEXT NOT NULL DEFAULT ''",
+        # 2026-12: PGY 課程考試後的步驟（discussion / dops / mini_cex），JSON 陣列。
+        "pgy_steps": "pgy_steps TEXT NOT NULL DEFAULT '[]'",
     }
     for name, definition in definitions.items():
         if name in existing:

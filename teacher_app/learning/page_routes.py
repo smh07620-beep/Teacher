@@ -168,7 +168,7 @@ def group_page(user: Mapping[str, Any], area: str, group: str) -> dict:
     }
 
 
-def course_page(user: Mapping[str, Any], course_id: str) -> dict | None:
+def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = True) -> dict | None:
     from teacher_app.courses import repository as course_repository
     from teacher_app.learning import gate as learning_gate
 
@@ -215,6 +215,29 @@ def course_page(user: Mapping[str, Any], course_id: str) -> dict | None:
             "href": exam_url(area, group, course_id, exam["id"]),
         })
 
+    if include_pgy and course.get("pgySteps"):
+        from teacher_app.pgy import course_steps
+
+        exam_passed = all(s["done"] for s in steps)
+        for extra in course_steps.learner_steps(course, str(user.get("username") or ""), exam_passed=exam_passed):
+            record = extra.get("record") or {}
+            steps.append({
+                "kind": extra["kind"],
+                "title": extra["title"],
+                "done": bool(extra.get("done")),
+                "waiting": bool(extra.get("waiting")),
+                "failed": bool(extra.get("failed")),
+                "action": extra.get("action") or "",
+                "detail": extra.get("detail") or "",
+                "recordId": record.get("id") or "",
+                "learnerText": record.get("learnerText") or "",
+                "teacherFeedback": record.get("teacherFeedback") or "",
+                "teacherName": record.get("teacherName") or "",
+                "ratings": record.get("ratings") or [],
+                "score": record.get("score") if record else None,
+                "history": [{"score": h["score"], "attempt": h["attempt"], "evaluatedAt": h["evaluatedAt"]} for h in extra.get("history", [])],
+            })
+
     next_step = None
     for index, step in enumerate(steps):
         if step["done"] or step.get("waiting"):
@@ -239,6 +262,7 @@ def course_page(user: Mapping[str, Any], course_id: str) -> dict | None:
         "next": next_step,
         "missingForExam": missing,
         "completed": bool(steps) and done_count == len(steps),
+        "pgySteps": list(course.get("pgySteps") or []),
     }
 
 

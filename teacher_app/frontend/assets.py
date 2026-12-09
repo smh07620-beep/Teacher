@@ -315,7 +315,7 @@ def register_pgy_frontend(app):
             if response.direct_passthrough:
                 response.direct_passthrough = False
 
-            if path == "/" or path.startswith(("/g/", "/c/")):
+            if path == "/" or path.startswith(("/g/", "/c/")) or path == "/evaluate":
                 # 2026-12 redesign pages own their scripts; only cache-bust versions.
                 html = _rewrite_local_asset_versions(response.get_data(as_text=True))
                 response.set_data(html)

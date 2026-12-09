@@ -66,6 +66,8 @@ def update_course(base, course_id: str, data: Mapping[str, Any]) -> dict:
     active = bool(entry.get("active", False))
     section = str(data["section"]).strip()[:100] if "section" in data else None
     repository.update_course(course_id, title=title, description=desc, active=active, section=section)
+    if isinstance(data.get("pgySteps"), list):
+        repository.set_pgy_steps(course_id, [str(x) for x in data["pgySteps"]])
     return {"ok": True}
 
 

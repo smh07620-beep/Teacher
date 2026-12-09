@@ -34,6 +34,11 @@ def course_row_to_dict(row) -> dict:
     r["endDate"] = r.pop("end_date", "")
     r["section"] = str(r.get("section") or "")
     try:
+        steps = json.loads(r.pop("pgy_steps", "[]") or "[]")
+    except (ValueError, TypeError):
+        steps = []
+    r["pgySteps"] = [x for x in steps if x in PGY_STEP_KINDS] if isinstance(steps, list) else []
+    try:
         r["materialOrder"] = json.loads(r.pop("material_order", "[]") or "[]")
     except (ValueError, TypeError):
         r["materialOrder"] = []
@@ -212,6 +217,16 @@ def update_lifecycle(
                 tuple(params),
             )
     return get_course(course_id)
+
+PGY_STEP_KINDS = ("discussion", "dops", "mini_cex")
+
+
+def set_pgy_steps(course_id: str, steps: list[str]) -> None:
+    clean = [x for x in PGY_STEP_KINDS if x in (steps or [])]
+    with common_db.transaction() as (conn, kind):
+        ph = common_db.placeholder(kind)
+        conn.execute(f"UPDATE courses SET pgy_steps={ph} WHERE id={ph}", (json.dumps(clean), course_id))
+
 
 def update_course(course_id: str, *, title: str, description: str, active: bool, section: str | None = None) -> None:
     with common_db.transaction() as (conn, kind):

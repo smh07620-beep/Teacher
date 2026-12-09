@@ -1,0 +1,143 @@
+/* 評核簽章（2026-12 改版）——這一頁的唯一擁有者。
+ * 網址：/evaluate
+ * 臨床教師的待評核清單：討論紀錄（給分＋回饋）、DOPS／mini-CEX（逐項 1～5 分），
+ * 未達 80 分的紀錄可「安排重評」。手機版：清單卡片 → 單張評核；電腦版：左清單、右評核表。
+ * 送出後自動跳下一位。學員在課程頁按「我已閱讀，確認」即為學員簽章。
+ */
+(function () {
+  'use strict';
+
+  const main = document.getElementById('main');
+  const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+  const state = {items: [], hints: {}, passing: 80, current: 0, message: ''};
+  const key = item => `${item.courseId}|${item.learner}|${item.kind}`;
+
+  function listCard(item, index) {
+    const tag = item.needs === 'reassess' ? '<span class="ui-status ui-status-late">未達標</span>' : '<span class="ui-status ui-status-wait">待評核</span>';
+    return `<li><button type="button" class="ev-item" data-ev-pick="${index}" aria-current="${index === state.current}">
+        <b>${esc(item.learnerName)}</b><span class="ui-small ui-muted">${esc(item.empId)}・${esc(item.courseTitle)}</span>
+        <span class="ui-small">${esc(item.label)} ${tag}</span>
+      </button></li>`;
+  }
+
+  function ratingRow(name, index) {
+    const options = [1, 2, 3, 4, 5].map(value => `<label class="ev-rate"><input type="radio" name="r${index}" value="${value}" required><span>${value}</span></label>`).join('');
+    return `<fieldset class="ev-row"><legend>${index + 1}. ${esc(name)}</legend><div class="ev-rates">${options}</div><span class="ui-small ui-muted" data-ev-hint="${index}">請點 1～5 分</span></fieldset>`;
+  }
+
+  function form(item) {
+    if (!item) return '<div class="ui-card ui-empty"><h2>目前沒有待評核的學員</h2><p class="ui-sub">學員通過考試、送出討論紀錄後，會自動出現在這裡。</p></div>';
+    const record = item.record || {};
+    if (item.needs === 'reassess') {
+      return `<section class="ui-card ui-stack">
+          <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
+          <p>上次 ${esc(record.score)} 分，未達 ${state.passing} 分。</p>
+          ${record.teacherFeedback ? `<p class="ui-small"><b>當時回饋：</b>${esc(record.teacherFeedback)}</p>` : ''}
+          <p class="ui-small ui-muted">安排重評會產生新的一次評核；這次不合格的紀錄會保留，輸出時一起列出。${item.kind === 'discussion' ? '討論紀錄會請學員重寫。' : ''}</p>
+          <button class="ui-btn ui-btn-primary" type="button" data-ev-reassess="${esc(record.id)}">安排重評</button>
+        </section>`;
+    }
+    const body = item.kind === 'discussion'
+      ? `<div class="ev-learner"><b>學員寫的討論內容與心得</b><p>${esc(record.learnerText || '')}</p></div>
+         <label class="ev-field">成績（0～100，${state.passing} 分及格）<input name="score" type="number" min="0" max="100" required inputmode="numeric"></label>`
+      : item.items.map(ratingRow).join('') + `<p class="ui-small" data-ev-total>總分：— </p>`;
+    return `<form class="ui-card ui-stack" data-ev-form>
+        <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
+        <p class="ui-small ui-muted">${esc(item.empId)}・${esc(item.courseTitle)}${record.attempt > 1 ? `・第 ${esc(record.attempt)} 次評核` : ''}</p>
+        ${body}
+        <label class="ev-field">意見回饋${item.kind === 'discussion' ? '' : '（選填）'}<textarea name="feedback" rows="4" maxlength="4000"${item.kind === 'discussion' ? ' required' : ''}></textarea></label>
+        <button class="ui-btn ui-btn-primary" type="submit">送出評核並看下一位</button>
+      </form>`;
+  }
+
+  function render() {
+    const item = state.items[state.current];
+    main.innerHTML = `<div class="ui-stack">
+        <section class="ui-card"><h1>評核簽章</h1><p class="ui-sub">共 ${state.items.length} 筆待處理。${esc(state.message)}</p></section>
+        <div class="ev-layout">
+          <nav aria-label="待評核清單"><ul class="ev-list">${state.items.map(listCard).join('')}</ul></nav>
+          <div>${form(item)}</div>
+        </div>
+      </div>`;
+    if (window.UiShell) window.UiShell.setPlace({crumbs: [['首頁', '/'], ['評核簽章']]});
+  }
+
+  function updateTotal(formEl) {
+    const item = state.items[state.current];
+    if (!item || !item.items.length) return;
+    let sum = 0;
+    let count = 0;
+    item.items.forEach((_name, index) => {
+      const picked = formEl.querySelector(`input[name="r${index}"]:checked`);
+      const hint = formEl.querySelector(`[data-ev-hint="${index}"]`);
+      if (picked) { sum += Number(picked.value); count += 1; if (hint) hint.textContent = state.hints[picked.value] || ''; }
+    });
+    const total = formEl.querySelector('[data-ev-total]');
+    if (total && count === item.items.length) {
+      const score = Math.round(sum / count / 5 * 100);
+      total.textContent = `總分：${score} 分・${score >= state.passing ? '達標' : `未達 ${state.passing} 分`}`;
+    }
+  }
+
+  async function post(url, body) {
+    const response = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || '送出失敗，請再試一次');
+    return data;
+  }
+
+  main.addEventListener('change', event => {
+    const formEl = event.target.closest('[data-ev-form]');
+    if (formEl) updateTotal(formEl);
+  });
+
+  main.addEventListener('click', async event => {
+    const pick = event.target.closest('[data-ev-pick]');
+    if (pick) { state.current = Number(pick.dataset.evPick); render(); return; }
+    const reassess = event.target.closest('[data-ev-reassess]');
+    if (!reassess) return;
+    reassess.disabled = true;
+    try {
+      await post(`/api/pgy/course-records/${encodeURIComponent(reassess.dataset.evReassess)}/reassess`);
+      state.message = '已安排重評。';
+      load();
+    } catch (error) { reassess.disabled = false; window.alert(error.message); }
+  });
+
+  main.addEventListener('submit', async event => {
+    const formEl = event.target.closest('[data-ev-form]');
+    if (!formEl) return;
+    event.preventDefault();
+    const item = state.items[state.current];
+    const body = {courseId: item.courseId, learner: item.learner, kind: item.kind, recordId: (item.record || {}).id || '', feedback: formEl.elements.feedback.value};
+    if (item.kind === 'discussion') body.score = Number(formEl.elements.score.value);
+    else body.ratings = item.items.map((_n, index) => ({rating: Number((formEl.querySelector(`input[name="r${index}"]:checked`) || {}).value || 0)}));
+    const button = formEl.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const result = await post('/api/pgy/course-records/evaluate', body);
+      state.message = `已送出 ${item.learnerName} 的${item.label}：${result.score} 分${result.passed ? '' : '（未達標，可安排重評）'}。`;
+      load(key(item));
+    } catch (error) { button.disabled = false; window.alert(error.message); }
+  });
+
+  async function load(doneKey) {
+    try {
+      const response = await fetch('/api/pgy/course-records/pending', {credentials: 'same-origin'});
+      if (response.status === 401) { location.href = '/login?next=%2Fevaluate'; return; }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) { main.innerHTML = `<div class="ui-card ui-empty"><h2>${esc(data.error || '無法開啟')}</h2><a class="ui-btn" href="/">回首頁</a></div>`; return; }
+      state.items = data.items || [];
+      state.hints = data.ratingHints || {};
+      state.passing = data.passingScore || 80;
+      const stay = doneKey ? state.items.findIndex(item => key(item) === doneKey && item.needs === 'reassess') : -1;
+      state.current = stay >= 0 ? stay : Math.min(state.current, Math.max(0, state.items.length - 1));
+      if (doneKey && stay < 0) state.current = 0;
+      render();
+    } catch (error) {
+      main.innerHTML = '<div class="ui-card ui-empty"><h2>讀取失敗</h2><p class="ui-sub">請重新整理頁面。</p></div>';
+    }
+  }
+
+  load();
+})();

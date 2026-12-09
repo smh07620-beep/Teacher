@@ -51,6 +51,12 @@ def register_page_routes(app, *, static_dir, current_user):
             return redirect(f"/login?next=%2Fc%2F{course_id}")
         return send_from_directory(static_dir, "course.html")
 
+    def evaluate_page():
+        # 2026-12 redesign: 臨床教師「評核簽章」（討論紀錄、DOPS、mini-CEX）。
+        if not current_user():
+            return redirect("/login?next=%2Fevaluate")
+        return send_from_directory(static_dir, "evaluate.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -78,6 +84,7 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/admin", "admin_entry", admin_entry),
         ("/g/<group_key>", "learner_group_page", group_page),
         ("/c/<course_id>", "learner_course_page", course_page),
+        ("/evaluate", "teacher_evaluate_page", evaluate_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 

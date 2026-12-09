@@ -704,11 +704,22 @@ async function saveWizardExamSettings(id){
 }
 window.courseWizard681SetExamField=(field,value)=>{state.examSettings={...(state.examSettings||{}),[field]:value};state.examSettingsDirty=true;(state.examTouchedFields=state.examTouchedFields||new Set()).add(field);};
 
+// PGY：考試之後的討論紀錄與實作評核（依計畫表；老師勾選）。
+const PGY_STEP_META=[['discussion','討論紀錄','學員寫討論內容與心得，臨床教師回饋並給分'],['dops','實作評核（DOPS）','臨床教師直接觀察操作，逐項 1～5 分'],['mini_cex','實作評核（mini-CEX）','臨床教師評估臨床能力，逐項 1～5 分']];
+function wizardArea(){return el('cw681-area')?.value||state.course?.area||scope().area;}
+function pgyStepsPanel(){
+  if(wizardArea()!=='pgy')return '';
+  if(!Array.isArray(state.pgySteps))state.pgySteps=Array.isArray(state.course?.pgySteps)&&state.course.pgySteps.length?[...state.course.pgySteps]:['discussion','dops'];
+  return `<section class="mt-4 rounded-xl border border-violet-200 bg-violet-50/40 p-3"><b class="text-sm text-violet-950">PGY：考試之後還要做</b><p class="mt-1 text-xs text-slate-600">學員通過考試後依序進行；80 分及格，最後由學員在課程頁按「我已閱讀，確認」。</p><div class="mt-2 grid gap-2 md:grid-cols-3">${PGY_STEP_META.map(([id,label,hint])=>`<label class="flex gap-2 rounded-lg border bg-white p-2 text-sm"><input type="checkbox" data-cw681-pgy-step="${id}" ${state.pgySteps.includes(id)?'checked':''}><span><b>${label}</b><span class="block text-xs text-slate-500">${hint}</span></span></label>`).join('')}</div></section>`;
+}
+window.addEventListener('change',event=>{const id=event.target?.dataset?.cw681PgyStep;if(!id)return;const set=new Set(state.pgySteps||[]);if(event.target.checked)set.add(id);else set.delete(id);state.pgySteps=PGY_STEP_META.map(x=>x[0]).filter(x=>set.has(x));if(state.course?.id)api('/api/courses/'+encodeURIComponent(state.course.id),{method:'PATCH',body:JSON.stringify({pgySteps:state.pgySteps})}).catch(()=>{});});
+
 function stepThree(){
   const primary=['later','bank','ai','atlas'];
   return `<h5 class="font-black">3. 怎麼評量？</h5><p class="mt-1 text-xs text-slate-500">要不要考試、自己出題或讓 AI 一次出 5 題，都在這裡；及格分數預設 80，進階設定收在下方。</p>
   <div class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">${primary.map(id=>{const meta=MODE_META[id];return `<button type="button" data-csp-click="courseWizard681SetMode('${id}')" class="rounded-xl border p-3 text-left text-sm ${state.examMode===id?'border-violet-500 bg-violet-100':'bg-white'}"><b>${esc(meta.label)}</b><span class="mt-1 block text-xs text-slate-500">${esc(meta.next)}</span></button>`;}).join('')}</div>
   ${state.examMode==='later'?'':`<label class="mt-3 block text-xs font-bold">考試名稱（必填）<input id="cw681-exam" value="${esc(el('wizard-exam-title')?.value||'')}" class="mt-1 w-full rounded border p-2" placeholder="例如：課後評量"></label>${examSettingsPanel()}${examAuthoringBox()}`}
+  ${pgyStepsPanel()}
   <details class="mt-4 rounded-xl border border-slate-200 bg-white p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">進階：Blueprint／題型配額</summary><p class="mt-2 text-xs text-slate-500">Blueprint 不列在主要流程；需要抽題規則與題型配額時，可在考試工作區的進階設定中使用。</p></details>`;
 }
 
@@ -1236,7 +1247,7 @@ async function create(){
     const course=bundle.course||{};
     if(!course.id)throw new Error('課程建立結果不完整，請使用相同流程重新嘗試。');
     state.course=course;
-    if(state.section){try{await api('/api/courses/'+encodeURIComponent(course.id),{method:'PATCH',body:JSON.stringify({title,desc,section:state.section})});state.course={...state.course,section:state.section};}catch(_){/* 分段可之後在編輯課程補上 */}}
+    if(state.section||(course.area==='pgy'&&Array.isArray(state.pgySteps))){const patch={title,desc};if(state.section)patch.section=state.section;if(course.area==='pgy'&&Array.isArray(state.pgySteps))patch.pgySteps=state.pgySteps;try{await api('/api/courses/'+encodeURIComponent(course.id),{method:'PATCH',body:JSON.stringify(patch)});state.course={...state.course,...patch};}catch(_){/* 分段與 PGY 步驟可之後在編輯課程補上 */}}
     let linked=0;
     for(const id of state.existing){
       const material=state.materials.find(m=>String(m.id)===String(id));if(!material)continue;

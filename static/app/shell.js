@@ -59,7 +59,7 @@
       passport: '/system?area=pgy&group=grpNew&module=progress&from=menu',
       createCourse: legacy('course-materials', {area, group, action: 'create-course'}),
       manageCourses: legacy('course-materials', {area, group}),
-      signing: legacy('teacher', {area, group}),
+      signing: '/evaluate',
       progress: legacy('compliance', {area, group}),
       admin: legacy('people')
     };
