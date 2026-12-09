@@ -30,7 +30,7 @@ class AccessibilityRegressionGateTests(unittest.TestCase):
             "aria-hidden:",
             "horizontal overflow",
             "keyboard focus remains visible",
-            "profile dialog is keyboard-operable",
+            "name menu is keyboard-operable",
         ):
             self.assertIn(token, self.spec)
         for path in ("/", "/internal", "/pgy", "/system?area=internal&group=grpBio&module=materials"):
