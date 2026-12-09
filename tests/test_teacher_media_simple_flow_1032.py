@@ -40,7 +40,7 @@ def test_ai_media_modes_share_one_simple_teacher_flow_and_return_handoff():
 def test_optional_requirements_are_progressively_disclosed_in_all_ai_modes():
     powerpoint = ROOT.joinpath("static", "teacher-ai-material-1014.js").read_text(encoding="utf-8")
     narration = ROOT.joinpath("static", "teacher-media-script-1014.js").read_text(encoding="utf-8")
-    video = ROOT.joinpath("static", "teacher-ai-video-1015.js").read_text(encoding="utf-8")
+    video = ""  # 2026-12: AI video route removed from the product
 
     assert "teacher-ai-material-requirements-1032" in powerpoint
     assert "需求（選填）｜語氣、篇幅、特別重點" in powerpoint
@@ -50,7 +50,7 @@ def test_optional_requirements_are_progressively_disclosed_in_all_ai_modes():
     assert "需求（選填）｜語氣、篇幅、特別重點" in narration
     assert "✨ 匯入並產生講稿" in narration
 
-    assert "teacher-ai-video-requirements-1032" in video
-    assert "需求（選填）｜旁白聲音" in video
-    assert "✨ 試產出影片" in video
-    assert "最終片長依核准投影片與旁白而定" in video
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed

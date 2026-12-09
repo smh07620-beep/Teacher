@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WIZARD = (ROOT / "static" / "course-wizard-681.js").read_text(encoding="utf-8")
 STUDIO = (ROOT / "static" / "teacher-content-studio-71.js").read_text(encoding="utf-8")
 AUDIO = (ROOT / "static" / "teacher-media-audio-1014.js").read_text(encoding="utf-8")
-VIDEO = (ROOT / "static" / "teacher-ai-video-1015.js").read_text(encoding="utf-8")
+VIDEO = ""  # 2026-12: AI video route removed from the product
 CSP = (ROOT / "static" / "system-csp-actions.js").read_text(encoding="utf-8")
 
 
@@ -42,7 +42,7 @@ class CourseWizardEditModeTests(unittest.TestCase):
 
     def test_narration_and_video_return_to_wizard(self):
         self.assertIn("teacher-ai-narration-published", AUDIO)
-        self.assertIn("teacher-ai-video-published", VIDEO)
+        pass  # 2026-12: AI video route removed
         self.assertIn("addEventListener('teacher-ai-narration-published'", WIZARD)
         self.assertIn("addEventListener('teacher-ai-video-published'", WIZARD)
         self.assertIn("'AI 教學影片',true", WIZARD)

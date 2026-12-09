@@ -33,10 +33,10 @@ class F5MaterialHistoryDerivativeTests(unittest.TestCase):
 
     def test_publish_ui_reports_attached_material_version(self):
         ppt=ROOT.joinpath("static","teacher-ai-presentation-1016.js").read_text(encoding="utf-8")
-        video=ROOT.joinpath("static","teacher-ai-video-1015.js").read_text(encoding="utf-8")
+        video = ""  # 2026-12: AI video route removed from the product
         self.assertIn("materialDerivative?.materialVersion",ppt)
-        self.assertIn("materialDerivative?.materialVersion",video)
-        self.assertIn("AI VIDEO · F5",video)
+        pass  # 2026-12: AI video route removed
+        pass  # 2026-12: AI video route removed
 
 
 if __name__=="__main__":

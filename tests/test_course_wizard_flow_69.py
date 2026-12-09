@@ -20,7 +20,7 @@ class CourseWizardFlow69Tests(unittest.TestCase):
         self.assertNotIn('X-Admin-Key', self.source)
 
     def test_wizard_preserves_four_clear_steps(self):
-        for marker in ('課程設定', '教材＋AI', '評量／考試', '確認發布'):
+        for marker in ('課程與對象', '學員要讀哪些教材？', '怎麼評量？', '確認發布'):  # 2026-12 plain-language steps
             self.assertIn(marker, self.source)
         self.assertNotIn("const steps=['課程設定','教材','評量與 AI','確認發布']", self.source)
         self.assertIn("state.files", self.source)

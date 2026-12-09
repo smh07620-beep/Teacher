@@ -37,7 +37,7 @@ class Teacher1014MvpAcceptanceTests(unittest.TestCase):
         self.assertNotIn("teacher-account-open-1014", self.workspace)
         self.assertNotIn("utilityButton('teacher-announcements-open-1014'", self.workspace)
         self.assertNotIn("utilityButton('teacher-documents-open-1014'", self.workspace)
-        for guided_job in ("課程設定", "教材＋AI", "評量／考試", "確認發布"):
+        for guided_job in ("課程與對象", "學員要讀哪些教材？", "怎麼評量？", "確認發布"):
             self.assertIn(guided_job, self.workspace)
         self.assertIn("指定完成／自由選讀", self.workspace)
         self.assertNotIn("teacher-guide-start-course-1014", self.workspace)

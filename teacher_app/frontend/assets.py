@@ -76,8 +76,6 @@ ASSET_MANIFEST = {
             "/teacher-media-subtitle-1014.js",
             "/teacher-ai-presentation-1016.js",
             "/teacher-ai-presentation-editor-f5.js",
-            "/teacher-ai-presentation-video-handoff-f5.js",
-            "/teacher-ai-video-1015.js",
             "/teacher-media-mvp-status-1014.js",
             "/teacher-media-help-1014.js",
             "/teacher-media-free-tts-1014.js",
@@ -169,7 +167,6 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "/teacher-media-free-tts-1014.js",
     "/teacher-voice-catalog-1026.js",
     "/teacher-paper-template-manager-1014.js",
-    "/teacher-ai-presentation-video-handoff-f5.js",
     "/teacher-assessment-inline-1031.js",
 }) | frozenset(f"/{name}.js" for name in (
     # batch 2: admin-* back-office scripts (only reachable from admin/teacher screens)
@@ -185,7 +182,7 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "admin-hotspot-question-1010", "admin-slide-checkpoints-1011",
     # batch 3: teacher-* authoring / back-office scripts
     "teacher-workspace-1014", "teacher-media-script-1014", "teacher-media-recorder-1014",
-    "teacher-ai-presentation-1016", "teacher-ai-presentation-editor-f5", "teacher-ai-video-1015",
+    "teacher-ai-presentation-1016", "teacher-ai-presentation-editor-f5",
     "production-readiness-f6", "system-admin-focus-1014", "training-intervention-f3",
     "material-upload-client", "teacher-ai-material-1014", "teacher-content-studio-71",
     "teacher-content-tool-panels-710", "teacher-content-latency-712", "teacher-content-composer-72",

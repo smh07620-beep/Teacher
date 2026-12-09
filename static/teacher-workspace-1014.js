@@ -212,13 +212,13 @@
       panel.className = 'mb-4 rounded-2xl border border-teal-200 bg-teal-50/50 p-4 shadow-sm';
       panel.innerHTML = `
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div><p class="admin-page-eyebrow text-teal-700">快速上手</p><h4 class="text-base font-black text-slate-950">建立一門課，照這四步完成</h4><p class="mt-1 text-xs leading-5 text-slate-600">這裡和「建立課程」精靈使用同一套流程；AI 製作與出題都從課程裡進入，不需要先到其他工作區找功能。</p></div>
+          <div><p class="admin-page-eyebrow text-teal-700">快速上手</p><h4 class="text-base font-black text-slate-950">建立一門課，照這幾步完成</h4><p class="mt-1 text-xs leading-5 text-slate-600">這裡和「建立課程」精靈使用同一套流程；AI 製作與出題都從課程裡進入，不需要先到其他工作區找功能。</p></div>
           <button id="teacher-guide-close-1014" type="button" class="shrink-0 rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs font-bold text-teal-800">關閉導覽</button>
         </div>
         <div class="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          ${guideCard('1','課程設定','填寫課程名稱與範圍；有指派權限時，同一步設定學習對象、學習要求（指定完成／自由選讀）與完成期限。')}
-          ${guideCard('2','教材＋AI','上傳新教材或選擇既有教材，先確認系統辨識；需要時才從這一步啟動 AI PowerPoint、講稿／配音或影片製作，完成後會回到原課程。')}
-          ${guideCard('3','評量／考試','可以選擇稍後建立、教師自己出題，或讓 AI 產生候選題；Blueprint 與題型配額收在進階設定。')}
+          ${guideCard('1','課程與對象','課程名稱、分段、給誰上（指定完成／自由選讀）、完成期限，一次設定好。')}
+          ${guideCard('2','學員要讀哪些教材？','把檔案拖進來或從本組教材挑選；AI 旁白、字幕也從這一步開始，做完回到這裡。')}
+          ${guideCard('3','怎麼評量？','要不要考試、自己出題或讓 AI 一次出 5 題；及格分數預設 80。')}
           ${guideCard('4','確認發布','最後確認教材、評量、學習指派與 AI 產物；只有正式發布後，學員才會看到這門課。')}
         </div>
         <div class="mt-3 rounded-xl border border-slate-200 bg-white/80 px-3 py-2">

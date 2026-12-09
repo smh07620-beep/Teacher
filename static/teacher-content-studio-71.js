@@ -348,7 +348,7 @@
     window.TeacherCourseAuthoringContext={active:false};
     if(typeof window.switchAdminWorkspace==='function')await window.AppWorkspaceRoutes.show('course-materials',false);
     window.courseWizard681ResumeStep?.(step);
-    openStudio('course-materials','教材與課程｜建立課程','課程設定 → 教材與 AI → 評量／考試 → 確認發布；子工作完成後會回到原步驟。');
+    openStudio('course-materials','教材與課程｜建立課程','課程與對象 → 學員要讀哪些教材 → 怎麼評量 → 確認發布；做完會回到原步驟。');
     await mountCourseWizardInStudio();
     window.courseWizard681ResumeStep?.(step);
   }
@@ -383,7 +383,7 @@
     if(!canQuestion()||!catId)return false;
     studioState.courseAuthoringStep=3;
     window.TeacherCourseAuthoringContext={active:true,kind:'assessment',returnStep:3,categoryId:String(catId)};
-    setStudioChrome('course-materials','建立課程｜3 評量／考試','目前只編輯這門課的考試；完成出題後直接回到建立課程第 3 步。');
+    setStudioChrome('course-materials','建立課程｜3 怎麼評量？','目前只編輯這門課的考試；完成出題後直接回到建立課程第 3 步。');
     if(mode==='ai'&&window.TeacherContentToolPanels710?.openAi){
       await window.TeacherContentToolPanels710.openAi(catId);
       return true;

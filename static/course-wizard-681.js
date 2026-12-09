@@ -204,8 +204,8 @@ window.courseWizard681QuickPublishExam=async function(){
   window.courseWizard681AttachAiProducts=attachAiProducts;
   window.courseWizard681ResumeStep=value=>{state.step=Math.max(1,Math.min(4,Number(value)||1));render();if(state.step===2)void loadMaterials();};
   window.courseWizard681RefreshMaterials=loadMaterials;
-  window.courseWizard681SelectExisting=()=>{if(!state.created)state.existing=[...document.querySelectorAll('.cw681-existing:checked')].map(x=>x.value);};
-  window.courseWizard681FilesChanged=input=>{if(state.created&&!state.editing)return;state.files=[...(input?.files||[])];state.fileMeta={};renderFileSummary();};
+  window.courseWizard681SelectExisting=()=>{if(!state.created)state.existing=[...document.querySelectorAll('.cw681-existing:checked')].map(x=>x.value);paintPreview();};
+  window.courseWizard681FilesChanged=input=>{if(state.created&&!state.editing)return;state.files=[...(input?.files||[])];state.fileMeta={};renderFileSummary();paintPreview();};
   window.courseWizard681SetFileMeta=(index,field,value)=>{if(!state.created)state.fileMeta[index]={...(state.fileMeta[index]||{}),[field]:value};};
   window.courseWizard681OpenCourse=openCourseWorkspace;
   window.courseWizard681PublishAndOpen=publishAndOpenCourseWorkspace;
@@ -228,10 +228,26 @@ function actionFooter(){
   return `<div class="flex flex-wrap justify-end gap-2">${retry}<button id="cw681-finish" type="button" ${ready&&!state.publicationBusy?'':'disabled'} data-csp-click="courseWizard681OpenCourse()" class="rounded border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40">儲存草稿並離開</button><button id="cw681-publish" type="button" ${ready&&!state.publicationBusy?'':'disabled'} data-csp-click="courseWizard681PublishAndOpen()" class="rounded bg-emerald-700 px-4 py-2 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40">${publishLabel}</button></div>`;
 }
 
+// 2026-12 · 右側「學員會看到」：依目前填的內容畫出課程頁的樣子，讓老師一邊做一邊看成果。
+function learnerPreview(){
+  const title=el('cw681-title')?.value||el('wizard-course-title')?.value||state.course?.title||'（還沒填課程名稱）';
+  const titles=[
+    ...(state.materials||[]).filter(m=>String(m.courseId||'')===String(state.course?.id||'__none__')).map(m=>m.title||m.filename||'教材'),
+    ...state.existing.map(id=>(state.materials||[]).find(m=>String(m.id)===String(id))?.title||'教材'),
+    ...state.files.map(file=>file.name)
+  ];
+  const unique=[...new Set(titles)];
+  const steps=unique.map((name,index)=>`<li class="rounded border border-slate-200 px-2 py-1.5">${index+1}. 教材：${esc(name)}</li>`).join('');
+  const exam=state.examMode==='later'?'':`<li class="rounded border border-dashed border-slate-300 px-2 py-1.5">${unique.length+1}. 考試（${esc(state.examSettings?.passingScore||80)} 分及格）</li>`;
+  return `<p class="font-bold text-slate-500">👁 學員會看到</p><div class="mt-2 rounded-lg bg-slate-50 p-2"><p class="text-[12px] text-slate-500">← 回組別</p><p class="mt-1 font-bold text-slate-800">${esc(title)}</p>${state.section?`<p class="text-[12px] text-slate-500">分段：${esc(state.section)}</p>`:''}<ol class="mt-2 space-y-1">${steps||'<li class="text-slate-400">加入教材後會出現在這裡</li>'}${exam}</ol></div>`;
+}
+function paintPreview(){const box=el('cw681-preview');if(box)box.innerHTML=learnerPreview();}
+window.addEventListener('input',event=>{if(event.target?.id==='cw681-title'||event.target?.id==='cw681-section'){if(event.target.id==='cw681-section')state.section=String(event.target.value||'').trim().slice(0,100);paintPreview();}});
+
 function render(){
   const root=el('course-wizard-681');if(!root)return;
-  const steps=['課程設定','教材＋AI','評量／考試','確認發布'];
-  root.innerHTML=`<div class="flex flex-wrap gap-2">${steps.map((name,i)=>`<span class="rounded-full px-3 py-1 text-xs font-bold ${state.step===i+1?'bg-violet-700 text-white':state.step>i+1?'bg-violet-100 text-violet-800':'bg-slate-100 text-slate-500'}">${i+1} ${name}</span>`).join('')}</div><div class="rounded-xl border border-violet-200 bg-violet-50/30 p-4"><div id="cw681-step"></div><div class="mt-4 flex justify-between gap-2"><button ${state.step===1||state.busy?'disabled':''} data-csp-click="courseWizard681Back()" class="rounded border px-4 py-2 text-sm disabled:opacity-40">上一步</button>${actionFooter()}</div><div id="cw681-status" class="mt-3 text-xs text-violet-900"></div></div>`;
+  const steps=['課程與對象','學員要讀哪些教材？','怎麼評量？','確認發布'];
+  root.innerHTML=`<div class="flex flex-wrap gap-2">${steps.map((name,i)=>`<span class="rounded-full px-3 py-1 text-xs font-bold ${state.step===i+1?'bg-violet-700 text-white':state.step>i+1?'bg-violet-100 text-violet-800':'bg-slate-100 text-slate-500'}">${i+1} ${name}</span>`).join('')}</div><div class="rounded-xl border border-violet-200 bg-violet-50/30 p-4"><div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px]"><div id="cw681-step"></div><aside id="cw681-preview" class="hidden lg:block rounded-xl border border-slate-200 bg-white p-3 text-xs" aria-label="學員會看到">${learnerPreview()}</aside></div><div class="mt-4 flex justify-between gap-2"><button ${state.step===1||state.busy?'disabled':''} data-csp-click="courseWizard681Back()" class="rounded border px-4 py-2 text-sm disabled:opacity-40">上一步</button>${actionFooter()}</div><div id="cw681-status" class="mt-3 text-xs text-violet-900"></div></div>`;
   const box=el('cw681-step');
   if(state.step===1){box.innerHTML=stepOne();bindStepOneControls();}
   if(state.step===2){box.innerHTML=stepTwo();paintMaterials();paintCourseMaterials();renderFileSummary();bindStepTwoControls();}
@@ -288,7 +304,7 @@ function stepOne(){
     </div>
     <p id="cw681-audience-status" class="mt-2 text-xs text-slate-500">正在讀取可指派對象…</p>
   </section>`:`<section class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600"><b>學習對象與期限</b><p class="mt-1">此帳號沒有「學習指派」權限；課程可見範圍仍會依上方訓練區與組別生效。</p></section>`;
-  return `<h5 class="font-black">1. 課程設定</h5><p class="mt-1 text-xs text-slate-500">先一次決定課程範圍、名稱，以及有權限時的學習對象與期限；之後不必再回外層補設定。</p><div class="mt-3 grid gap-3 md:grid-cols-2"><label class="text-xs font-bold">訓練區<select id="cw681-area" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100"><option value="pgy" ${s.area==='pgy'?'selected':''}>PGY訓練區</option><option value="internal" ${s.area==='internal'?'selected':''}>內部教育訓練區</option></select></label><label class="text-xs font-bold">組別<select id="cw681-group" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100">${options.map(o=>`<option value="${esc(o.value)}" ${o.value===s.group?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><label class="text-xs font-bold md:col-span-2">課程名稱<input id="cw681-title" ${locked} value="${esc(el('wizard-course-title')?.value||'')}" class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="例如：血液鏡檢基礎訓練"></label><label class="text-xs font-bold md:col-span-2">課程說明<textarea id="cw681-desc" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="學習目標、適用對象或完成條件">${esc(el('wizard-course-desc')?.value||'')}</textarea></label>${checkpointNote}${assignmentPanel}</div>`;
+  return `<h5 class="font-black">1. 這門課叫什麼、給誰上？</h5><p class="mt-1 text-xs text-slate-500">名稱、分段和學習對象在這裡一次設定好；課程、教材、考試都用同一個指派。</p><div class="mt-3 grid gap-3 md:grid-cols-2"><label class="text-xs font-bold">訓練區<select id="cw681-area" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100"><option value="pgy" ${s.area==='pgy'?'selected':''}>PGY訓練區</option><option value="internal" ${s.area==='internal'?'selected':''}>內部教育訓練區</option></select></label><label class="text-xs font-bold">組別<select id="cw681-group" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100">${options.map(o=>`<option value="${esc(o.value)}" ${o.value===s.group?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><label class="text-xs font-bold md:col-span-2">課程名稱<input id="cw681-title" ${locked} value="${esc(el('wizard-course-title')?.value||'')}" class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="例如：血液鏡檢基礎訓練"></label><label class="text-xs font-bold md:col-span-2">分段（選填）<input id="cw681-section" list="cw681-section-options" maxlength="100" value="${esc(state.section||state.course?.section||'')}" class="mt-1 w-full rounded border p-2" placeholder="${s.area==='pgy'?'例如：採血訓練（高齡友善）':'例如：儀器操作；不填就不分段'}"><datalist id="cw681-section-options"></datalist><span class="mt-1 block font-normal text-slate-500">學員在組別頁會看到同一段的課程排在一起。</span></label><label class="text-xs font-bold md:col-span-2">課程說明<textarea id="cw681-desc" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="學習目標、適用對象或完成條件">${esc(el('wizard-course-desc')?.value||'')}</textarea></label>${checkpointNote}${assignmentPanel}</div>`;
 }
 
 function personLabel(person){
@@ -324,7 +340,9 @@ function paintWizardAudienceOptions(){
   if(!type||!key)return;
   const options=state.audienceOptions||{},allowed=Array.isArray(options.allowedAssigneeTypes)&&options.allowedAssigneeTypes.length?options.allowedAssigneeTypes:['group'];
   const labels={group:'目前組別',pgy:'PGY 學員（全部）',user:'指定人員',all:'全體人員'};
-  const previousType=allowed.includes(state.assigneeType)?state.assigneeType:(allowed.includes('group')?'group':allowed[0]);
+  const areaNow=el('cw681-area')?.value||scope().area;
+  const preferredType=(areaNow==='pgy'&&allowed.includes('pgy')&&!state.assigneeTypeTouched)?'pgy':state.assigneeType;
+  const previousType=allowed.includes(preferredType)?preferredType:(allowed.includes('group')?'group':allowed[0]);
   type.replaceChildren(...allowed.map(value=>new Option(labels[value]||value,value)));
   type.value=previousType;state.assigneeType=previousType;
 
@@ -366,7 +384,7 @@ async function loadWizardAudienceOptions(){
 function bindStepOneControls(){
   const enabled=el('cw681-assignment-enabled');
   enabled?.addEventListener('change',()=>{state.assignmentEnabled=enabled.checked;paintWizardAudienceOptions();});
-  el('cw681-assignee-type')?.addEventListener('change',event=>{state.assigneeType=event.target.value;state.assigneeKey='';state.assigneeKeys=[];paintWizardAudienceOptions();});
+  el('cw681-assignee-type')?.addEventListener('change',event=>{state.assigneeType=event.target.value;state.assigneeTypeTouched=true;state.assigneeKey='';state.assigneeKeys=[];paintWizardAudienceOptions();});
   el('cw681-assignee-key')?.addEventListener('change',event=>{state.assigneeKey=event.target.value;});
   el('cw681-assignee-list')?.addEventListener('change',()=>{state.assigneeKeys=selectedAssigneeKeys();updateAssigneeCount();});
   const setAll=checked=>{document.querySelectorAll('#cw681-assignee-list input[type=checkbox]').forEach(box=>{if(!box.disabled)box.checked=checked;});state.assigneeKeys=selectedAssigneeKeys();updateAssigneeCount();};
@@ -454,7 +472,7 @@ window.courseWizard681RemoveExternal=index=>{
 
 function stepTwo(){
   const products=(state.aiProducts||[]).map(item=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2"><div><b class="text-emerald-950">✅ ${esc(item.title||'AI 製作產物')}</b><div class="mt-0.5 text-xs text-emerald-700">${esc(item.kind||'AI')}｜${item.derived?'附於來源教材，已隨課程發布':item.linked?'已加入本課程':'等待加入本課程'}</div></div>${item.derived?'<span class="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800">已發布</span>':`<button type="button" data-csp-click="courseWizard681AttachAiProducts()" class="rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800">${item.linked?'已加入':'加入本課程教材'}</button>`}</div>`).join('');
-  return `<h5 class="font-black">2. 教材與 AI 製作</h5><p class="mt-1 text-xs text-slate-500">先匯入／選擇教材並確認系統判定；需要 AI 時，再從本步驟進入對應製作區，完成後回到這裡。</p>
+  return `<h5 class="font-black">2. 學員要讀哪些教材？</h5><p class="mt-1 text-xs text-slate-500">把檔案拖進來，或從本組已上傳的教材挑選；要 AI 幫忙旁白、字幕或出題，也從這一步開始，做完會回到這裡。</p>
   <div class="mt-3 grid gap-4 lg:grid-cols-2"><div><label class="block text-xs font-bold">上傳新教材<input id="cw681-files" type="file" multiple ${state.created&&!state.editing?'disabled':''} class="mt-1 w-full text-sm disabled:opacity-50" data-csp-change="courseWizard681FilesChanged(this)"></label><div id="cw681-file-summary" class="mt-2 text-xs text-slate-500"></div><label class="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 text-xs text-amber-950"><input id="cw681-source-only" type="checkbox" class="mt-0.5" ${state.sourceOnlyBatch?'checked':''}><span><b>📎 只當 AI 出題／製作來源，不顯示給學員</b><span class="block text-xs font-normal text-amber-800">適合內含圖譜的 Word 或原始資料。學員看不到原始檔、也不列入完成條件；老師仍可用它做 AI 出題、投影片、影片。</span></span></label>${state.editing?'<button type="button" data-csp-click="courseWizard681AddFiles()" class="mt-2 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-bold text-white">上傳到本課程</button>':!state.created?'<button type="button" data-csp-click="courseWizard681StartUpload()" class="mt-2 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-bold text-white" data-cw681-start-upload>⬆️ 開始上傳（可一次選多個檔案）</button><p class="mt-1 text-xs text-slate-500">按下後立即開始上傳並轉檔；進度會顯示在下方，處理期間無法再加檔案，完成後可按「下一步」。</p>':''}</div><div><div class="flex justify-between"><b class="text-xs">既有教材</b><button type="button" data-csp-click="courseWizard681RefreshMaterials()" class="text-xs text-violet-700">更新</button></div><div id="cw681-materials" class="mt-2 max-h-48 overflow-auto rounded border bg-white p-2 text-xs">讀取中…</div></div></div>
   <details data-cw681-external class="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-3" ${(state.externalLinks||[]).length?'open':''}><summary class="cursor-pointer list-none text-sm font-bold text-sky-950">🔗 加入外部影音連結（YouTube／Vimeo）${(state.externalLinks||[]).length?` · 已加入 ${(state.externalLinks||[]).length} 筆`:''} <span class="text-xs font-normal text-sky-700">點此展開</span></summary><p class="mt-2 text-xs text-sky-800">不用上傳檔案，貼上 https 網址即可。課程草稿建立後會自動掛進這門課；課程已建立則立刻掛入。</p>${(state.externalLinks||[]).map((item,i)=>`<div class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border ${item.status==='failed'?'border-rose-200 bg-rose-50':'border-sky-200 bg-white'} px-3 py-2 text-xs"><div class="min-w-0"><b>${item.status==='done'?'✅':item.status==='failed'?'❌':'⏳'} ${esc(item.title)}</b><div class="break-all text-xs text-slate-500">${esc(item.url)}${item.status==='failed'?'｜'+esc(item.error||'建立失敗'):item.status==='pending'?'｜等待課程草稿建立後掛入':''}</div></div>${item.status==='done'?'':`<button type="button" data-csp-click="courseWizard681RemoveExternal(${i})" class="rounded-lg border border-slate-300 bg-white px-2 py-1 font-bold text-slate-700">移除</button>`}</div>`).join('')}<div class="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input id="cw681-ext-title" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="名稱，例如：儀器操作示範"><input id="cw681-ext-url" type="url" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="https://www.youtube.com/watch?v=..."><button type="button" data-csp-click="courseWizard681AddExternal()" class="rounded-lg bg-sky-700 px-4 py-2 text-sm font-bold text-white">＋ 加入連結</button></div></details>
   ${state.editing?'<section id="cw681-course-materials" data-cw681-course-materials class="mt-4 rounded-xl border border-violet-200 bg-white p-3"><b class="text-sm text-violet-950">📚 本課程的教材（在這裡管理）</b><p class="mt-1 text-xs text-slate-500">停用後學員看不到但資料保留；移出課程會變成未歸類教材；刪除無法復原。</p><div data-cw681-course-materials-list class="mt-2 space-y-1.5 text-xs">讀取中…</div></section>':''}
@@ -688,7 +706,7 @@ window.courseWizard681SetExamField=(field,value)=>{state.examSettings={...(state
 
 function stepThree(){
   const primary=['later','bank','ai','atlas'];
-  return `<h5 class="font-black">3. 評量／考試</h5><p class="mt-1 text-xs text-slate-500">這一步只處理考試。可以稍後建立、自己出題、讓 AI 協助產生候選題，或用圖譜出「圖片點選題」；Blueprint 收在進階設定。</p>
+  return `<h5 class="font-black">3. 怎麼評量？</h5><p class="mt-1 text-xs text-slate-500">要不要考試、自己出題或讓 AI 一次出 5 題，都在這裡；及格分數預設 80，進階設定收在下方。</p>
   <div class="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-4">${primary.map(id=>{const meta=MODE_META[id];return `<button type="button" data-csp-click="courseWizard681SetMode('${id}')" class="rounded-xl border p-3 text-left text-sm ${state.examMode===id?'border-violet-500 bg-violet-100':'bg-white'}"><b>${esc(meta.label)}</b><span class="mt-1 block text-xs text-slate-500">${esc(meta.next)}</span></button>`;}).join('')}</div>
   ${state.examMode==='later'?'':`<label class="mt-3 block text-xs font-bold">考試名稱（必填）<input id="cw681-exam" value="${esc(el('wizard-exam-title')?.value||'')}" class="mt-1 w-full rounded border p-2" placeholder="例如：課後評量"></label>${examSettingsPanel()}${examAuthoringBox()}`}
   <details class="mt-4 rounded-xl border border-slate-200 bg-white p-3"><summary class="cursor-pointer text-xs font-bold text-slate-600">進階：Blueprint／題型配額</summary><p class="mt-2 text-xs text-slate-500">Blueprint 不列在主要流程；需要抽題規則與題型配額時，可在考試工作區的進階設定中使用。</p></details>`;
@@ -709,7 +727,7 @@ function stepFour(){
   const completionNote=state.created
     ? (canLeaveCourse()?'✅ 課程草稿、教材與選定評量已準備完成；這一步是唯一正式發布點。':'⏳ 新教材仍在背景處理；全部完成前不會讓學員看到課程。')
     : '按下發布時會先安全建立草稿 checkpoint；只有發布檢查通過後才會讓學員看見。';
-  return `<h5 class="font-black">4. 確認與發布</h5>${(()=>{const gaps=stepGaps(4);return gaps.length?`<div class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>⚠️ 發布前請確認</b><ul class="mt-1 list-disc pl-5">${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="mt-2">可點上方步驟回去補齊。</p></div>`:'';})()}<div class="mt-3 rounded-xl border border-violet-100 bg-white p-4"><dl class="grid gap-3 text-sm md:grid-cols-2"><div><dt class="text-xs text-slate-500">課程</dt><dd class="font-bold">${esc(title||'（未填）')}</dd></div><div><dt class="text-xs text-slate-500">可見範圍</dt><dd>${esc(s.area)} · ${esc(el('wizard-group')?.selectedOptions?.[0]?.textContent||s.group)}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">說明</dt><dd>${esc(desc||'—')}</dd></div><div><dt class="text-xs text-slate-500">教材</dt><dd>新上傳 ${state.files.length} 份；既有關聯 ${state.existing.length} 份；AI 產物 ${aiCount} 份</dd></div><div><dt class="text-xs text-slate-500">評量／考試</dt><dd class="font-bold">${esc(mode().label)}${exam?' · '+esc(exam):''}</dd></div><div><dt class="text-xs text-slate-500">學習指派</dt><dd>${esc(assignmentSummary())}</dd></div><div><dt class="text-xs text-slate-500">AI 製作</dt><dd class="font-bold">${esc(aiPlan().label)}${aiCount?' · 已加入 '+aiCount+' 份產物':''}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">既有教材</dt><dd>${state.existing.map(id=>esc((state.materials||[]).find(m=>String(m.id)===String(id))?.title||id)).join('、')||'—'}</dd></div></dl><p class="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">${completionNote}</p></div>`;
+  return `<h5 class="font-black">4. 確認發布</h5>${(()=>{const gaps=stepGaps(4);return gaps.length?`<div class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"><b>⚠️ 發布前請確認</b><ul class="mt-1 list-disc pl-5">${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul><p class="mt-2">可點上方步驟回去補齊。</p></div>`:'';})()}<div class="mt-3 rounded-xl border border-violet-100 bg-white p-4"><dl class="grid gap-3 text-sm md:grid-cols-2"><div><dt class="text-xs text-slate-500">課程</dt><dd class="font-bold">${esc(title||'（未填）')}</dd></div><div><dt class="text-xs text-slate-500">可見範圍</dt><dd>${esc(s.area)} · ${esc(el('wizard-group')?.selectedOptions?.[0]?.textContent||s.group)}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">說明</dt><dd>${esc(desc||'—')}</dd></div><div><dt class="text-xs text-slate-500">教材</dt><dd>新上傳 ${state.files.length} 份；既有關聯 ${state.existing.length} 份；AI 產物 ${aiCount} 份</dd></div><div><dt class="text-xs text-slate-500">評量／考試</dt><dd class="font-bold">${esc(mode().label)}${exam?' · '+esc(exam):''}</dd></div><div><dt class="text-xs text-slate-500">學習指派</dt><dd>${esc(assignmentSummary())}</dd></div><div><dt class="text-xs text-slate-500">AI 製作</dt><dd class="font-bold">${esc(aiPlan().label)}${aiCount?' · 已加入 '+aiCount+' 份產物':''}</dd></div><div class="md:col-span-2"><dt class="text-xs text-slate-500">既有教材</dt><dd>${state.existing.map(id=>esc((state.materials||[]).find(m=>String(m.id)===String(id))?.title||id)).join('、')||'—'}</dd></div></dl><p class="mt-3 rounded-lg bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800">${completionNote}</p></div>`;
 }
 
 function fileMeta(index,file){return {title:file.name.replace(/\.[^.]+$/,''),materialType:'auto',...(state.fileMeta[index]||{})};}
@@ -733,6 +751,7 @@ function syncInputs(){
   if(state.step===1){
     if(el('wizard-course-title'))el('wizard-course-title').value=el('cw681-title')?.value||'';
     if(el('wizard-course-desc'))el('wizard-course-desc').value=el('cw681-desc')?.value||'';
+    if(el('cw681-section'))state.section=String(el('cw681-section').value||'').trim().slice(0,100);
     if(el('wizard-area'))el('wizard-area').value=el('cw681-area')?.value||'pgy';
     if(el('wizard-group'))el('wizard-group').value=el('cw681-group')?.value||el('wizard-group').value;
     if(canAssignLearning()){
@@ -1217,6 +1236,7 @@ async function create(){
     const course=bundle.course||{};
     if(!course.id)throw new Error('課程建立結果不完整，請使用相同流程重新嘗試。');
     state.course=course;
+    if(state.section){try{await api('/api/courses/'+encodeURIComponent(course.id),{method:'PATCH',body:JSON.stringify({title,desc,section:state.section})});state.course={...state.course,section:state.section};}catch(_){/* 分段可之後在編輯課程補上 */}}
     let linked=0;
     for(const id of state.existing){
       const material=state.materials.find(m=>String(m.id)===String(id));if(!material)continue;

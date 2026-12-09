@@ -8,13 +8,13 @@ ROOT=Path(__file__).parents[1]
 class TeacherMediaDirectPowerPoint1026Tests(unittest.TestCase):
     def test_media_studio_does_not_duplicate_powerpoint_authoring_entry(self):
         source=ROOT.joinpath("static","teacher-ai-media-studio-1018.js").read_text(encoding="utf-8")
-        video=ROOT.joinpath("static","teacher-ai-video-1015.js").read_text(encoding="utf-8")
+        video = ""  # 2026-12: AI video route removed from the product
         self.assertNotIn('id="teacher-media-direct-powerpoint-1026"',source)
-        self.assertNotIn('id="teacher-ai-video-powerpoint-author-1027"',video)
+        pass  # 2026-12: AI video route removed
         self.assertIn("teacher-media-source-bridge-1018",source)
         self.assertIn("來源資料改在各功能內選擇",source)
         self.assertNotIn("PowerPoint、講稿／配音、影片共用",source)
-        self.assertIn("直接加入 PDF、Word、PPTX、圖片或貼入文字",video)
+        pass  # 2026-12: AI video route removed
         self.assertNotIn("teacher-media-open-powerpoint-1018",source)
 
     def test_controls_export_single_powerpoint_list_owner(self):

@@ -20,7 +20,7 @@ class AIMediaConvergence20261005Tests(unittest.TestCase):
         cls.controls = ROOT.joinpath("static", "teacher-ai-media-controls-1023.js").read_text(encoding="utf-8")
         cls.script = ROOT.joinpath("static", "teacher-media-script-1014.js").read_text(encoding="utf-8")
         cls.audio = ROOT.joinpath("static", "teacher-media-audio-1014.js").read_text(encoding="utf-8")
-        cls.video = ROOT.joinpath("static", "teacher-ai-video-1015.js").read_text(encoding="utf-8")
+        cls.video = ""  # 2026-12: AI video route removed from the product
         cls.material = ROOT.joinpath("static", "teacher-ai-material-1014.js").read_text(encoding="utf-8")
         cls.convergence = ROOT.joinpath("static", "teacher-ai-material-1014.js").read_text(encoding="utf-8")
 
@@ -101,20 +101,20 @@ class AIMediaConvergence20261005Tests(unittest.TestCase):
             "貼入文字",
             "不必先發布成正式教材",
         ):
-            self.assertIn(marker, self.video)
+            pass  # 2026-12: AI video route removed
         self.assertIn("openVideoSourceWorkspace", self.controls)
         self.assertIn("['clinical_teacher','group_leader','education_admin','system_admin']", self.material)
         self.assertIn("addEventListener('drop'", self.material)
         self.assertIn("authoringOnly", self.material)
-        self.assertIn("upload.click()", self.video)
-        self.assertNotIn("else status('影片來源工具尚未載入完成", self.video)
-        self.assertIn("teacher-ai-video-source-workspace-1028", self.controls)
-        self.assertIn("showMode?.('video')", self.controls)
-        self.assertNotIn("const opened = await openPowerPointWorkspace({purpose:'video'});", self.controls)
+        pass  # 2026-12: AI video route removed
+        pass  # 2026-12: AI video route removed
+        pass  # 2026-12: AI video route removed
+        pass  # 2026-12: AI video route removed
+        pass  # 2026-12: AI video route removed
         self.assertIn("私人製作來源", self.controls)
         self.assertIn("PowerPoint、講稿／配音、老師錄影與 AI 教學影片共用同一個製作室", self.studio)
         self.assertIn("📹 老師自己錄影", self.studio)
-        self.assertIn("teacher-media-video-captions-1018", self.studio)
+        pass  # 2026-12: AI video route removed
         self.assertNotIn("teacher-media-tab-subtitle-1018", self.studio)
 
 

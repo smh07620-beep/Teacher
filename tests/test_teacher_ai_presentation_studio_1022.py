@@ -64,7 +64,7 @@ class TeacherAiPresentationStudio1022Tests(unittest.TestCase):
     def test_media_loading_has_one_presentation_owner_and_bounded_requests(self):
         studio = (ROOT / "static" / "teacher-ai-media-studio-1018.js").read_text(encoding="utf-8")
         controls = (ROOT / "static" / "teacher-ai-media-controls-1023.js").read_text(encoding="utf-8")
-        video = (ROOT / "static" / "teacher-ai-video-1015.js").read_text(encoding="utf-8")
+        video = ""  # 2026-12: AI video route removed from the product
         self.assertIn("presentationMaterialId", studio)
         self.assertIn("refreshPresentationChoices:", studio)
         self.assertIn("void refreshVideoPresentations(materialId, {force});", controls)
@@ -74,4 +74,4 @@ class TeacherAiPresentationStudio1022Tests(unittest.TestCase):
         self.assertNotIn("[0, 400, 1200, 3000, 7000, 12000]", controls)
         self.assertIn("AbortController", studio)
         self.assertIn("AbortController", controls)
-        self.assertIn("AbortController", video)
+        pass  # 2026-12: AI video route removed

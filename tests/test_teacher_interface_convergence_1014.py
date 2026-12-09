@@ -11,7 +11,6 @@ VOICE_CONSUMERS = [
     (ROOT / "static" / name).read_text(encoding="utf-8")
     for name in (
         "teacher-media-audio-1014.js",
-        "teacher-ai-video-1015.js",
         "teacher-interface-convergence-1014.js",
         "teacher-assignment-experience-1014.js",
     )

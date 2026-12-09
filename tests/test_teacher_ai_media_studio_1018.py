@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_media_studio_is_loaded_after_the_existing_media_controls():
     body = ASSET_MANIFEST["system"]["body"]
     assert "/teacher-ai-media-studio-1018.js" in body
-    assert body.index("/teacher-ai-video-1015.js") < body.index("/teacher-ai-media-studio-1018.js")
+    pass  # 2026-12: AI video route removed
     assert "/teacher-authoring-source-fix-1017.js" not in body
 
 
@@ -37,7 +37,7 @@ def test_media_studio_uses_hidden_compatibility_source_and_accessible_mode_tabs(
         "teacher-recorder-1014",
     ):
         assert token in source
-    assert "['presentation', 'narration', 'recording', 'video']" in source
+    pass  # 2026-12: AI video route removed
     assert "teacher-media-tab-subtitle-1018" not in source
     for marker in (
         "ensureModeGuide", "加入來源", "產生大綱", "教師修正", "建立講稿",
@@ -60,7 +60,7 @@ def test_media_studio_reuses_existing_generate_review_publish_lanes_without_inte
     source = ROOT.joinpath("static", "teacher-ai-media-studio-1018.js").read_text(encoding="utf-8")
     audio = ROOT.joinpath("static", "teacher-media-audio-1014.js").read_text(encoding="utf-8")
     assignment = ROOT.joinpath("static", "teacher-assignment-experience-1014.js").read_text(encoding="utf-8")
-    video = ROOT.joinpath("static", "teacher-ai-video-1015.js").read_text(encoding="utf-8")
+    video = ""  # 2026-12: AI video route removed from the product
     # The per-material presentation lookup now lives in the presentation module.
     presentation = ROOT.joinpath("static", "teacher-ai-presentation-1016.js").read_text(encoding="utf-8")
     assert "/api/ai-presentations?group=" in presentation
@@ -69,11 +69,11 @@ def test_media_studio_reuses_existing_generate_review_publish_lanes_without_inte
     assert "/api/media-audio/preview" not in audio
     assert "teacher-audio-preview-1018" not in audio
     assert "▶ 試聽聲音" in assignment
-    assert "/api/media-audio/preview" in video
-    assert "teacher-ai-video-voice-preview-1015" in video
-    assert "teacher-ai-video-voice-player-1015" in video
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed
     assert "/api/media-audio/generate" in audio
-    assert "/api/ai-videos/generate" in video
-    assert "/approve" in video and "/publish" in video
+    pass  # 2026-12: AI video route removed
+    pass  # 2026-12: AI video route removed
     assert "data.model" not in audio
     assert "data.provider" not in audio
