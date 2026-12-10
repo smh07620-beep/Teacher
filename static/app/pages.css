@@ -122,3 +122,14 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 .ev-field{display:flex;flex-direction:column;gap:6px;font-weight:700}
 .ev-field input,.ev-field textarea{font:inherit;font-size:15px;font-weight:400;padding:10px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
 .ev-learner p{white-space:pre-wrap;margin:6px 0 0}
+/* 學員進度（/progress） */
+.pr-tools{display:flex;flex-wrap:wrap;gap:var(--ui-sp-3);align-items:center}
+.pr-tools select{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
+.pr-scroll{overflow-x:auto;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
+.pr-table{border-collapse:collapse;min-width:100%;font-size:15px}
+.pr-table th,.pr-table td{padding:8px 10px;border-bottom:1px solid var(--ui-line);text-align:left;white-space:nowrap}
+.pr-table thead th{position:sticky;top:0;background:var(--ui-surface);font-weight:700}
+.pr-table tbody th{position:sticky;left:0;background:var(--ui-surface);display:flex;flex-direction:column}
+.pr-table td button{border:0;cursor:pointer;font:inherit}
+.pr-name{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ui-primary);cursor:pointer;text-align:left}
+.pr-na{color:var(--ui-muted)}

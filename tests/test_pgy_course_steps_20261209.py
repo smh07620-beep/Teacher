@@ -87,6 +87,18 @@ class PgyCourseStepTests(unittest.TestCase):
         item = next(i for i in passport["items"] if i["id"] == "pgy-1")
         self.assertTrue(item["done"])
         self.assertEqual(item["href"], "/c/pgy-1")
+        # 學員進度大表：本組老師可看、別組老師與學員不行；可下載 CSV；可看個人護照。
+        grid = tea.get("/api/progress/grid?area=pgy&group=grpBio").get_json()
+        row = next(r for r in grid["rows"] if r["username"] == "stu1")
+        self.assertEqual(row["cells"]["pgy-1"]["status"], "done")
+        self.assertEqual(self.client_as("tea2").get("/api/progress/grid?area=pgy&group=grpBio").status_code, 403)
+        self.assertEqual(stu.get("/api/progress/grid?area=pgy&group=grpBio").status_code, 403)
+        self.assertEqual(self.client_as("adm1").get("/api/progress/grid?area=pgy&group=grpBio").status_code, 200)
+        csv_text = tea.get("/api/progress/grid.csv?area=pgy&group=grpBio").get_data(as_text=True)
+        self.assertIn("PGY 生化", csv_text)
+        self.assertIn("已完成", csv_text)
+        self.assertEqual(tea.get("/api/progress/learner?username=stu1&view=learner").get_json()["done"], 1)
+        self.assertEqual(self.client_as("tea2").get("/api/progress/learner?username=stu1").status_code, 403)
 
 
 if __name__ == "__main__":

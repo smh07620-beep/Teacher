@@ -60,7 +60,7 @@
       createCourse: legacy('course-materials', {area, group, action: 'create-course'}),
       manageCourses: legacy('course-materials', {area, group}),
       signing: '/evaluate',
-      progress: legacy('compliance', {area, group}),
+      progress: `/progress?area=${area}&group=${group}`,
       admin: legacy('people')
     };
   };

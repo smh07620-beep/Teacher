@@ -63,6 +63,12 @@ def register_page_routes(app, *, static_dir, current_user):
             return redirect("/login?next=%2Fpassport")
         return send_from_directory(static_dir, "passport.html")
 
+    def progress_page():
+        # 2026-12 redesign: 學員進度大表（含輸出）。
+        if not current_user():
+            return redirect("/login?next=%2Fprogress")
+        return send_from_directory(static_dir, "progress.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -92,6 +98,7 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/c/<course_id>", "learner_course_page", course_page),
         ("/evaluate", "teacher_evaluate_page", evaluate_page),
         ("/passport", "learner_passport_page", passport_page),
+        ("/progress", "teacher_progress_page", progress_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 
