@@ -102,7 +102,7 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
   }
   await popup.close();
   expect((await api(page,`/api/ai-videos/${video.id}/approve`,{})).video.status).toBe('approved');
-  const published=await api(page,`/api/ai-videos/${video.id}/publish`,{});expect(published.video.status).toBe('published');
+  const published=await api(page,`/api/ai-videos/${video.id}/publish`,{acknowledgeWarnings:true});expect(published.video.status).toBe('published');
   expect(published.publicationReceipt.receiptKey).toBeTruthy();
   expect(published.publicationReceipt.receipt).toMatchObject({videoId:video.id,artifactBackend:'r2',artifactStorageKey:key,artifactSha256:video.artifactSha256,artifactMimeType:'video/mp4'});
   expect(published.materialDerivative).toMatchObject({type:'video',derivativeId:video.id,materialId:'e2e-source'});
