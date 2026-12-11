@@ -167,7 +167,7 @@ MAX_PGY_TEMPLATE_MB = max(1, min(50, int(os.environ.get("MAX_PGY_TEMPLATE_MB", "
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 # V5.3.16 教材雲端儲存：官方 MEGAcmd 為主；Google Drive / OCI / R2 僅保留舊資料相容。
-# MATERIAL_STORAGE_BACKEND 可設：mega / gdrive / oci / r2 / local / auto。
+# MATERIAL_STORAGE_BACKEND 可設：mega / oci / r2 / local / auto。（Google Drive 已於 2026-12 移除）
 # auto 優先 MEGA；正式 Render 建議明確設為 mega。
 MATERIAL_STORAGE_BACKEND = os.environ.get("MATERIAL_STORAGE_BACKEND", "auto").strip().lower() or "auto"
 # V5.3.21：可選的容量滿載備援。預設關閉；若啟用 gdrive，必須使用另一個正常可登入的 Google OAuth 帳號。
@@ -177,13 +177,6 @@ STORAGE_FAILOVER_ON_FULL = os.environ.get("STORAGE_FAILOVER_ON_FULL", "false").s
 # Provider credentials and SDK construction are canonically owned by
 # teacher_app.storage. These aliases preserve the legacy app.py public surface
 # while avoiding a second environment/client owner during the transition.
-GDRIVE_CLIENT_ID = canonical_storage.GDRIVE_CLIENT_ID
-GDRIVE_CLIENT_SECRET = canonical_storage.GDRIVE_CLIENT_SECRET
-GDRIVE_REFRESH_TOKEN = canonical_storage.GDRIVE_REFRESH_TOKEN
-GDRIVE_FOLDER_ID = canonical_storage.GDRIVE_FOLDER_ID
-GDRIVE_TOKEN_URI = canonical_storage.GDRIVE_TOKEN_URI
-GDRIVE_SCOPE = canonical_storage.GDRIVE_SCOPE
-GDRIVE_CHUNK_MB = canonical_storage.GDRIVE_CHUNK_MB
 
 R2_ACCOUNT_ID = canonical_storage.R2_ACCOUNT_ID
 R2_ACCESS_KEY_ID = canonical_storage.R2_ACCESS_KEY_ID
@@ -276,15 +269,6 @@ def r2_is_configured():
     )
 
 
-def gdrive_is_configured():
-    return canonical_storage.gdrive_is_configured(
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-    )
-
-
 def active_material_backend():
     adapters = {
         "mega": canonical_storage.StorageProviderAdapter(
@@ -296,17 +280,12 @@ def active_material_backend():
             ),
             block_auto_if_present=True,
             unavailable_message="MATERIAL_STORAGE_BACKEND=mega，但 MEGA_EMAIL / MEGA_PASSWORD 未設定，或容器內找不到官方 MEGAcmd。",
-            partial_configuration_message="MEGA 已設定但官方 MEGAcmd 指令不可用或帳密不完整；不會自動改用 Google Drive。",
+            partial_configuration_message="MEGA 已設定但官方 MEGAcmd 指令不可用或帳密不完整；不會自動改用其他儲存區。",
         ),
         "oci": canonical_storage.StorageProviderAdapter(
             name="oci",
             is_configured=oci_is_configured,
             unavailable_message="MATERIAL_STORAGE_BACKEND=oci，但 Oracle Object Storage 環境變數不完整。",
-        ),
-        "gdrive": canonical_storage.StorageProviderAdapter(
-            name="gdrive",
-            is_configured=gdrive_is_configured,
-            unavailable_message="MATERIAL_STORAGE_BACKEND=gdrive，但 Google Drive OAuth 環境變數不完整，或缺少 Google API 套件。",
         ),
         "r2": canonical_storage.StorageProviderAdapter(
             name="r2",
@@ -891,207 +870,6 @@ def upload_material_tree_to_oci(material_id: str, source_path: Path, slides_dir:
     return source_key, slides_prefix
 
 
-# ----------------------------- Google Drive ------------------------------
-def gdrive_credentials():
-    return canonical_storage.gdrive_credentials(
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-        token_uri=GDRIVE_TOKEN_URI,
-        scope=GDRIVE_SCOPE,
-    )
-
-
-def gdrive_service():
-    return canonical_storage.gdrive_service(
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-        token_uri=GDRIVE_TOKEN_URI,
-        scope=GDRIVE_SCOPE,
-    )
-
-
-def gdrive_check():
-    info = gdrive_service().files().get(
-        fileId=GDRIVE_FOLDER_ID, fields="id,name,mimeType,trashed"
-    ).execute()
-    if info.get("trashed"):
-        raise RuntimeError("Google Drive 教材根資料夾目前在垃圾桶中。")
-    if info.get("mimeType") != "application/vnd.google-apps.folder":
-        raise RuntimeError("GDRIVE_FOLDER_ID 不是 Google Drive 資料夾。")
-    return info
-
-
-def gdrive_create_folder(name: str, parent_id: str, app_properties=None):
-    body = {
-        "name": name,
-        "mimeType": "application/vnd.google-apps.folder",
-        "parents": [parent_id],
-    }
-    if app_properties:
-        body["appProperties"] = app_properties
-    return gdrive_service().files().create(body=body, fields="id,name").execute()["id"]
-
-
-def gdrive_upload_file(local_path: Path, name: str, parent_id: str, app_properties=None):
-    body = {"name": name, "parents": [parent_id]}
-    if app_properties:
-        body["appProperties"] = app_properties
-    media = canonical_storage.gdrive_media_file_upload(
-        local_path,
-        mimetype=_content_type_for(local_path),
-        chunk_mb=GDRIVE_CHUNK_MB,
-    )
-    return gdrive_service().files().create(
-        body=body, media_body=media, fields="id,name,size,mimeType"
-    ).execute()
-
-
-def gdrive_delete_file(file_id: str):
-    return canonical_storage.gdrive_delete_file(
-        file_id,
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-        token_uri=GDRIVE_TOKEN_URI,
-        scope=GDRIVE_SCOPE,
-    )
-
-
-def upload_material_tree_to_gdrive(material_id: str, source_path: Path, slides_dir: Path, page_count: int, original_name=None):
-    material_folder_id = ""
-    try:
-        material_folder_id = gdrive_create_folder(
-            material_id, GDRIVE_FOLDER_ID, {"smh_kind": "material", "smh_material_id": material_id}
-        )
-        source_name = Path(original_name or source_path.name).name
-        src = gdrive_upload_file(
-            source_path, source_name, material_folder_id,
-            {"smh_kind": "source", "smh_material_id": material_id}
-        )
-        slides_folder_id = ""
-        slide_files = {}
-        if int(page_count or 0) > 0:
-            slides_folder_id = gdrive_create_folder(
-                "slides", material_folder_id, {"smh_kind": "slides", "smh_material_id": material_id}
-            )
-            for i in range(1, int(page_count or 0) + 1):
-                img = _slide_local_path(slides_dir, i)
-                fn = img.name
-                if img.exists():
-                    uploaded = gdrive_upload_file(
-                        img, fn, slides_folder_id,
-                        {"smh_kind": "slide", "smh_material_id": material_id, "smh_page": str(i)}
-                    )
-                    slide_files[fn] = uploaded["id"]
-        meta = {
-            "materialFolderId": material_folder_id,
-            "sourceFileId": src["id"],
-            "slidesFolderId": slides_folder_id,
-            "slideFiles": slide_files,
-            "slideFormat": _slide_format(slides_dir, page_count),
-        }
-        return src["id"], slides_folder_id, meta
-    except Exception:
-        if material_folder_id:
-            try:
-                gdrive_delete_file(material_folder_id)
-            except Exception:
-                pass
-        raise
-
-
-def gdrive_find_file_in_folder(folder_id: str, filename: str):
-    if not folder_id:
-        return ""
-    safe_name = str(filename).replace("\\", "\\\\").replace("'", "\\'")
-    safe_parent = str(folder_id).replace("\\", "\\\\").replace("'", "\\'")
-    q = f"'{safe_parent}' in parents and name = '{safe_name}' and trashed = false"
-    res = gdrive_service().files().list(q=q, fields="files(id,name)", pageSize=2).execute()
-    files = res.get("files", [])
-    return files[0]["id"] if files else ""
-
-
-def gdrive_proxy_file(file_id: str, filename: str, inline=True):
-    if not file_id:
-        abort(404)
-    session = canonical_storage.gdrive_authorized_session(
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-        token_uri=GDRIVE_TOKEN_URI,
-        scope=GDRIVE_SCOPE,
-    )
-    headers = {}
-    range_header = request.headers.get("Range")
-    if range_header:
-        headers["Range"] = range_header
-    url = f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media"
-    upstream = session.get(url, headers=headers, stream=True, timeout=90)
-    if upstream.status_code not in (200, 206):
-        msg = upstream.text[:500]
-        upstream.close(); session.close()
-        return jsonify({"error": f"Google Drive 讀取失敗（HTTP {upstream.status_code}）：{msg}"}), 502
-    out_headers = {}
-    for h in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified"):
-        if upstream.headers.get(h):
-            out_headers[h] = upstream.headers[h]
-    disposition = "inline" if inline else "attachment"
-    safe = Path(filename or "download").name.replace('"', "'").replace("\r", "").replace("\n", "")
-    ascii_name = safe.encode("ascii", "ignore").decode("ascii").strip() or "download"
-    out_headers["Content-Disposition"] = f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(safe)}'
-    out_headers["Cache-Control"] = "private, max-age=300"
-    resp = Response(
-        stream_with_context(upstream.iter_content(chunk_size=512 * 1024)),
-        status=upstream.status_code,
-        headers=out_headers,
-        direct_passthrough=True,
-    )
-    resp.call_on_close(upstream.close)
-    resp.call_on_close(session.close)
-    return resp
-
-
-def gdrive_download_to_path(file_id: str, dest: Path):
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    session = canonical_storage.gdrive_authorized_session(
-        client_id=GDRIVE_CLIENT_ID,
-        client_secret=GDRIVE_CLIENT_SECRET,
-        refresh_token=GDRIVE_REFRESH_TOKEN,
-        folder_id=GDRIVE_FOLDER_ID,
-        token_uri=GDRIVE_TOKEN_URI,
-        scope=GDRIVE_SCOPE,
-    )
-    try:
-        with session.get(
-            f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
-            stream=True, timeout=120
-        ) as resp:
-            resp.raise_for_status()
-            with open(dest, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=1024 * 1024):
-                    if chunk:
-                        f.write(chunk)
-    finally:
-        session.close()
-
-
-def gdrive_delete_material(entry):
-    meta = entry.get("storageMeta") or {}
-    folder_id = meta.get("materialFolderId", "")
-    if folder_id:
-        gdrive_delete_file(folder_id)
-        return
-    ids = [entry.get("storageKey", "")] + list((meta.get("slideFiles") or {}).values())
-    for fid in dict.fromkeys(x for x in ids if x):
-        gdrive_delete_file(fid)
-
-
 def storage_delete_adapters(
     *,
     local_delete_object=None,
@@ -1103,9 +881,6 @@ def storage_delete_adapters(
     return canonical_storage.build_delete_adapters(
         mega_is_configured=mega_is_configured,
         mega_delete_object=mega_delete_object,
-        gdrive_is_configured=gdrive_is_configured,
-        gdrive_delete_object=gdrive_delete_file,
-        gdrive_delete_material=gdrive_delete_material,
         oci_is_configured=oci_is_configured,
         oci_delete_object=oci_delete_object,
         oci_delete_prefix=oci_delete_prefix,
@@ -1265,8 +1040,8 @@ def shared_staging_backend():
     service must never hand `/var/data` paths to a different service.
     """
     requested = MATERIAL_SHARED_STAGING_BACKEND
-    if requested not in {"auto", "r2", "mega", "gdrive", "local"}:
-        raise RuntimeError("MATERIAL_SHARED_STAGING_BACKEND 必須是 auto、r2、mega、gdrive 或 local。")
+    if requested not in {"auto", "r2", "mega", "local"}:
+        raise RuntimeError("MATERIAL_SHARED_STAGING_BACKEND 必須是 auto、r2、mega 或 local。")
     if requested == "r2":
         if not r2_is_configured():
             raise RuntimeError("Shared Staging 設為 R2，但 R2 尚未完成設定。")
@@ -1275,10 +1050,6 @@ def shared_staging_backend():
         if not mega_is_configured():
             raise RuntimeError("Shared Staging 設為 MEGA，但 MEGA 尚未完成設定。")
         return "mega"
-    if requested == "gdrive":
-        if not gdrive_is_configured():
-            raise RuntimeError("Shared Staging 設為 Google Drive，但 OAuth 尚未完成設定。")
-        return "gdrive"
     if requested == "local":
         return "local"
     # B-Free prefers R2 because it supports browser multipart PUT and short
@@ -1286,7 +1057,7 @@ def shared_staging_backend():
     if r2_is_configured():
         return "r2"
     backend = active_material_backend()
-    return backend if backend in {"mega", "gdrive"} else "local"
+    return backend if backend == "mega" else "local"
 
 
 def shared_staging_capability():
@@ -1296,7 +1067,7 @@ def shared_staging_capability():
         return {
             "available": True,
             "backend": backend,
-            "shared": backend in {"r2", "mega", "gdrive"},
+            "shared": backend in {"r2", "mega"},
             "namespace": "_staging/material-jobs",
         }
     except Exception as exc:
@@ -1311,16 +1082,6 @@ def _safe_staging_name(job_id: str, original_name: str) -> str:
     if not safe_id:
         raise ValueError("背景工作 ID 不合法。")
     return f"source{ext}"
-
-
-def _gdrive_staging_parent():
-    root = gdrive_find_file_in_folder(GDRIVE_FOLDER_ID, "_staging")
-    if not root:
-        root = gdrive_create_folder("_staging", GDRIVE_FOLDER_ID, {"smh_kind": "staging"})
-    jobs = gdrive_find_file_in_folder(root, "material-jobs")
-    if not jobs:
-        jobs = gdrive_create_folder("material-jobs", root, {"smh_kind": "material_job_staging"})
-    return jobs
 
 
 def upload_material_job_staging(source: Path, job_id: str, original_name: str):
@@ -1352,19 +1113,8 @@ def upload_material_job_staging(source: Path, job_id: str, original_name: str):
             _mega_free_guard(source.stat().st_size)
             folder = _mega_remote_join(_mega_root_id(), "_staging", "material-jobs", str(job_id))
             return "mega", _mega_upload_file(source, folder, name), ""
-        except Exception as exc:
-            # Keep the established MEGA-primary / GDrive-on-full contract.
-            if not (_is_mega_capacity_full_error(exc) and _mega_gdrive_failover_ready() == "gdrive"):
-                raise
-            backend = "gdrive"
-    if backend == "gdrive":
-        uploaded = gdrive_upload_file(
-            source,
-            f"{job_id}-{name}",
-            _gdrive_staging_parent(),
-            {"smh_kind": "material_job_staging", "smh_job_id": str(job_id)},
-        )
-        return "gdrive", str(uploaded["id"]), ""
+        except Exception:
+            raise
     # Local is explicitly retained for a single-process local/dev install.
     local_dir = TMP_DIR / "material-job-staging" / str(job_id)
     local_dir.mkdir(parents=True, exist_ok=True)
@@ -1386,9 +1136,6 @@ def download_material_job_staging(job: dict, target: Path):
     if backend == "mega":
         if not key: raise RuntimeError("Shared Staging 缺少 MEGA object key。")
         return mega_download_file(key, target)
-    if backend == "gdrive":
-        if not key: raise RuntimeError("Shared Staging 缺少 Google Drive object key。")
-        return gdrive_download_to_path(key, target)
     path = Path(local_path)
     if not path.is_file(): raise RuntimeError("本機開發 Shared Staging 原始檔不存在。")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -1405,8 +1152,6 @@ def material_job_staging_exists(job: dict) -> bool:
             return bool(key)
         if backend == "mega":
             return bool(key and _mega_run(["mega-ls", key], check=False, timeout=60).returncode == 0)
-        if backend == "gdrive":
-            return bool(key and gdrive_service().files().get(fileId=key, fields="id,trashed").execute().get("id"))
         return Path(job.get("stagingPath") or job.get("staging_path") or "").is_file()
     except Exception:
         return False
@@ -2031,7 +1776,7 @@ def commit_material_job_result(job: dict, result: dict):
     if existing:
         return existing
     backend = str(result.get("storageBackend") or "").lower()
-    if backend not in {"mega", "gdrive", "r2", "oci", "local"}:
+    if backend not in {"mega", "r2", "oci", "local"}:
         raise ValueError("Worker 回報的儲存後端不合法。")
     storage_key = str(result.get("storageKey") or "")[:1000]
     if backend != "local" and not storage_key:
@@ -3107,15 +2852,6 @@ def uploaded_slide_image(folder, filename):
         if not file_id: abort(404)
         try: return _mega_send_file(file_id,filename,inline=True)
         except Exception as e: return jsonify({"error":f"MEGA 讀取失敗：{e}"}),502
-    if entry.get("storageBackend") == "gdrive":
-        meta = entry.get("storageMeta") or {}
-        file_id = (meta.get("slideFiles") or {}).get(filename, "")
-        if not file_id:
-            file_id = gdrive_find_file_in_folder(entry.get("slidesPrefix", ""), filename)
-        try:
-            return gdrive_proxy_file(file_id, filename, inline=True)
-        except Exception as e:
-            return jsonify({"error": f"Google Drive 讀取失敗：{e}"}), 502
     if entry.get("storageBackend") == "oci":
         prefix = entry.get("slidesPrefix") or f"materials/{entry['id']}/slides"
         key = f"{prefix}/{filename}"
@@ -3150,11 +2886,6 @@ def download_slide(slide_id):
     if entry.get("storageBackend") == "mega":
         try: return _mega_send_file(entry.get("storageKey", ""),entry["filename"],inline=False)
         except Exception as e: return jsonify({"error":f"MEGA 下載失敗：{e}","retryable":True}),_mega_web_status(e)
-    if entry.get("storageBackend") == "gdrive":
-        try:
-            return gdrive_proxy_file(entry.get("storageKey", ""), entry["filename"], inline=False)
-        except Exception as e:
-            return jsonify({"error": f"Google Drive 下載失敗：{e}"}), 502
     if entry.get("storageBackend") == "oci":
         key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
         try:
@@ -3213,11 +2944,6 @@ def view_material(material_id):
     if entry.get("storageBackend") == "mega":
         try: return _mega_send_file(entry.get("storageKey", ""),entry["filename"],inline=True)
         except Exception as e: return jsonify({"error":f"MEGA 檢視失敗：{e}","retryable":True}),_mega_web_status(e)
-    if entry.get("storageBackend") == "gdrive":
-        try:
-            return gdrive_proxy_file(entry.get("storageKey", ""), entry["filename"], inline=True)
-        except Exception as e:
-            return jsonify({"error": f"Google Drive 檢視失敗：{e}"}), 502
     if entry.get("storageBackend") == "oci":
         key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
         try:
@@ -3246,11 +2972,7 @@ def _is_mega_capacity_full_error(exc):
 
 
 def _mega_gdrive_failover_ready():
-    """GDrive is the sole opt-in fallback, and only for MEGA capacity events."""
-    if not STORAGE_FAILOVER_ON_FULL or STORAGE_FALLBACK_BACKEND != "gdrive":
-        return ""
-    if gdrive_is_configured():
-        return "gdrive"
+    """The Google Drive capacity fallback was retired (2026-12); no failover target remains."""
     return ""
 
 
@@ -3673,11 +3395,6 @@ def api_upload_slide():
                 storage_meta.update(remote_meta or {})
             elif backend == "oci":
                 storage_key, slides_prefix = upload_material_tree_to_oci(slide_id, saved_path, out_folder, page_count)
-            elif backend == "gdrive":
-                storage_key, slides_prefix, remote_meta = upload_material_tree_to_gdrive(
-                    slide_id, saved_path, out_folder, page_count, original_name=original_name
-                )
-                storage_meta.update(remote_meta or {})
             elif backend == "r2":
                 storage_key, slides_prefix = upload_material_tree_to_r2(slide_id, saved_path, out_folder, page_count)
         except Exception as primary_error:
@@ -3698,10 +3415,7 @@ def api_upload_slide():
                 single_preview = False
             backend = fallback
             storage_key = ""; slides_prefix = ""; storage_meta.update({"failoverFrom": original_backend, "failoverReason": "primary_storage_full"})
-            if backend == "gdrive":
-                storage_key, slides_prefix, gdmeta = upload_material_tree_to_gdrive(slide_id, saved_path, out_folder, page_count, original_name=original_name)
-                storage_meta.update(gdmeta or {})
-            elif backend == "r2":
+            if backend == "r2":
                 storage_key, slides_prefix = upload_material_tree_to_r2(slide_id, saved_path, out_folder, page_count)
             elif backend == "oci":
                 storage_key, slides_prefix = upload_material_tree_to_oci(slide_id, saved_path, out_folder, page_count)
@@ -3742,7 +3456,7 @@ def api_upload_slide():
             except Exception:
                 pass
         # 雲端已成功保存後，Render 本機只扮演暫存/轉檔空間，立即清掉避免佔用磁碟。
-        if backend in {"r2", "gdrive", "oci", "mega"}:
+        if backend in {"r2", "oci", "mega"}:
             shutil.rmtree(material_dir, ignore_errors=True)
             shutil.rmtree(out_folder, ignore_errors=True)
 
@@ -3828,15 +3542,6 @@ def api_storage_status():
         error = str(e)
 
     # 只檢查目前真正使用中的雲端。舊 Google / OCI 環境變數即使仍存在，也不拖慢 MEGA 後台。
-    drive_info = None
-    drive_error = ""
-    if backend == "gdrive" and gdrive_is_configured():
-        try:
-            drive_info = gdrive_check()
-        except Exception as e:
-            drive_error = str(e)
-            if not error:
-                error = drive_error
 
     mats = list_uploaded_materials(True)
     mega_space_info = None
@@ -3864,9 +3569,6 @@ def api_storage_status():
         "fallbackBackend": STORAGE_FALLBACK_BACKEND,
         "failoverOnFull": STORAGE_FAILOVER_ON_FULL,
         "fallbackReady": bool(_fallback_backend_ready()),
-        "gdriveConfigured": gdrive_is_configured(),
-        "gdriveConnected": bool(drive_info),
-        "gdriveFolderName": (drive_info or {}).get("name", ""),
         "megaConfigured": mega_is_configured(),
         "megaFreeOnly": FREE_ONLY_MODE,
         "megaFreeLimitGb": MEGA_STORAGE_LIMIT_GB,
@@ -3881,9 +3583,8 @@ def api_storage_status():
         "materials": {
             "mega": sum(1 for m in mats if m.get("storageBackend") == "mega"),
             "oci": sum(1 for m in mats if m.get("storageBackend") == "oci"),
-            "gdrive": sum(1 for m in mats if m.get("storageBackend") == "gdrive"),
             "r2": sum(1 for m in mats if m.get("storageBackend") == "r2"),
-            "local": sum(1 for m in mats if m.get("storageBackend") not in {"mega", "oci", "gdrive", "r2"}),
+            "local": sum(1 for m in mats if m.get("storageBackend") not in {"mega", "oci", "r2"}),
         },
         "error": error,
         "cachedSeconds": STORAGE_STATUS_CACHE_SECONDS,
@@ -3891,69 +3592,6 @@ def api_storage_status():
     with _STORAGE_STATUS_LOCK:
         _STORAGE_STATUS_CACHE.update({"at": time.time(), "data": data})
     return jsonify(data)
-
-
-@app.post("/api/storage/migrate-to-gdrive")
-def api_migrate_materials_to_gdrive():
-    denied = require_admin()
-    if denied:
-        return denied
-    if not gdrive_is_configured():
-        return jsonify({"error": "Google Drive 尚未設定完成，無法搬移。請先設定 OAuth refresh token 與 GDRIVE_FOLDER_ID。"}), 400
-    try:
-        gdrive_check()
-    except Exception as e:
-        return jsonify({"error": f"Google Drive 連線/資料夾檢查失敗：{e}"}), 400
-
-    migrated, skipped, failed = 0, [], []
-    for entry in list_uploaded_materials(True):
-        old_backend = entry.get("storageBackend", "local")
-        if old_backend == "gdrive":
-            continue
-        temp_root = None
-        source = None
-        slides = None
-        try:
-            if old_backend == "r2":
-                if not r2_is_configured():
-                    raise RuntimeError("此教材在 R2，但目前 Render 未設定 R2 金鑰，無法讀出後搬移。")
-                temp_root = TMP_DIR / f"migrate-{entry['id']}-{uuid.uuid4().hex[:6]}"
-                source_dir = temp_root / "source"
-                slides = temp_root / "slides"
-                source_dir.mkdir(parents=True, exist_ok=True); slides.mkdir(parents=True, exist_ok=True)
-                ext = Path(entry.get("storageFilename") or entry.get("filename") or "source.bin").suffix or ".bin"
-                source = source_dir / f"source{ext}"
-                _download_material_from_r2(entry, source, slides)
-            else:
-                source = UPLOAD_DIR / entry["id"] / entry.get("storageFilename", "")
-                slides = UPLOADED_SLIDES_DIR / entry.get("folder", entry["id"])
-                if not source.exists():
-                    skipped.append({"id": entry["id"], "title": entry.get("title", ""), "reason": "本機原始檔不存在"})
-                    continue
-
-            key, prefix, meta = upload_material_tree_to_gdrive(
-                entry["id"], source, slides, entry.get("pageCount", 0), original_name=entry.get("filename")
-            )
-            material_repository.update_material_storage(
-                entry["id"],
-                backend="gdrive",
-                storage_key=key,
-                slides_prefix=prefix,
-                storage_meta_json=json.dumps(meta, ensure_ascii=False),
-            )
-
-            if old_backend == "r2":
-                r2_delete_prefix(f"materials/{entry['id']}/")
-            else:
-                shutil.rmtree(UPLOAD_DIR / entry["id"], ignore_errors=True)
-                shutil.rmtree(UPLOADED_SLIDES_DIR / entry.get("folder", entry["id"]), ignore_errors=True)
-            migrated += 1
-        except Exception as e:
-            failed.append({"id": entry["id"], "title": entry.get("title", ""), "reason": str(e)[:500]})
-        finally:
-            if temp_root:
-                shutil.rmtree(temp_root, ignore_errors=True)
-    return jsonify({"ok": len(failed) == 0, "migrated": migrated, "skipped": skipped, "failed": failed})
 
 
 @app.post("/api/storage/migrate-to-r2")
@@ -3966,9 +3604,6 @@ def api_migrate_materials_to_r2():
     migrated, skipped, failed = 0, [], []
     for entry in list_uploaded_materials(True):
         if entry.get("storageBackend") == "r2":
-            continue
-        if entry.get("storageBackend") == "gdrive":
-            skipped.append({"id": entry["id"], "title": entry.get("title", ""), "reason": "目前已在 Google Drive；R2 搬移工具僅處理本機教材"})
             continue
         source = UPLOAD_DIR / entry["id"] / entry.get("storageFilename", "")
         slides = UPLOADED_SLIDES_DIR / entry.get("folder", entry["id"])
@@ -4034,11 +3669,6 @@ def _material_source_to_temp(entry):
         file_id=entry.get("storageKey") or (entry.get("storageMeta") or {}).get("sourceFileId","")
         if not file_id: raise RuntimeError("此教材缺少 MEGA 原始檔 ID。")
         mega_download_file(file_id,source)
-    elif backend == "gdrive":
-        file_id = entry.get("storageKey") or (entry.get("storageMeta") or {}).get("sourceFileId", "")
-        if not file_id:
-            raise RuntimeError("此教材缺少 Google Drive 原始檔 ID。")
-        gdrive_download_to_path(file_id, source)
     elif backend == "oci":
         if not oci_is_configured():
             raise RuntimeError("此教材位於 Oracle Object Storage，但目前伺服器未設定 OCI 金鑰。")
@@ -5918,15 +5548,6 @@ def api_upload_doc_template(group_key):
             storage_key = f"doc_templates/{group_key}/{uuid.uuid4().hex}.docx"
             oci_put_file(tmp_path, storage_key, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
             storage_created = True
-        elif backend == "gdrive":
-            uploaded = gdrive_upload_file(
-                tmp_path,
-                f"word-template-{group_key}.docx",
-                GDRIVE_FOLDER_ID,
-                {"smh_kind": "doc_template", "smh_group": group_key},
-            )
-            storage_key = uploaded["id"]
-            storage_created = True
         elif backend == "r2":
             storage_key = f"doc_templates/{group_key}/{uuid.uuid4().hex}.docx"
             r2_put_file(tmp_path, storage_key, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
@@ -5999,10 +5620,6 @@ def api_download_doc_template(group_key):
         if not oci_is_configured():
             return jsonify({"error":"Oracle Object Storage 尚未設定完成，無法讀取 Word 範本"}), 503
         return redirect(oci_presigned_get(key, download_name=row["filename"], inline=True))
-    if backend == "gdrive":
-        if not gdrive_is_configured():
-            return jsonify({"error": "Google Drive 尚未設定完成，無法讀取 Word 範本"}), 503
-        return gdrive_proxy_file(key, row["filename"], inline=True)
     if backend == "r2":
         if not r2_is_configured():
             return jsonify({"error": "Cloudflare R2 尚未設定完成，無法讀取 Word 範本"}), 503
@@ -6679,9 +6296,6 @@ def _store_pgy_template(local_path: Path, template_type: str, filename: str):
             folder=_mega_remote_join(_mega_root_id(),'pgy-assessment-templates')
             _mega_ensure_dir(folder)
             return _mega_upload_file(local_path,folder,f'{template_type}-{uuid.uuid4().hex[:8]}{local_path.suffix.lower()}')
-        if b=='gdrive':
-            parent=gdrive_find_file_in_folder(GDRIVE_FOLDER_ID,'pgy-assessment-templates') or gdrive_create_folder('pgy-assessment-templates',GDRIVE_FOLDER_ID)
-            return gdrive_upload_file(local_path,f'{template_type}-{uuid.uuid4().hex[:8]}{local_path.suffix.lower()}',parent)
         if b=='oci':
             key=f'pgy_assessment_templates/{template_type}/{uuid.uuid4().hex}{local_path.suffix.lower()}'; oci_put_file(local_path,key,mimetypes.guess_type(filename)[0]); return key
         if b=='r2':
@@ -6698,7 +6312,6 @@ def _store_pgy_template(local_path: Path, template_type: str, filename: str):
 def _send_pgy_template(row, inline=True):
     backend=(row['storage_backend'] or 'local').lower(); key=row['storage_key']; filename=row['filename']
     if backend=='mega': return _mega_send_file(key,filename,inline=inline)
-    if backend=='gdrive': return gdrive_proxy_file(key,filename,inline=inline)
     if backend=='oci': return redirect(oci_presigned_get(key,download_name=filename,inline=inline),code=302)
     if backend=='r2': return redirect(r2_presigned_get(key,download_name=filename,inline=inline),code=302)
     p=Path(key); 

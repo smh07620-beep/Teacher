@@ -314,103 +314,6 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
     return data
 
 
-def migrate_materials_to_gdrive(runtime: StorageAdminRuntime) -> tuple[dict, int]:
-    """Preserve the existing local/R2 -> Google Drive migration contract."""
-    if not runtime.gdrive_is_configured():
-        return {
-            "error": "Google Drive 尚未設定完成，無法搬移。請先設定 OAuth refresh token 與 GDRIVE_FOLDER_ID。"
-        }, 400
-    try:
-        runtime.gdrive_check()
-    except Exception as exc:
-        LOGGER.warning(
-            "storage migration preflight failed backend=gdrive action=folder_check error_type=%s",
-            type(exc).__name__,
-        )
-        return {"error": f"Google Drive 連線/資料夾檢查失敗：{exc}"}, 400
-
-    paths = runtime.paths_provider()
-    migrated, skipped, failed = 0, [], []
-    for entry in material_repository.list_uploaded_materials(include_inactive=True):
-        old_backend = entry.get("storageBackend", "local")
-        if old_backend == "gdrive":
-            continue
-        temp_root = None
-        try:
-            if old_backend == "r2":
-                if not runtime.r2_is_configured():
-                    raise RuntimeError("此教材在 R2，但目前 Render 未設定 R2 金鑰，無法讀出後搬移。")
-                temp_root = paths.tmp_dir / f"migrate-{entry['id']}-{uuid.uuid4().hex[:6]}"
-                source_dir = temp_root / "source"
-                slides = temp_root / "slides"
-                source_dir.mkdir(parents=True, exist_ok=True)
-                slides.mkdir(parents=True, exist_ok=True)
-                ext = Path(entry.get("storageFilename") or entry.get("filename") or "source.bin").suffix or ".bin"
-                source = source_dir / f"source{ext}"
-                if runtime.download_material_from_r2 is None:
-                    # Preserve the current compatibility-host failure shape until
-                    # a canonical R2 tree downloader is composed at the boundary.
-                    raise NameError("name '_download_material_from_r2' is not defined")
-                runtime.download_material_from_r2(entry, source, slides)
-            else:
-                source = paths.upload_dir / entry["id"] / entry.get("storageFilename", "")
-                slides = paths.uploaded_slides_dir / entry.get("folder", entry["id"])
-                if not source.exists():
-                    skipped.append({
-                        "id": entry["id"],
-                        "title": entry.get("title", ""),
-                        "reason": "本機原始檔不存在",
-                    })
-                    continue
-
-            key, prefix, meta = runtime.upload_material_tree_to_gdrive(
-                entry["id"],
-                source,
-                slides,
-                entry.get("pageCount", 0),
-                original_name=entry.get("filename"),
-            )
-            material_repository.update_material_storage(
-                entry["id"],
-                backend="gdrive",
-                storage_key=key,
-                slides_prefix=prefix,
-                storage_meta_json=json.dumps(meta, ensure_ascii=False),
-            )
-
-            if old_backend == "r2":
-                runtime.r2_delete_prefix(f"materials/{entry['id']}/")
-            else:
-                shutil.rmtree(paths.upload_dir / entry["id"], ignore_errors=True)
-                shutil.rmtree(
-                    paths.uploaded_slides_dir / entry.get("folder", entry["id"]),
-                    ignore_errors=True,
-                )
-            migrated += 1
-        except Exception as exc:
-            LOGGER.warning(
-                "storage migration failed target=gdrive material_id=%s source_backend=%s error_type=%s",
-                str(entry.get("id") or "")[:120],
-                str(old_backend or "")[:32],
-                type(exc).__name__,
-            )
-            failed.append({
-                "id": entry["id"],
-                "title": entry.get("title", ""),
-                "reason": str(exc)[:500],
-            })
-        finally:
-            if temp_root:
-                shutil.rmtree(temp_root, ignore_errors=True)
-
-    return {
-        "ok": len(failed) == 0,
-        "migrated": migrated,
-        "skipped": skipped,
-        "failed": failed,
-    }, 200
-
-
 def migrate_materials_to_r2(runtime: StorageAdminRuntime) -> tuple[dict, int]:
     """Preserve the existing local -> R2 migration and rollback semantics."""
     if not runtime.r2_is_configured():
@@ -483,7 +386,6 @@ def migrate_materials_to_r2(runtime: StorageAdminRuntime) -> tuple[dict, int]:
 __all__ = [
     "StorageAdminRuntime",
     "build_canonical_runtime",
-    "migrate_materials_to_gdrive",
     "migrate_materials_to_r2",
     "storage_status",
 ]

@@ -69,13 +69,6 @@ def register_storage_admin_routes(
         force = request.args.get("refresh", "").strip().lower() in {"1", "true", "yes"}
         return jsonify(admin_service.storage_status(runtime, force=force))
 
-    def api_migrate_materials_to_gdrive():
-        denied = _require_admin(owner)
-        if denied:
-            return denied
-        payload, status = admin_service.migrate_materials_to_gdrive(runtime)
-        return jsonify(payload), status
-
     def api_migrate_materials_to_r2():
         denied = _require_admin(owner)
         if denied:
@@ -84,13 +77,6 @@ def register_storage_admin_routes(
         return jsonify(payload), status
 
     _bind_rule(app, "/api/storage-status", "api_storage_status", api_storage_status, ["GET"])
-    _bind_rule(
-        app,
-        "/api/storage/migrate-to-gdrive",
-        "api_migrate_materials_to_gdrive",
-        api_migrate_materials_to_gdrive,
-        ["POST"],
-    )
     _bind_rule(
         app,
         "/api/storage/migrate-to-r2",

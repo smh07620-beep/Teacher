@@ -31,32 +31,6 @@
   };
 
 
-  window.migrateMaterialsToGoogleDrive = async function(){
-    if (!confirm('要將目前尚未存於 Google Drive 的教材搬移到 Google Drive 嗎？\n\n可搬移仍存在 Render 本機的教材；若教材目前在 R2 且 R2 金鑰仍有效，也會先讀出再搬到 Google Drive。搬移成功後舊雲端/本機副本會移除，資料庫與課程/成績資料不會刪除。')) return;
-    const btn = document.getElementById('migrate-gdrive-btn');
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ 搬移到 Google Drive 中…'; }
-    try {
-      const res = await fetch('/api/storage/migrate-to-gdrive', {method:'POST', });
-      const d = await res.json().catch(()=>({}));
-      if (!res.ok) throw new Error(d.error || '搬移失敗');
-      const skipped = Array.isArray(d.skipped) ? d.skipped.length : 0;
-      const failed = Array.isArray(d.failed) ? d.failed.length : 0;
-      let msg = `Google Drive 搬移完成：成功 ${d.migrated||0} 份、略過 ${skipped} 份、失敗 ${failed} 份。`;
-      if (skipped) msg += '\n略過通常表示 Render 本機舊檔已不存在。';
-      if (failed && d.failed?.[0]?.reason) msg += `\n第一筆錯誤：${d.failed[0].reason}`;
-      alert(msg);
-      await window.renderStorageStatus(true);
-      invalidateAdminMaterialsCache();
-      await renderAdminMaterials(true);
-      await renderAdminCourseMaterialHub(true);
-      await renderSlidesGrid();
-    } catch (err) {
-      alert(`❌ ${err.message}`);
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = '🟢 搬移既有教材到 Google Drive'; }
-    }
-  };
-
   window.migrateLocalMaterialsToR2 = async function(){
     if (!confirm('要將目前仍存於本機、而且伺服器上仍存在原始檔的教材搬移到 Cloudflare R2 嗎？\n\n搬移成功後，本機教材檔會刪除；資料庫與課程/成績資料不會刪除。')) return;
     const btn = document.getElementById('migrate-r2-btn');

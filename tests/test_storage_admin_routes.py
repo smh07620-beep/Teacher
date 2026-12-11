@@ -85,7 +85,6 @@ class StorageAdminRoutesTests(unittest.TestCase):
         app = Flask(__name__)
         base = _Base(app)
         app.add_url_rule("/api/storage-status", "api_storage_status", lambda: jsonify({"legacy": True}), methods=["GET"])
-        app.add_url_rule("/api/storage/migrate-to-gdrive", "api_migrate_materials_to_gdrive", lambda: jsonify({"legacy": True}), methods=["POST"])
         app.add_url_rule("/api/storage/migrate-to-r2", "api_migrate_materials_to_r2", lambda: jsonify({"legacy": True}), methods=["POST"])
         runtime = _runtime(self.paths)
         with patch("teacher_app.storage.admin_service.material_repository.list_uploaded_materials", return_value=[]):
@@ -95,7 +94,7 @@ class StorageAdminRoutesTests(unittest.TestCase):
         self.assertNotIn("legacy", response.get_json())
         self.assertEqual(
             [rule.endpoint for rule in app.url_map.iter_rules() if rule.rule.startswith("/api/storage")],
-            ["api_storage_status", "api_migrate_materials_to_gdrive", "api_migrate_materials_to_r2"],
+            ["api_storage_status", "api_migrate_materials_to_r2"],
         )
 
     def test_direct_flask_registration_uses_request_bound_actor(self):
@@ -169,119 +168,8 @@ class StorageAdminRoutesTests(unittest.TestCase):
         self.assertIn("RuntimeError", rendered)
         self.assertNotIn("do-not-log", rendered)
 
-    def test_gdrive_configuration_and_check_errors_preserve_400_json(self):
-        app = Flask(__name__)
-        base = _Base(app)
-        register_storage_admin_routes(base, runtime=_runtime(self.paths))
-        response = app.test_client().post("/api/storage/migrate-to-gdrive")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.get_json(), {
-            "error": "Google Drive 尚未設定完成，無法搬移。請先設定 OAuth refresh token 與 GDRIVE_FOLDER_ID。"
-        })
 
-        app2 = Flask(__name__ + "2")
-        base2 = _Base(app2)
-        runtime = _runtime(
-            self.paths,
-            gdrive_is_configured=lambda: True,
-            gdrive_check=lambda: (_ for _ in ()).throw(RuntimeError("boom")),
-        )
-        register_storage_admin_routes(base2, runtime=runtime)
-        response = app2.test_client().post("/api/storage/migrate-to-gdrive")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.get_json(), {"error": "Google Drive 連線/資料夾檢查失敗：boom"})
 
-    def test_local_to_gdrive_updates_repository_then_cleans_local_tree(self):
-        entry = {
-            "id": "m1",
-            "title": "One",
-            "storageBackend": "local",
-            "storageFilename": "source.pdf",
-            "folder": "m1",
-            "pageCount": 2,
-            "filename": "original.pdf",
-        }
-        source_dir = self.paths.upload_dir / "m1"
-        slides_dir = self.paths.uploaded_slides_dir / "m1"
-        source_dir.mkdir(parents=True)
-        slides_dir.mkdir(parents=True)
-        source = source_dir / "source.pdf"
-        source.write_bytes(b"pdf")
-        seen = {}
-
-        def upload(material_id, source_path, slides_path, page_count, *, original_name):
-            seen.update({
-                "id": material_id,
-                "source": source_path,
-                "slides": slides_path,
-                "pageCount": page_count,
-                "original": original_name,
-            })
-            return "file-1", "slides-1", {"slideFormat": "png"}
-
-        runtime = _runtime(
-            self.paths,
-            gdrive_is_configured=lambda: True,
-            gdrive_check=lambda: {"name": "Teaching"},
-            upload_material_tree_to_gdrive=upload,
-        )
-        with patch("teacher_app.storage.admin_service.material_repository.list_uploaded_materials", return_value=[entry]), patch(
-            "teacher_app.storage.admin_service.material_repository.update_material_storage"
-        ) as update:
-            payload, status = admin_service.migrate_materials_to_gdrive(runtime)
-        self.assertEqual(status, 200)
-        self.assertEqual(payload, {"ok": True, "migrated": 1, "skipped": [], "failed": []})
-        self.assertEqual(seen["source"], source)
-        self.assertEqual(seen["slides"], slides_dir)
-        update.assert_called_once_with(
-            "m1",
-            backend="gdrive",
-            storage_key="file-1",
-            slides_prefix="slides-1",
-            storage_meta_json='{"slideFormat": "png"}',
-        )
-        self.assertFalse(source_dir.exists())
-        self.assertFalse(slides_dir.exists())
-
-    def test_r2_to_gdrive_uses_temp_tree_deletes_old_prefix_and_always_cleans_temp(self):
-        entry = {
-            "id": "r2-1",
-            "title": "Remote",
-            "storageBackend": "r2",
-            "storageFilename": "source.pdf",
-            "folder": "r2-1",
-            "pageCount": 1,
-            "filename": "original.pdf",
-        }
-        deleted = []
-        observed_temp_roots = []
-
-        def download(item, source, slides):
-            observed_temp_roots.append(source.parents[1])
-            source.write_bytes(b"pdf")
-            (slides / "slide-01.png").write_bytes(b"png")
-
-        runtime = _runtime(
-            self.paths,
-            gdrive_is_configured=lambda: True,
-            gdrive_check=lambda: {"name": "Teaching"},
-            r2_is_configured=lambda: True,
-            download_material_from_r2=download,
-            upload_material_tree_to_gdrive=lambda *args, **kwargs: (
-                "drive-source", "drive-slides", {"slideFormat": "png"}
-            ),
-            r2_delete_prefix=deleted.append,
-        )
-        with patch("teacher_app.storage.admin_service.material_repository.list_uploaded_materials", return_value=[entry]), patch(
-            "teacher_app.storage.admin_service.material_repository.update_material_storage"
-        ) as update:
-            payload, status = admin_service.migrate_materials_to_gdrive(runtime)
-        self.assertEqual(status, 200)
-        self.assertEqual(payload, {"ok": True, "migrated": 1, "skipped": [], "failed": []})
-        self.assertEqual(deleted, ["materials/r2-1/"])
-        update.assert_called_once()
-        self.assertEqual(len(observed_temp_roots), 1)
-        self.assertFalse(observed_temp_roots[0].exists())
 
     def test_r2_migration_preserves_skip_cleanup_and_failure_rollback(self):
         local = {

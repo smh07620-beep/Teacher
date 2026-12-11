@@ -43,8 +43,8 @@ class MegaCmdWindowsTests(unittest.TestCase):
             self.assertTrue(appmod.mega_is_configured())
 
     def test_auto_storage_does_not_hide_missing_megacmd(self):
-        with patch.object(appmod, "MATERIAL_STORAGE_BACKEND", "auto"), patch.object(appmod, "MEGA_EMAIL", "teacher@example.test"), patch.object(appmod, "MEGA_PASSWORD", "secret"), patch.object(appmod, "mega_is_configured", return_value=False), patch.object(appmod, "gdrive_is_configured", return_value=True), patch.object(appmod, "oci_is_configured", return_value=False), patch.object(appmod, "r2_is_configured", return_value=False):
-            with self.assertRaisesRegex(RuntimeError, "不會自動改用 Google Drive"):
+        with patch.object(appmod, "MATERIAL_STORAGE_BACKEND", "auto"), patch.object(appmod, "MEGA_EMAIL", "teacher@example.test"), patch.object(appmod, "MEGA_PASSWORD", "secret"), patch.object(appmod, "mega_is_configured", return_value=False), patch.object(appmod, "oci_is_configured", return_value=False), patch.object(appmod, "r2_is_configured", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "不會自動改用其他儲存區"):
                 appmod.active_material_backend()
 
     def test_command_error_is_reported_and_is_not_capacity(self):
@@ -68,31 +68,9 @@ class MegaFailoverTests(unittest.TestCase):
         self.assertFalse(appmod._is_mega_capacity_full_error(RuntimeError("MEGA 登入失敗：authentication failed")))
         self.assertFalse(appmod._is_mega_capacity_full_error(RuntimeError("MEGAcmd 執行失敗 (mega-put)：network error")))
 
-    def test_gdrive_failover_requires_flag_backend_and_connection(self):
-        with patch.object(appmod, "STORAGE_FAILOVER_ON_FULL", True), patch.object(appmod, "STORAGE_FALLBACK_BACKEND", "gdrive"), patch.object(appmod, "gdrive_is_configured", return_value=True):
-            self.assertEqual(appmod._mega_gdrive_failover_ready(), "gdrive")
-        with patch.object(appmod, "STORAGE_FAILOVER_ON_FULL", False), patch.object(appmod, "STORAGE_FALLBACK_BACKEND", "gdrive"), patch.object(appmod, "gdrive_is_configured", return_value=True):
-            self.assertEqual(appmod._mega_gdrive_failover_ready(), "")
-        with patch.object(appmod, "STORAGE_FAILOVER_ON_FULL", True), patch.object(appmod, "STORAGE_FALLBACK_BACKEND", "r2"), patch.object(appmod, "gdrive_is_configured", return_value=True):
-            self.assertEqual(appmod._mega_gdrive_failover_ready(), "")
 
-    def test_normal_mega_staging_never_calls_gdrive(self):
-        with patch.object(appmod, "shared_staging_backend", return_value="mega"), patch.object(appmod, "_mega_free_guard"), patch.object(appmod, "_mega_root_id", return_value="/root"), patch.object(appmod, "_mega_upload_file", return_value="/root/_staging/material-jobs/job/source.pptx"), patch.object(appmod, "gdrive_upload_file") as gdrive:
-            backend, key, staging_path = appmod.upload_material_job_staging(self.source, "job", "lesson.pptx")
-        self.assertEqual((backend, key, staging_path), ("mega", "/root/_staging/material-jobs/job/source.pptx", ""))
-        gdrive.assert_not_called()
 
-    def test_capacity_full_staging_uses_enabled_gdrive_only(self):
-        with patch.object(appmod, "shared_staging_backend", return_value="mega"), patch.object(appmod, "_mega_free_guard", side_effect=RuntimeError("Storage quota exceeded")), patch.object(appmod, "_mega_gdrive_failover_ready", return_value="gdrive"), patch.object(appmod, "_gdrive_staging_parent", return_value="parent"), patch.object(appmod, "gdrive_upload_file", return_value={"id": "gdrive-source"}) as gdrive:
-            backend, key, staging_path = appmod.upload_material_job_staging(self.source, "job", "lesson.pptx")
-        self.assertEqual((backend, key, staging_path), ("gdrive", "gdrive-source", ""))
-        gdrive.assert_called_once()
 
-    def test_login_or_command_error_does_not_fallback(self):
-        with patch.object(appmod, "shared_staging_backend", return_value="mega"), patch.object(appmod, "_mega_free_guard", side_effect=RuntimeError("MEGA 登入失敗：authentication failed")), patch.object(appmod, "_mega_gdrive_failover_ready", return_value="gdrive"), patch.object(appmod, "gdrive_upload_file") as gdrive:
-            with self.assertRaisesRegex(RuntimeError, "MEGA 登入失敗"):
-                appmod.upload_material_job_staging(self.source, "job", "lesson.pptx")
-        gdrive.assert_not_called()
 
     def test_worker_powershell_path_update_is_process_local(self):
         source = ROOT.joinpath("run_material_worker.ps1").read_text(encoding="utf-8")

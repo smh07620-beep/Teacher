@@ -5,7 +5,7 @@
 import unittest
 from pathlib import Path
 
-MAX_LINES = 6901
+MAX_LINES = 6514
 
 
 class LegacyHostShrinksTests(unittest.TestCase):
