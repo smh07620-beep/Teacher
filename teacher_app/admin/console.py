@@ -82,6 +82,24 @@ def _pgy_flags() -> dict[str, bool]:
         return {}
 
 
+def storage_counts() -> dict[str, int]:
+    try:
+        with common_db.read_connection() as (conn, _kind):
+            rows = common_db.fetch_all(conn, "SELECT storage_backend AS b, COUNT(*) AS n FROM materials GROUP BY storage_backend")
+        return {str(r.get("b") or "local"): int(r.get("n") or 0) for r in rows}
+    except Exception:
+        return {}
+
+
+def _storage_light() -> dict:
+    names = {"r2": "R2", "mega": "MEGA", "gdrive": "Google Drive", "oci": "Oracle 雲端", "local": "主機本地"}
+    counts = storage_counts()
+    text = "、".join(f"{names.get(k, k)} {n} 份" for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) or "沒有教材"
+    legacy = sum(n for k, n in counts.items() if k in ("gdrive", "oci"))
+    detail = f"教材存放位置：{text}。" + ("仍有教材放在 Google Drive／Oracle 雲端，搬到 R2 前不能停用這兩種。" if legacy else "")
+    return {"key": "storage", "label": "教材存放位置", "state": "ok", "detail": detail}
+
+
 def status() -> dict:
     from teacher_app.admin import health_overview
     from teacher_app.maintenance import health as maintenance_health
@@ -109,6 +127,7 @@ def status() -> dict:
         except ValueError:
             pass
     lights.append({"key": "mega", "label": "MEGA 備份", "state": mega_state, "detail": mega_detail})
+    lights.append(_storage_light())
     worst = "bad" if any(l.get("state") == "bad" for l in lights) else ("warn" if any(l.get("state") == "warn" for l in lights) else "ok")
     summary = {"ok": "一切正常。", "warn": "有項目需要留意，請看下方黃色卡片的說明。", "bad": "有服務異常，請先處理紅色卡片。"}[worst]
     return {"overall": worst, "summary": summary, "lights": lights, "checkedAt": overview.get("checkedAt"), "smtpReady": smtp_ready}
