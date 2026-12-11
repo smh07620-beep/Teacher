@@ -75,6 +75,12 @@ def register_page_routes(app, *, static_dir, current_user):
             return redirect("/login?next=%2Fplans")
         return send_from_directory(static_dir, "plans.html")
 
+    def admin_console_page():
+        # 2026-12 redesign: 系統管理（人員｜訓練計畫｜系統狀態）。
+        if not current_user():
+            return redirect("/login?next=%2Fmanage")
+        return send_from_directory(static_dir, "manage.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -106,6 +112,7 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/passport", "learner_passport_page", passport_page),
         ("/progress", "teacher_progress_page", progress_page),
         ("/plans", "training_plans_page", plans_page),
+        ("/manage", "admin_console_page", admin_console_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 

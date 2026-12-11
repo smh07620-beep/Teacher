@@ -135,3 +135,8 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 .pr-na{color:var(--ui-muted)}
 .pl-upload{display:flex;flex-wrap:wrap;gap:var(--ui-sp-3);align-items:flex-end}
 .pr-table input[type="text"],.pr-table input:not([type]){font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);min-width:12em}
+/* 系統管理（/manage） */
+.mg-layout{display:grid;gap:var(--ui-sp-4)}
+@media (min-width:1000px){.mg-layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
+.mg-editor select,.pr-tools input{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
+.mg-cards{display:grid;gap:var(--ui-sp-3);grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}

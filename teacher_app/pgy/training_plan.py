@@ -37,7 +37,13 @@ from teacher_app.common.auth import has_permission
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MAX_UPLOAD = 15 * 1024 * 1024
 STEP_PATTERNS = (("discussion", re.compile(r"討論紀錄|教學討論")), ("dops", re.compile(r"DOPS", re.I)), ("mini_cex", re.compile(r"mini[\s-]*CEX", re.I)))
-_ready = False
+_ready: set[str] = set()
+
+
+def _db_key() -> str:
+    import os
+
+    return os.environ.get("DATABASE_URL") or os.environ.get("TEACHER_SQLITE_PATH") or "default"
 
 
 class PlanError(Exception):
@@ -163,8 +169,7 @@ def diff(old: Mapping[str, Any] | None, new: Mapping[str, Any]) -> dict:
 # ---------- 資料 ----------
 
 def ensure_schema() -> None:
-    global _ready
-    if _ready:
+    if _db_key() in _ready:
         return
     with common_db.transaction() as (conn, _kind):
         conn.execute("""
@@ -175,7 +180,7 @@ def ensure_schema() -> None:
                 created_at TEXT NOT NULL, activated_at TEXT NOT NULL DEFAULT ''
             )
         """)
-    _ready = True
+    _ready.add(_db_key())
 
 
 def _row(row) -> dict | None:

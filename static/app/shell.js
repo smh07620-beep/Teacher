@@ -62,7 +62,7 @@
       manageCourses: legacy('course-materials', {area, group}),
       signing: '/evaluate',
       progress: `/progress?area=${area}&group=${group}`,
-      admin: legacy('people'),
+      admin: '/manage',
       plans: '/plans'
     };
   };

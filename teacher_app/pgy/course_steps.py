@@ -39,7 +39,13 @@ RATING_HINTS = {1: "明顯不足，需重新學習", 2: "需要大量協助", 3:
 # 教學管理者與系統管理者不能代替臨床教師評核（AGENTS.md）。
 TEACHER_ROLES = ("clinical_teacher", "group_leader")
 
-_ready = False
+_ready: set[str] = set()
+
+
+def _db_key() -> str:
+    import os
+
+    return os.environ.get("DATABASE_URL") or os.environ.get("TEACHER_SQLITE_PATH") or "default"
 
 
 class StepError(Exception):
@@ -53,8 +59,7 @@ def _now() -> str:
 
 
 def ensure_schema() -> None:
-    global _ready
-    if _ready:
+    if _db_key() in _ready:
         return
     with common_db.transaction() as (conn, _kind):
         conn.execute("""
@@ -70,7 +75,7 @@ def ensure_schema() -> None:
                 confirmed_at TEXT NOT NULL DEFAULT ''
             )
         """)
-    _ready = True
+    _ready.add(_db_key())
 
 
 def _row(record: Mapping[str, Any] | None) -> dict | None:
