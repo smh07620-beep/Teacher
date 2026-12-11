@@ -13,7 +13,6 @@ ROOT = Path(__file__).parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import app as appmod
 import material_worker
 import schema_migrations
 from teacher_app.worker import operations as worker_operations

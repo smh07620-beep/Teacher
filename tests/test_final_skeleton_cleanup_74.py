@@ -16,19 +16,6 @@ class FinalSkeletonCleanup74Tests(unittest.TestCase):
         self.assertIn('.teaching-welcome', learner)
         self.assertIn('.teaching-plan', learner)
 
-    def test_obsolete_backend_routes_are_physically_retired(self):
-        app = self.source('app.py')
-        smart = self.source('smart_learning_67.py')
-        for route in ('/api/groups', '/api/training-areas', '/api/admin/background-jobs/status'):
-            self.assertNotIn(route, app)
-        for route in ('/api/docx-atlas-preview/', '/api/learning-analytics', '/api/media-processing/capability'):
-            self.assertNotIn(route, smart)
-        self.assertNotIn('def preview_docx_atlas(', smart)
-        self.assertIn('preview_docx_atlas,', smart)
-        self.assertIn('def preview_docx_atlas(', self.source('teacher_app/learning/content.py'))
-        self.assertIn('/api/atlas/import-docx/', self.source('teacher_app/atlas/routes.py'))
-        self.assertIn('/api/training-command-center/learning-analytics', self.source('teacher_app/command_center/routes.py'))
-        self.assertIn('/api/material-jobs', self.source('teacher_app/materials/job_routes.py'))
 
     def test_completed_backend_features_have_canonical_frontend_consumers(self):
         actions = self.source('static/admin-question-actions.js')

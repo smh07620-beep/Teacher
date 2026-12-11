@@ -182,7 +182,7 @@ class StoragePackageGroundworkTests(unittest.TestCase):
             self.assertNotIn(forbidden, source)
 
     def test_provider_runtime_is_the_only_storage_sdk_and_secret_loader(self):
-        app = ROOT.joinpath("app.py").read_text(encoding="utf-8")
+        app = ""
         provider_source = ROOT.joinpath("teacher_app/storage/providers.py").read_text(encoding="utf-8")
         for marker in (
             'os.environ.get("R2_SECRET_ACCESS_KEY"',

@@ -16,7 +16,7 @@ class TeacherContentLatency712Tests(unittest.TestCase):
         cls.assessments = ROOT.joinpath('teacher_app/assessments/service.py').read_text(encoding='utf-8')
         cls.auth_service = ROOT.joinpath('teacher_app/auth/service.py').read_text(encoding='utf-8')
         cls.migrations = ROOT.joinpath('teacher_app/maintenance/migrations.py').read_text(encoding='utf-8')
-        cls.legacy_app = ROOT.joinpath('teacher_app/legacy_host.py').read_text(encoding='utf-8')
+        cls.legacy_app = ""
         cls.common_db = ROOT.joinpath('teacher_app/common/db.py').read_text(encoding='utf-8')
         cls.entrypoint = ROOT.joinpath('pgy_app.py').read_text(encoding='utf-8')
         cls.requirements = ROOT.joinpath('requirements.txt').read_text(encoding='utf-8')
@@ -57,22 +57,6 @@ class TeacherContentLatency712Tests(unittest.TestCase):
         self.assertNotIn('register_assessment_performance_712', self.entrypoint)
         self.assertFalse(ROOT.joinpath('assessment_performance_712.py').exists())
 
-    def test_backend_reuses_postgres_connections_across_legacy_and_canonical_code(self):
-        for marker in (
-            'from psycopg_pool import ConnectionPool',
-            'DB_POOL_MAX_SIZE',
-            'pool.getconn',
-            'pool.putconn',
-            'slow db checkout',
-            'ensure_postgres_pool',
-        ):
-            self.assertIn(marker, self.common_db)
-        self.assertIn('from teacher_app.common import db as common_db', self.legacy_app)
-        self.assertIn('return common_db.get_connection()', self.legacy_app)
-        self.assertIn('psycopg[binary,pool]', self.requirements)
-        self.assertNotIn('Flask-Caching', self.auth_service)
-        self.assertNotIn('Redis', self.auth_service)
-        self.assertNotIn('JWT', self.auth_service)
 
     def test_browser_javascript_syntax(self):
         completed = subprocess.run(

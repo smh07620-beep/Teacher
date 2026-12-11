@@ -4,7 +4,7 @@ This repository is the PGY / medical laboratory technologist training and assess
 
 ## Current architecture
 
-- Production Flask composition is owned by `teacher_app.factory.create_app()` and exposed by the thin `pgy_app:app` WSGI shim. Root `app.py` / `teacher_app.legacy_host` are compatibility surfaces only and must not receive new product ownership.
+- Production Flask composition is owned by `teacher_app.factory.create_app()` and exposed by the thin `pgy_app:app` WSGI shim. The old root `app.py` / `teacher_app/legacy_host.py` were deleted in 2026-12 (production never imported them); do not recreate them. Tests that need the old scratch tables use `tests/legacy_schema.py`.
 - Backend domain logic lives under canonical `teacher_app/` packages. Frontend is under `static/`; `system-admin.js` is a compatibility/state shell and new product logic belongs in the responsibility-specific admin/runtime modules.
 - `user_accounts` and authorization use the canonical roles below while continuing to normalize historical `learner`, `teacher`, and `manager` values for old accounts/data.
 - Existing server-side role validation and frontend role labels must preserve legacy-account compatibility without reintroducing legacy authorization as the source of truth.

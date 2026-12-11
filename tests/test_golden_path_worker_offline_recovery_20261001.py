@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import app as appmod
+import legacy_schema as appmod
 import pgy_app
 import schema_migrations
 from teacher_app.auth import service as auth_service

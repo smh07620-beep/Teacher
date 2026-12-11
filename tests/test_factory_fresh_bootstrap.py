@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from teacher_app import legacy_host
 from teacher_app.factory import create_app
 
 
@@ -40,11 +39,11 @@ class FactoryFreshBootstrapTests(unittest.TestCase):
         def forbidden(*_args, **_kwargs):
             raise AssertionError("legacy bootstrap helper must not be called")
 
-        patches = [
-            patch.object(legacy_host, name, side_effect=forbidden)
-            for name in LEGACY_BOOTSTRAP_NAMES
-            if hasattr(legacy_host, name)
-        ]
+        # 2026-12: teacher_app/legacy_host.py was deleted; the factory must
+        # still bootstrap on its own, and the legacy module must stay absent.
+        import importlib.util
+        self.assertIsNone(importlib.util.find_spec("teacher_app.legacy_host"))
+        patches = []
         db_patch = patch("teacher_app.common.db.get_connection", side_effect=self.connect)
         db_patch.start()
         self.addCleanup(db_patch.stop)

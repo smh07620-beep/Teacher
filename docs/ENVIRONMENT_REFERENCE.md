@@ -6,16 +6,13 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 
 | Variable | Default (literal) | Read by | In `.local-worker.env.example` | In `render.yaml` |
 |---|---|---|---|---|
-| `ADMIN_KEY` |  | `teacher_app/auth/elevation.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
-| `AI_CLASSIFY_TIMEOUT_SECONDS` | `12` | `teacher_app/legacy_host.py`, `teacher_app/materials/classification.py` |  |  |
+| `ADMIN_KEY` |  | `teacher_app/auth/elevation.py`, `teacher_app/config.py` |  | yes |
+| `AI_CLASSIFY_TIMEOUT_SECONDS` | `12` | `teacher_app/materials/classification.py` |  |  |
 | `AI_DEIDENTIFICATION_ENABLED` | `true` | `teacher_app/common/privacy.py` | yes | yes |
 | `AI_EXTERNAL_MEDIA_ALLOWED` | `false` | `teacher_app/common/privacy.py` | yes | yes |
 | `AI_EXTERNAL_PROCESSING_ENABLED` | `true` | `teacher_app/common/privacy.py`, `teacher_app/config.py` | yes | yes |
 | `AI_FREE_FALLBACK_ENABLED` | `True` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `AI_IMAGE_MODEL` | `meta-llama/llama-4-scout-17b-16e-instruc` | `teacher_app/assessments/ai_runtime.py` |  |  |
-| `AI_MAX_MATERIALS` | `4` | `teacher_app/legacy_host.py` |  | yes |
-| `AI_MAX_QUESTIONS` | `15` | `teacher_app/legacy_host.py` |  | yes |
-| `AI_MEDIA_MAX_MB` | `300` | `teacher_app/legacy_host.py` |  | yes |
 | `AI_PRESENTATION_ALLOW_LOCAL_STORAGE` | `false` | `teacher_app/materials/ai_presentation_routes.py`, `teacher_app/materials/ai_presentation_storage.py` | yes |  |
 | `AI_PRESENTATION_ARTIFACT_MAX_MB` | `50` | `teacher_app/materials/ai_presentation_routes.py` |  |  |
 | `AI_PRESENTATION_AUTO_PICTURES` | `true` | `teacher_app/materials/ai_presentation_runtime.py` |  |  |
@@ -24,7 +21,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `AI_PRESENTATION_JOB_STALE_SECONDS` | `1800` | `teacher_app/materials/ai_presentation_jobs.py` | yes |  |
 | `AI_PRESENTATION_STORAGE_BACKEND` |  | `teacher_app/materials/ai_presentation_storage.py`, `teacher_app/materials/ai_video_storage.py` | yes |  |
 | `AI_PRESENTATION_TEMPLATE_MAX_MB` | `25` | `teacher_app/materials/ai_presentation_routes.py` |  |  |
-| `AI_PROVIDER` | `groq` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` (+1) | yes | yes |
+| `AI_PROVIDER` | `groq` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/config.py`, `teacher_app/testing/deterministic_ai_provider.py` | yes | yes |
 | `AI_QUESTION_JOB_LOCK_MINUTES` | `20` | `teacher_app/assessments/runtime_question_routes.py` |  |  |
 | `AI_QUESTION_JOB_MAX_ACTIVE_PER_USER` | `3` | `teacher_app/assessments/ai_jobs.py` |  |  |
 | `AI_QUESTION_JOB_MAX_ACTIVE_TOTAL` | `20` | `teacher_app/assessments/ai_jobs.py` |  |  |
@@ -34,7 +31,6 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `AI_QUESTION_WORKER_POLL_SECONDS` | `2` | `ai_question_worker.py` | yes |  |
 | `AI_QUESTION_WORKER_RECOVERY_SECONDS` | `300` | `ai_question_worker.py` | yes |  |
 | `AI_RATE_LIMIT_RETRY_SECONDS` | `25` | `teacher_app/assessments/free_ai_fallback.py` |  |  |
-| `AI_SOURCE_MAX_CHARS` | `50000` | `teacher_app/legacy_host.py` |  | yes |
 | `AI_TEMP_PURGE_ENABLED` | `true` | `teacher_app/maintenance/retention.py` |  |  |
 | `AI_TEMP_RETENTION_HOURS` |  | `teacher_app/maintenance/retention.py` |  |  |
 | `AI_TTS_PROVIDER` |  | `teacher_app/materials/media_audio_runtime.py` | yes | yes |
@@ -42,7 +38,6 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `AI_VIDEO_ALLOW_LOCAL_STORAGE` |  | `teacher_app/materials/ai_video_storage.py` | yes |  |
 | `AI_VIDEO_CACHE_DIR` |  | `teacher_app/materials/ai_video_runtime.py` |  |  |
 | `AI_VIDEO_FALLBACK_TO_R2` |  | `teacher_app/materials/ai_video_storage.py` | yes |  |
-| `AI_VIDEO_FRAME_COUNT` | `3` | `teacher_app/legacy_host.py` |  | yes |
 | `AI_VIDEO_JOB_MAX_ACTIVE_PER_USER` | `1` | `teacher_app/materials/ai_video_jobs.py` | yes |  |
 | `AI_VIDEO_JOB_MAX_ACTIVE_TOTAL` | `3` | `teacher_app/materials/ai_video_jobs.py` | yes |  |
 | `AI_VIDEO_JOB_MAX_ATTEMPTS` | `3` | `teacher_app/materials/ai_video_jobs.py` |  |  |
@@ -75,7 +70,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `BACKUP_MAX_UPLOAD_MB` | `100` | `teacher_app/maintenance/backup_routes.py` |  | yes |
 | `CSP_ENFORCE` | `false` | `teacher_app/common/security.py` |  | yes |
 | `CSRF_ORIGIN_CHECK` | `true` | `teacher_app/common/security.py` |  | yes |
-| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` (+3) | yes | yes |
+| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/maintenance/mega_backup.py` (+2) | yes | yes |
 | `DB_POOL_MAX_SIZE` |  | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_MIN_SIZE` | `1` | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_TIMEOUT_SECONDS` | `5.0` | `teacher_app/common/db.py` |  |  |
@@ -84,20 +79,20 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `EMAIL_REMINDER_TIME_BUDGET_SECONDS` | `900` | `teacher_app/notifications/reminders.py` |  |  |
 | `EXAM_GATE_ENABLED` | `1` | `teacher_app/learning/gate.py` |  |  |
 | `FFMPEG_PATH` |  | `teacher_app/materials/ai_video_runtime.py` |  |  |
-| `FREE_ONLY_MODE` | `True` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/assessments/question_runtime.py`, `teacher_app/legacy_host.py` (+3) | yes | yes |
+| `FREE_ONLY_MODE` | `True` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/assessments/question_runtime.py`, `teacher_app/materials/media_audio_runtime.py` (+2) | yes | yes |
 | `GDRIVE_CHUNK_MB` | `8` | `teacher_app/storage/providers.py` |  |  |
 | `GDRIVE_CLIENT_ID` |  | `teacher_app/storage/providers.py` | yes | yes |
 | `GDRIVE_CLIENT_SECRET` |  | `teacher_app/storage/providers.py` | yes | yes |
 | `GDRIVE_FOLDER_ID` |  | `teacher_app/storage/providers.py` | yes | yes |
 | `GDRIVE_REFRESH_TOKEN` |  | `teacher_app/storage/providers.py` | yes | yes |
 | `GDRIVE_TOKEN_URI` | `https://oauth2.googleapis.com/token` | `teacher_app/storage/providers.py` |  | yes |
-| `GEMINI_API_KEY` |  | `teacher_app/assessments/ai_runtime.py`, `teacher_app/legacy_host.py` | yes | yes |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/legacy_host.py` | yes | yes |
-| `GROQ_API_KEY` |  | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/classification.py` (+1) | yes | yes |
+| `GEMINI_API_KEY` |  | `teacher_app/assessments/ai_runtime.py` | yes | yes |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | `teacher_app/assessments/ai_runtime.py` | yes | yes |
+| `GROQ_API_KEY` |  | `teacher_app/config.py`, `teacher_app/materials/classification.py`, `teacher_app/testing/deterministic_ai_provider.py` | yes | yes |
 | `GROQ_BATCH_GAP_SECONDS` | `40` | `teacher_app/assessments/free_ai_fallback.py` |  |  |
-| `GROQ_MODEL` | `qwen/qwen3.8-27b` | `teacher_app/legacy_host.py`, `teacher_app/materials/classification.py` | yes | yes |
+| `GROQ_MODEL` | `qwen/qwen3.8-27b` | `teacher_app/materials/classification.py` | yes | yes |
 | `GROQ_TOKENS_PER_MINUTE` | `8000` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/materials/media_script_runtime.py` |  |  |
-| `GROQ_TRANSCRIBE_MODEL` | `whisper-large-v3-turbo` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/legacy_host.py` | yes | yes |
+| `GROQ_TRANSCRIBE_MODEL` | `whisper-large-v3-turbo` | `teacher_app/assessments/ai_runtime.py` | yes | yes |
 | `GUNICORN_THREADS` | `4` | `teacher_app/common/db.py` |  |  |
 | `HF_HOME` |  | `ai_question_worker.py`, `teacher_app/materials/media_audio_runtime.py` | yes |  |
 | `HF_HUB_CACHE` |  | `teacher_app/materials/media_audio_runtime.py` |  |  |
@@ -121,15 +116,13 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `LOCAL_WHISPER_MODEL` | `small` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` | `5` | `teacher_app/common/security.py` |  | yes |
 | `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `900` | `teacher_app/common/security.py` |  | yes |
-| `MATERIAL_BACKGROUND_JOBS` | `True` | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/job_runtime.py` (+1) |  | yes |
+| `MATERIAL_BACKGROUND_JOBS` | `True` | `teacher_app/config.py`, `teacher_app/materials/job_runtime.py`, `teacher_app/worker/operations.py` |  | yes |
 | `MATERIAL_CLEANUP_INTERVAL_SECONDS` |  | `teacher_app/common/throttle.py` |  |  |
-| `MATERIAL_DIRECT_UPLOAD_ENABLED` | `false` | `teacher_app/legacy_host.py`, `teacher_app/worker/web_runtime.py` |  | yes |
-| `MATERIAL_DIRECT_UPLOAD_MAX_MB` | `2048` | `teacher_app/legacy_host.py`, `teacher_app/worker/web_runtime.py` |  | yes |
+| `MATERIAL_DIRECT_UPLOAD_ENABLED` | `False` | `teacher_app/worker/web_runtime.py` |  | yes |
+| `MATERIAL_DIRECT_UPLOAD_MAX_MB` | `2048` | `teacher_app/worker/web_runtime.py` |  | yes |
 | `MATERIAL_FFMPEG_TIMEOUT_SECONDS` | `1800` | `material_worker.py`, `teacher_app/worker/media_transcode_compat.py` |  |  |
-| `MATERIAL_JOB_MAX_ATTEMPTS` | `3` | `teacher_app/legacy_host.py`, `teacher_app/materials/job_runtime.py`, `teacher_app/worker/web_runtime.py` |  | yes |
-| `MATERIAL_JOB_POLL_SECONDS` | `2` | `teacher_app/legacy_host.py` |  | yes |
-| `MATERIAL_JOB_RETENTION_HOURS` | `72` | `teacher_app/legacy_host.py` |  | yes |
-| `MATERIAL_JOB_STALE_SECONDS` | `1800` | `teacher_app/legacy_host.py`, `teacher_app/worker/web_runtime.py` |  | yes |
+| `MATERIAL_JOB_MAX_ATTEMPTS` | `3` | `teacher_app/materials/job_runtime.py`, `teacher_app/worker/web_runtime.py` |  | yes |
+| `MATERIAL_JOB_STALE_SECONDS` | `1800` | `teacher_app/worker/web_runtime.py` |  | yes |
 | `MATERIAL_LIBREOFFICE_PROFILE_DIR` |  | `teacher_app/worker/libreoffice_warm.py` | yes |  |
 | `MATERIAL_LIBREOFFICE_WARM_ENABLED` | `True` | `teacher_app/storage/worker_runtime.py` | yes |  |
 | `MATERIAL_LIBREOFFICE_WARM_STARTUP_SECONDS` | `15` | `teacher_app/storage/worker_runtime.py` | yes |  |
@@ -137,43 +130,43 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `MATERIAL_MEDIA_MAX_DURATION_SECONDS` | `14400` | `material_worker.py` |  |  |
 | `MATERIAL_MEDIA_MAX_HEIGHT` | `2160` | `material_worker.py` |  |  |
 | `MATERIAL_MEDIA_MAX_WIDTH` | `4096` | `material_worker.py` |  |  |
-| `MATERIAL_PDF_LINEARIZE` | `true` | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  | yes |
+| `MATERIAL_PDF_LINEARIZE` | `True` | `teacher_app/storage/worker_runtime.py` |  | yes |
 | `MATERIAL_POWERPOINT_COM_PREVIEW_ENABLED` | `True` | `material_worker.py` | yes |  |
 | `MATERIAL_POWERPOINT_COM_TIMEOUT_SECONDS` | `60` | `material_worker.py` | yes |  |
 | `MATERIAL_POWERPOINT_PREVIEW_LONG_EDGE` | `1920` | `material_worker.py` | yes |  |
-| `MATERIAL_PREVIEW_CACHE_MB` | `512` | `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
-| `MATERIAL_PREVIEW_CACHE_TTL_SECONDS` | `21600` | `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
-| `MATERIAL_PREVIEW_OPTIMIZE` | `true` | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  | yes |
-| `MATERIAL_SHARED_STAGING_BACKEND` | `auto` | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/staging_runtime.py` |  | yes |
-| `MATERIAL_SINGLE_PREVIEW` | `true` | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  | yes |
+| `MATERIAL_PREVIEW_CACHE_MB` | `512` | `teacher_app/config.py` |  | yes |
+| `MATERIAL_PREVIEW_CACHE_TTL_SECONDS` | `21600` | `teacher_app/config.py` |  | yes |
+| `MATERIAL_PREVIEW_OPTIMIZE` | `True` | `teacher_app/storage/worker_runtime.py` |  | yes |
+| `MATERIAL_SHARED_STAGING_BACKEND` | `auto` | `teacher_app/config.py`, `teacher_app/materials/staging_runtime.py` |  | yes |
+| `MATERIAL_SINGLE_PREVIEW` | `True` | `teacher_app/storage/worker_runtime.py` |  | yes |
 | `MATERIAL_SLIDE_DPI` | `170` | `teacher_app/storage/worker_runtime.py` | yes |  |
-| `MATERIAL_SLIDE_FORMAT` | `webp` | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  | yes |
+| `MATERIAL_SLIDE_FORMAT` | `webp` | `teacher_app/storage/worker_runtime.py` |  | yes |
 | `MATERIAL_STORAGE` | `/var/data/materials` | `teacher_app/config.py` |  | yes |
-| `MATERIAL_STORAGE_BACKEND` | `auto` | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` | yes | yes |
+| `MATERIAL_STORAGE_BACKEND` | `auto` | `teacher_app/config.py`, `teacher_app/storage/worker_runtime.py` | yes | yes |
 | `MATERIAL_SYNC_UPLOAD_ENABLED` | `false` | `teacher_app/materials/sync_upload_routes.py` |  | yes |
 | `MATERIAL_TEXT_INDEX_MAX_CHARS` | `5000000` | `material_worker.py` |  |  |
 | `MATERIAL_VIDEO_HARDWARE_ACCELERATION` | `True` | `teacher_app/worker/media_acceleration.py` | yes |  |
 | `MATERIAL_VIDEO_HARDWARE_ENCODER` | `auto` | `teacher_app/worker/media_acceleration.py` | yes |  |
 | `MATERIAL_WEBP_METHOD` | `4` | `teacher_app/storage/worker_runtime.py` | yes |  |
-| `MATERIAL_WEBP_QUALITY` | `88` | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  | yes |
+| `MATERIAL_WEBP_QUALITY` | `88` | `teacher_app/storage/worker_runtime.py` |  | yes |
 | `MATERIAL_WEB_BYTE_UPLOAD_ENABLED` | `False` | `teacher_app/materials/job_runtime.py` |  | yes |
 | `MATERIAL_WEB_BYTE_UPLOAD_MAX_MB` | `25` | `teacher_app/config.py` |  | yes |
 | `MATERIAL_WORKER_ALLOW_INSECURE_LOCALHOST` | `False` | `material_worker.py` |  |  |
 | `MATERIAL_WORKER_AUTO_UPDATE` | `False` | `material_worker.py` | yes |  |
-| `MATERIAL_WORKER_ENABLED` | `True` | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/job_runtime.py` (+1) |  | yes |
+| `MATERIAL_WORKER_ENABLED` | `True` | `teacher_app/config.py`, `teacher_app/materials/job_runtime.py`, `teacher_app/worker/operations.py` |  | yes |
 | `MATERIAL_WORKER_HEARTBEAT_SECONDS` | `30` | `material_worker.py` | yes |  |
 | `MATERIAL_WORKER_HTTP_RATE_LIMIT_PER_MINUTE` | `120` | `teacher_app/worker/routes.py` |  |  |
 | `MATERIAL_WORKER_HTTP_TIMEOUT` | `120` | `material_worker.py` |  |  |
 | `MATERIAL_WORKER_ID` |  | `ai_question_worker.py`, `material_worker.py` | yes |  |
 | `MATERIAL_WORKER_POLL_SECONDS` | `2` | `material_worker.py` | yes |  |
-| `MATERIAL_WORKER_TOKEN` |  | `material_worker.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` (+2) | yes | yes |
+| `MATERIAL_WORKER_TOKEN` |  | `material_worker.py`, `teacher_app/config.py`, `teacher_app/worker/ai_remote.py` (+1) | yes | yes |
 | `MATERIAL_WORKER_UPDATE_INTERVAL_HOURS` |  | `material_worker.py` |  |  |
 | `MATERIAL_WORKER_UPDATE_INTERVAL_MINUTES` |  | `material_worker.py` | yes |  |
 | `MATERIAL_WORKER_UPDATE_STATE_PATH` |  | `material_worker.py` |  |  |
-| `MATERIAL_WORKER_URL_TTL_SECONDS` | `900` | `teacher_app/legacy_host.py`, `teacher_app/worker/web_runtime.py` |  |  |
-| `MAX_DOC_TEMPLATE_MB` | `20` | `teacher_app/legacy_host.py`, `teacher_app/materials/template_runtime.py` |  | yes |
-| `MAX_PGY_TEMPLATE_MB` | `20` | `teacher_app/legacy_host.py`, `teacher_app/pgy/template_runtime.py` |  | yes |
-| `MAX_UPLOAD_MB` | `250` | `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
+| `MATERIAL_WORKER_URL_TTL_SECONDS` | `900` | `teacher_app/worker/web_runtime.py` |  |  |
+| `MAX_DOC_TEMPLATE_MB` | `20` | `teacher_app/materials/template_runtime.py` |  | yes |
+| `MAX_PGY_TEMPLATE_MB` | `20` | `teacher_app/pgy/template_runtime.py` |  | yes |
+| `MAX_UPLOAD_MB` | `250` | `teacher_app/config.py` |  | yes |
 | `MEDIA_AUDIO_JOB_MAX_ACTIVE_PER_USER` | `1` | `teacher_app/materials/media_audio_jobs.py` |  |  |
 | `MEDIA_AUDIO_JOB_MAX_ACTIVE_TOTAL` | `5` | `teacher_app/materials/media_audio_jobs.py` |  |  |
 | `MEDIA_AUDIO_JOB_MAX_PER_MINUTE` | `2` | `teacher_app/materials/media_audio_jobs.py` |  |  |
@@ -214,9 +207,9 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `OLLAMA_ENABLED` | `False` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `OLLAMA_MODEL` | `qwen3:4b` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
-| `OPENAI_API_KEY` |  | `teacher_app/assessments/ai_runtime.py`, `teacher_app/legacy_host.py` |  |  |
-| `OPENAI_MODEL` | `gpt-5.6-luna` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/legacy_host.py` |  |  |
-| `PATH` |  | `teacher_app/legacy_host.py`, `teacher_app/storage/worker_runtime.py` |  |  |
+| `OPENAI_API_KEY` |  | `teacher_app/assessments/ai_runtime.py` |  |  |
+| `OPENAI_MODEL` | `gpt-5.6-luna` | `teacher_app/assessments/ai_runtime.py` |  |  |
+| `PATH` |  | `teacher_app/storage/worker_runtime.py` |  |  |
 | `POWERSHELL_EXE` | `powershell.exe` | `material_worker.py` |  |  |
 | `PRODUCTION_REQUIRE_SECRET` | `false` | `teacher_app/common/security.py`, `teacher_app/config.py` |  | yes |
 | `PROGRAMDATA` |  | `ai_question_worker.py`, `teacher_app/materials/media_audio_runtime.py`, `teacher_app/worker/libreoffice_warm.py` |  |  |
@@ -236,11 +229,11 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `RENDER_GIT_COMMIT` |  | `teacher_app/frontend/assets.py`, `teacher_app/maintenance/health.py`, `teacher_app/materials/media_audio_routes.py` |  |  |
 | `RESPONSE_COMPRESSION` | `true` | `teacher_app/frontend/compression.py` |  |  |
 | `RESPONSE_COMPRESSION_BROTLI` | `true` | `teacher_app/frontend/compression.py` |  |  |
-| `SECRET_KEY` |  | `teacher_app/common/security.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
+| `SECRET_KEY` |  | `teacher_app/common/security.py`, `teacher_app/config.py` |  | yes |
 | `SENTRY_DSN` |  | `teacher_app/maintenance/error_reporting.py` |  | yes |
 | `SENTRY_ENVIRONMENT` |  | `teacher_app/maintenance/error_reporting.py` |  | yes |
 | `SENTRY_SAMPLE_RATE` |  | `teacher_app/maintenance/error_reporting.py` |  |  |
-| `SESSION_COOKIE_SECURE` | `false` | `teacher_app/common/security.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
+| `SESSION_COOKIE_SECURE` | `false` | `teacher_app/common/security.py`, `teacher_app/config.py` |  | yes |
 | `SESSION_HOURS` | `12` | `teacher_app/common/security.py` |  | yes |
 | `SMOKE_REQUIRE_WORKERS` |  | `tools/production_worker_check.py` |  |  |
 | `SMTP_FROM` |  | `teacher_app/admin/console.py`, `teacher_app/auth/self_service.py` |  | yes |
@@ -249,10 +242,10 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `SMTP_PORT` | `587` | `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_STARTTLS` | `true` | `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_USERNAME` |  | `teacher_app/auth/self_service.py` |  | yes |
-| `SOFFICE_PATH` | `soffice` | `teacher_app/legacy_host.py`, `teacher_app/materials/classification.py`, `teacher_app/materials/upload_analysis.py` (+1) |  |  |
-| `STORAGE_FAILOVER_ON_FULL` | `false` | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/staging_runtime.py` (+3) |  | yes |
-| `STORAGE_FALLBACK_BACKEND` |  | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/materials/staging_runtime.py` (+3) |  | yes |
-| `STORAGE_STATUS_CACHE_SECONDS` | `30` | `teacher_app/legacy_host.py`, `teacher_app/storage/admin_service.py` |  |  |
+| `SOFFICE_PATH` | `soffice` | `teacher_app/materials/classification.py`, `teacher_app/materials/upload_analysis.py`, `teacher_app/storage/worker_runtime.py` |  |  |
+| `STORAGE_FAILOVER_ON_FULL` | `False` | `teacher_app/config.py`, `teacher_app/materials/staging_runtime.py`, `teacher_app/materials/sync_runtime.py` (+2) |  | yes |
+| `STORAGE_FALLBACK_BACKEND` |  | `teacher_app/config.py`, `teacher_app/materials/staging_runtime.py`, `teacher_app/materials/sync_runtime.py` (+2) |  | yes |
+| `STORAGE_STATUS_CACHE_SECONDS` | `30` | `teacher_app/storage/admin_service.py` |  |  |
 | `STUDENT_LEAN_ASSETS` | `1` | `teacher_app/frontend/assets.py` |  |  |
 | `SUPABASE_DB_LIMIT_BYTES` |  | `teacher_app/admin/health_overview.py` |  |  |
 | `TEACHER_BASE_URL` |  | `ai_question_worker.py`, `material_worker.py`, `teacher_app/worker/ai_remote.py` (+1) | yes |  |

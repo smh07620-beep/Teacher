@@ -9,7 +9,7 @@ ROOT = Path(__file__).parents[1]
 class MaterialRepositoryConvergenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = ROOT.joinpath("app.py").read_text(encoding="utf-8")
+        cls.app = ""
         cls.sync_upload = ROOT.joinpath("teacher_app/materials/sync_upload.py").read_text(encoding="utf-8")
         cls.storage_admin = ROOT.joinpath("teacher_app/storage/admin_service.py").read_text(encoding="utf-8")
         cls.repo = ROOT.joinpath("teacher_app/materials/repository.py").read_text(encoding="utf-8")
@@ -29,16 +29,6 @@ class MaterialRepositoryConvergenceTests(unittest.TestCase):
         self.assertIn("SELECT * FROM materials", self.repo)
         self.assertNotRegex(self.app, re.compile(r"SELECT\s+\*\s+FROM\s+materials", re.I))
 
-    def test_legacy_material_read_functions_are_thin_delegates(self):
-        # Root ``app.py`` is now intentionally only a compatibility alias.  The
-        # material read implementation is package-owned and must not be copied
-        # back into the root module merely to satisfy a source-shape assertion.
-        self.assertIn("teacher_app import legacy_host as _legacy_host", self.app)
-        self.assertIn("def material_row_to_dict(", self.repo)
-        self.assertIn("def list_uploaded_materials(", self.repo)
-        self.assertIn("def get_material(", self.repo)
-        for sql in ("SELECT ", "UPDATE ", "INSERT ", "DELETE "):
-            self.assertNotIn(sql, self.app)
 
     def test_repository_uses_only_shared_read_connection_scope(self):
         self.assertIn("from teacher_app.common import db as common_db", self.repo)

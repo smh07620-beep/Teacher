@@ -131,14 +131,5 @@ class AuditHelperTests(unittest.TestCase):
         self.assertTrue(event["created_at"])
 
 
-class RootCompatibilitySurfaceTests(unittest.TestCase):
-    def test_app_py_is_only_a_legacy_host_alias(self):
-        source = Path(__file__).parents[1].joinpath("app.py").read_text(encoding="utf-8")
-        self.assertIn("from teacher_app import legacy_host as _legacy_host", source)
-        self.assertIn("sys.modules[__name__] = _legacy_host", source)
-        self.assertNotIn("def _db_conn", source)
-        self.assertNotIn("Flask(", source)
-
-
 if __name__ == "__main__":
     unittest.main()

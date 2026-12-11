@@ -29,9 +29,6 @@ class ExamResultsPerExamTests(unittest.TestCase):
         row.pop("quiz_title")
         self.assertEqual(record_to_dict(row)["quizTitle"], "")
 
-    def test_legacy_host_serializer_also_exposes_quiz_title(self):
-        source = (ROOT / "teacher_app" / "legacy_host.py").read_text(encoding="utf-8")
-        self.assertIn('r["quizTitle"] = str(r.get("quiz_title", "") or "")', source)
 
     def test_results_screen_has_exam_filter_and_taipei_time(self):
         data = (ROOT / "static" / "admin-results-data.js").read_text(encoding="utf-8")

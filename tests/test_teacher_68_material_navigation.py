@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
 
-import app as legacy_app
+import legacy_schema as legacy_app
 import pgy_app
 from smart_learning_67 import auto_index_material
 from teacher_app.learning.routes import auto_index_material as canonical_auto_index

@@ -8,7 +8,7 @@ ROOT = Path(__file__).parents[1]
 class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = ROOT.joinpath("app.py").read_text(encoding="utf-8")
+        cls.app = ""
         cls.entrypoint = ROOT.joinpath("pgy_app.py").read_text(encoding="utf-8")
         cls.storage = ROOT.joinpath("teacher_app/materials/storage.py").read_text(encoding="utf-8")
         cls.provider_storage = ROOT.joinpath("teacher_app/storage/providers.py").read_text(encoding="utf-8")

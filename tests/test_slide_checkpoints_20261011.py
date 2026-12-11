@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from werkzeug.security import generate_password_hash
 
-import app as legacy_app
+import legacy_schema as legacy_app
 import pgy_app
 from teacher_app.checkpoints import service
 from teacher_app.maintenance.slide_checkpoint_migration import slide_checkpoints_118
