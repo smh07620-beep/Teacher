@@ -81,3 +81,25 @@ class AdminConsoleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SignatureTests(AdminConsoleTests):
+    def test_signature_roundtrip(self):
+        import base64
+        import io
+
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new("RGB", (60, 20), "white").save(buffer, "PNG")
+        image = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+        client = self.client_as("new1")
+        self.assertEqual(client.put("/api/account/signature", json={"image": "data:image/png;base64,AAAA"}).status_code, 400)
+        self.assertEqual(client.put("/api/account/signature", json={"image": image}).status_code, 200)
+        self.assertEqual(client.get("/api/account/signature").get_json()["image"], image)
+        self.assertEqual(self.client_as("sys1").get("/api/account/signature").get_json()["image"], "")
+        client.delete("/api/account/signature")
+        self.assertEqual(client.get("/api/account/signature").get_json()["image"], "")
+        profile = client.get("/api/account/profile").get_json()["user"]
+        self.assertIn("pgyLearner", profile)
+        self.assertNotIn("permissions", profile)

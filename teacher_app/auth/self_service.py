@@ -45,6 +45,14 @@ def register_account_self_service(app):
         data=service.public_user(row,include_roles=True)
         data["email"]=str(row.get("email") or "")
         data["emailNotifications"]=bool(row.get("email_notifications",True))
+        try:
+            from teacher_app.command_center import audience
+            from teacher_app.learning.page_routes import GROUP_LABELS
+            data["pgyLearner"]=audience.is_pgy_learner(data)
+            data["preferredGroupLabel"]=GROUP_LABELS.get(data.get("preferredGroup") or "", data.get("preferredGroup") or "")
+        except Exception:
+            pass
+        data.pop("permissions",None)
         return jsonify({"user":data})
 
     @app.patch("/api/account/profile")

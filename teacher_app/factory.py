@@ -207,6 +207,8 @@ def _register_production(app: Flask) -> Flask:
     app = register_training_plan_routes(app)
     from teacher_app.admin.console import register_admin_console
     app = register_admin_console(app)
+    from teacher_app.auth.signature import register_signature_routes
+    app = register_signature_routes(app)
     app = register_learning_assignment_routes(app)
     app = register_course_feedback_routes(app)
     app = register_saved_learning_routes(app)

@@ -140,3 +140,6 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 @media (min-width:1000px){.mg-layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}}
 .mg-editor select,.pr-tools input{font:inherit;font-size:15px;padding:6px 8px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
 .mg-cards{display:grid;gap:var(--ui-sp-3);grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+/* 帳號設定 */
+.ac-sign{width:100%;max-width:600px;aspect-ratio:3/1;border:1px dashed var(--ui-line);border-radius:var(--ui-r-lg);background:var(--ui-surface);touch-action:none}
+.ac-locked{color:var(--ui-muted)}
