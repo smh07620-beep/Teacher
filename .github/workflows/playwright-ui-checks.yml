@@ -96,10 +96,6 @@ jobs:
           TEACHER_UI_BASE_URL: http://127.0.0.1:4173
         run: npx playwright test tests/playwright/reader-checkpoints-1017.spec.js --reporter=line --workers=1
 
-      - name: AI video voice preview (narration picker in the optional section)
-        env:
-          TEACHER_UI_BASE_URL: http://127.0.0.1:4173
-
       - name: Word to atlas wizard (two steps)
         env:
           TEACHER_UI_BASE_URL: http://127.0.0.1:4173

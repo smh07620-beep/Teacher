@@ -30,19 +30,10 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
   const status=await api(page,'/api/ai-videos/status',null,'GET');
   expect(status.storage).toMatchObject({backend:'r2',requestedBackend:'mega',fallbackUsed:true});
   expect(status.ready).toBe(true);
-  await page.waitForFunction(()=>Boolean(window.TeacherWorkspace1014?.openMedia));
-  await page.evaluate(()=>window.TeacherWorkspace1014.openMedia());
-  await page.locator('#teacher-media-tab-video-1018').click();
-  await expect(page.locator('#teacher-ai-video-presentation-1015')).toContainText(ppt.title);
-  await page.locator('#teacher-ai-video-presentation-1015').selectOption(ppt.id);
-  const requirements=page.locator('#teacher-ai-video-requirements-1032');
-  if (await requirements.count()) await requirements.locator('summary').click();
-  await page.locator('#teacher-ai-video-voice-1015').selectOption('zf_002');
-  const createdResponse=page.waitForResponse(r=>r.url().endsWith('/api/ai-videos/generate')&&r.request().method()==='POST');
-  await page.locator('#teacher-ai-video-generate-1015').click();
-  const queued=await(await createdResponse).json();expect(queued.jobId).toBeTruthy();
+  // 2026-12: the in-app AI video authoring screen was retired; .mp4 export is a
+  // background Worker job, so this path drives the same canonical API directly.
+  const queued=await api(page,'/api/ai-videos/generate',{presentationId:ppt.id,voice:'zf_002'});expect(queued.jobId).toBeTruthy();
   const result=await job(page,'/api/ai-videos/jobs',queued.jobId);
-  const card=page.locator(`[data-video-id="${result.videoId}"]`);await expect(card).toBeVisible({timeout:30000});
   const list=await api(page,`/api/ai-presentations/${ppt.id}/videos`,null,'GET');
   const video=list.videos.find(v=>v.id===result.videoId);
   expect(video).toMatchObject({artifactMimeType:'video/mp4',ttsProvider:'kokoro-local',ttsModel:'deterministic-kokoro-stub',ttsVoice:'zf_002',presentationId:ppt.id,presentationSha256:ppt.artifactSha256});
@@ -57,9 +48,6 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
   expect(['text-fallback','libreoffice-headless']).toContain(video.frameRenderer);
   expect(video.renderMetrics.ttsSegmentCount).toBe(video.timeline.length);
   expect(video.renderMetrics.ffmpegSegmentCount).toBe(video.timeline.length);
-  await expect(card.locator(`a[href="${video.previewUrl}"]`)).toContainText('MP4');
-  await expect(card.locator(`a[href="${video.vttUrl}"]`)).toContainText('VTT');
-  await expect(card.locator(`a[href="${video.srtUrl}"]`)).toContainText('SRT');
   const captions=await page.evaluate(async v=>({vtt:await(await fetch(v.vttUrl)).text(),srt:await(await fetch(v.srtUrl)).text()}),video);
   expect(captions.vtt).toContain('WEBVTT');expect(captions.vtt).toContain('-->');expect(captions.srt).toContain('-->');
 
@@ -81,9 +69,8 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
   expect(ranged.headers()['content-range']).toMatch(/^bytes 0-\d+\/\d+$/);
   expect((await ranged.body()).length).toBeGreaterThan(0);
 
-  // Follow the real UI preview link, not a synthetic response or fake player.
-  const popupPromise=page.waitForEvent('popup');await card.locator(`a[href="${video.previewUrl}"]`).click();
-  const popup=await popupPromise;await popup.waitForLoadState('domcontentloaded');
+  // Open the real authenticated preview route in its own page.
+  const popup=await page.context().newPage();await popup.goto(previewHref);await popup.waitForLoadState('domcontentloaded');
   const player=popup.locator('video');
   await expect(player).toBeVisible();
   expect(new URL(popup.url()).pathname).toContain('/ai-videos/artifacts/');
@@ -114,11 +101,8 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
     }
   }
   await popup.close();
-  const approveResponse=page.waitForResponse(r=>r.url().endsWith(`/api/ai-videos/${video.id}/approve`));
-  await card.locator('[data-video-action="approve"]').click();expect((await(await approveResponse).json()).video.status).toBe('approved');
-  const publishResponse=page.waitForResponse(r=>r.url().endsWith(`/api/ai-videos/${video.id}/publish`));
-  await card.locator('[data-video-action="publish"]').click();
-  const published=await(await publishResponse).json();expect(published.video.status).toBe('published');
+  expect((await api(page,`/api/ai-videos/${video.id}/approve`,{})).video.status).toBe('approved');
+  const published=await api(page,`/api/ai-videos/${video.id}/publish`,{});expect(published.video.status).toBe('published');
   expect(published.publicationReceipt.receiptKey).toBeTruthy();
   expect(published.publicationReceipt.receipt).toMatchObject({videoId:video.id,artifactBackend:'r2',artifactStorageKey:key,artifactSha256:video.artifactSha256,artifactMimeType:'video/mp4'});
   expect(published.materialDerivative).toMatchObject({type:'video',derivativeId:video.id,materialId:'e2e-source'});
@@ -126,5 +110,4 @@ test('Video: approved PPT → real Worker/FFmpeg → MP4/captions → browser re
   const derivative=versions.flatMap(v=>v.derivatives||[]).find(d=>d.derivativeId===video.id);
   expect(derivative).toBeTruthy();
   expect(JSON.stringify(derivative)).toContain(video.artifactSha256);
-  await page.locator('#teacher-ai-video-refresh-1015').click();await expect(card).toContainText('published');
 });
