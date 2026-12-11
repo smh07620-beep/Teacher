@@ -33,26 +33,6 @@ class FinalSkeletonCleanup74Tests(unittest.TestCase):
         self.assertNotIn('adminPayloadFromQuestionEditor', review)
         self.assertGreater(frontend.index('/review-links-66.js'), frontend.index('/admin-question-actions.js'))
 
-    def test_legacy_admin_ownership_moved_to_canonical_modules(self):
-        legacy = self.source('static/system-admin.js')
-        owners = {
-            'static/admin-course-material.js': 'renderAdminCourseMaterialHub',
-            'static/admin-question-bank.js': 'quizCategoryCardHTML',
-            'static/admin-people.js': 'renderAdminUserAccounts',
-            'static/admin-system.js': 'renderAdminSystemStatus',
-            'static/admin-exam-settings.js': 'difficultyLabel',
-            'static/admin-results-export.js': 'exportRecordToWord',
-            'static/learner-result-chart.js': 'renderCategoryChart',
-            'static/learner-exam-controls.js': 'resetCurrentQuiz',
-        }
-        for path, symbol in owners.items():
-            self.assertIn(symbol, self.source(path))
-            self.assertNotIn(f'function {symbol}(', legacy)
-        self.assertNotIn('getAdminKey', legacy)
-        self.assertNotIn('X-Admin-Key', legacy)
-        self.assertNotIn('cachedTemplateBuffer', legacy)
-        self.assertNotIn('pendingExportRecordIndex', legacy)
-        self.assertNotIn('pendingDocTemplateUploadGroup', legacy)
 
 
 if __name__ == '__main__':

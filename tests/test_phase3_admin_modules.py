@@ -51,40 +51,9 @@ class Phase3AdminModuleSplitTests(unittest.TestCase):
         self.assertNotIn('localStorage.setItem', source)
         self.assertNotIn('sessionStorage.setItem', source)
 
-    def test_people_module_is_loaded_after_course_material_override(self):
-        frontend = self.body_assets()
-        course_pos = frontend.index('/admin-course-material.js')
-        people_pos = frontend.index('/admin-people.js')
-        self.assertLess(course_pos, people_pos)
 
-    def test_people_module_preserves_profile_editor_contracts(self):
-        source = ROOT.joinpath('static/admin-people.js').read_text(encoding='utf-8')
-        for name in ('adminProfileTags','adminUserRoleSummary','ensureAdminUserEditor','adminSyncProfileTagChecks','adminSetProfileTag','openAdminUserEditor','closeAdminUserEditor','saveAdminUserEditor','resetAdminUserPassword','toggleAdminUserAccount'):
-            self.assertIn(f'window.{name}', source)
-        self.assertIn('/api/users/${encodeURIComponent(username)}', source)
-        self.assertIn('/training-audience', source)
-        self.assertIn("method:'PATCH'", source)
-        self.assertIn('professionalTitle', source)
-        self.assertIn('responsibilityTags', source)
-        self.assertIn('pgyLearner', source)
-        self.assertIn("body:JSON.stringify({password:String(password)})", source)
-        self.assertIn("body:JSON.stringify({active:enable})", source)
 
-    def test_people_profile_metadata_never_becomes_rbac_input(self):
-        source = ROOT.joinpath('static/admin-people.js').read_text(encoding='utf-8')
-        self.assertIn('不參與 RBAC 判斷', source)
-        self.assertIn('不會授予教師簽核、組長複核或管理權限', source)
-        self.assertNotIn('professionalTitle===', source)
-        self.assertNotIn('responsibilityTags.includes', source)
-        self.assertNotIn('pgyLearner===', source)
-        self.assertNotIn('localStorage.setItem', source)
-        self.assertNotIn('sessionStorage.setItem', source)
 
-    def test_announcements_module_is_loaded_after_people_override(self):
-        frontend = self.body_assets()
-        people_pos = frontend.index('/admin-people.js')
-        announcements_pos = frontend.index('/admin-announcements.js')
-        self.assertLess(people_pos, announcements_pos)
 
     def test_announcements_module_preserves_admin_global_contracts(self):
         source = ROOT.joinpath('static/admin-announcements.js').read_text(encoding='utf-8')

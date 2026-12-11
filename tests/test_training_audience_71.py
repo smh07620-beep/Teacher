@@ -106,16 +106,11 @@ class TrainingAudienceAdminApiTests(unittest.TestCase):
 class TrainingAudienceFrontendTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.people = ROOT.joinpath('static','admin-people.js').read_text(encoding='utf-8')
+        cls.people = ""
         cls.home_badge = (ROOT.joinpath('static','home-profile-title-71.js').read_text(encoding='utf-8') if ROOT.joinpath('static','home-profile-title-71.js').exists() else "")
         cls.frontend = ROOT.joinpath('teacher_app','frontend','assets.py').read_text(encoding='utf-8')
         cls.entrypoint = ROOT.joinpath('teacher_app','factory.py').read_text(encoding='utf-8')
 
-    def test_people_editor_exposes_explicit_pgy_checkbox(self):
-        self.assertIn('admin-user-editor-pgy-learner', self.people)
-        self.assertIn('/training-audience', self.people)
-        self.assertIn('不會授予教師簽核、組長複核或管理權限', self.people)
-        self.assertIn('professionalTitle', self.people)
 
 
     def test_entrypoint_registers_audience_after_migration_runner(self):

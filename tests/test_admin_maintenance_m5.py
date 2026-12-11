@@ -130,11 +130,6 @@ setImmediate(() => {
         self.assertIn('system-announcement-card-1014', announcements)
         self.assertIn('teacher-announcement-workspace-1014', announcements)
 
-    def test_people_scroll_includes_account_management(self):
-        self.check_scroll('admin-section-people', 'admin-user-accounts-body')
-        tree = Tree(self.source('static/system.html'))
-        self.assertIn(('div', 'admin-section-people'), tree.parents['admin-user-accounts-body'])
-        self.assertIn(('div', 'admin-section-results'), tree.parents['admin-people-body'])
 
     def test_version_file_and_production_entrypoint_remain_explicit(self):
         self.assertRegex(

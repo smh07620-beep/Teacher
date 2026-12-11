@@ -27,7 +27,10 @@ async function logout(page) {
   await page.evaluate(async () => {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
   });
-  await page.goto(`${baseURL}/login`, { waitUntil: 'domcontentloaded' });
+  // The page may react to the sign-out itself (the shell sends the user to /login);
+  // a second navigation is harmless and avoids a navigation race.
+  await page.goto(`${baseURL}/login`, { waitUntil: 'domcontentloaded' }).catch(() => page.waitForTimeout(500));
+  if (!page.url().endsWith('/login')) await page.goto(`${baseURL}/login`, { waitUntil: 'domcontentloaded' });
 }
 
 test('GP-07 dual-role account switches learner and teacher personas without system leakage', async ({ page }) => {
@@ -63,39 +66,27 @@ test('GP-07 dual-role account switches learner and teacher personas without syst
 });
 
 test('GP-08 system administrator provisions scoped teacher who gets only canonical permissions', async ({ page }) => {
+  // 2026-12 redesign: people are managed on /manage (the old people workspace redirects there).
   await login(page, 'gp08admin', '/system?admin=1&workspace=people&persona=system');
-  await page.waitForURL(url => url.searchParams.get('workspace') === 'people', { timeout: 15000, waitUntil: 'domcontentloaded' });
-  const peopleRuntime = await page.evaluate(() => ({
-    peoplePanel: document.getElementById('admin-section-people')?.outerHTML?.slice(0, 5000) || null,
-    createPanel: document.getElementById('admin-user-create-panel')?.outerHTML || null,
-    ensureType: typeof window.ensureAdminUserCreatePanel,
-    renderType: typeof window.renderAdminPeople,
-    adminPeopleScript: [...document.scripts].some(script => String(script.src || '').includes('/admin-people.js')),
-  }));
-  console.log('GP08_RUNTIME', JSON.stringify(peopleRuntime));
-  await expect(page.locator('#admin-user-create-panel')).toBeAttached({ timeout: 15000 });
-
-  const panel = page.locator('#admin-user-create-panel');
-  await panel.evaluate(node => {
-    if ('open' in node) node.open = true;
-    node.classList.remove('hidden');
-  });
-  await page.locator('#admin-user-username').fill('gp08target');
-  await page.locator('#admin-user-password').fill(fixturePassword);
-  await page.locator('#admin-user-name').fill('GP08 臨床教師');
-  await page.locator('#admin-user-empid').fill('GP0801');
-  await page.locator('#admin-user-role').selectOption('clinical_teacher');
-  await page.locator('#admin-user-area').selectOption('internal');
-  await page.locator('#admin-user-group').selectOption('grpBio');
-
-  await page.evaluate(async () => {
-    if (typeof window.createAdminUserAccount !== 'function') {
-      throw new Error('canonical account creation UI function is unavailable');
-    }
-    await window.createAdminUserAccount();
-  });
-  await expect(page.locator('#admin-user-status')).toContainText(/建立|新增|完成|成功/, { timeout: 15000 });
-  await expect(page.locator('#admin-user-accounts-body')).toContainText('gp08target', { timeout: 15000 });
+  await page.waitForURL(url => url.pathname === '/manage', { timeout: 15000, waitUntil: 'domcontentloaded' });
+  await page.locator('[data-mg-new]').click();
+  const form = page.locator('[data-mg-form]');
+  await form.locator('input[name="name"]').fill('GP08 臨床教師');
+  await form.locator('input[name="empId"]').fill('GP08TARGET');
+  await form.locator('select[name="preferredGroup"]').selectOption('grpBio');
+  await form.locator('input[name="roles"][value="student"]').uncheck();
+  await form.locator('input[name="roles"][value="clinical_teacher"]').check();
+  await form.getByRole('button', { name: '儲存' }).click();
+  await expect(page.locator('[role="status"]')).toContainText('已儲存', { timeout: 15000 });
+  await expect(page.locator('table')).toContainText('GP08TARGET');
+  // Set a known password through the editor so the next step can sign in.
+  await page.locator('[data-mg-edit="gp08target"]').click();
+  await page.locator('[data-mg-form] input[name="password"]').fill(fixturePassword);
+  await page.locator('[data-mg-form]').getByRole('button', { name: '儲存' }).click();
+  await expect(page.locator('[data-mg-form]')).toHaveCount(0, { timeout: 15000 });
+  await expect(page.locator('[role="status"]')).toContainText('已儲存', { timeout: 15000 });
+  // Let the list refresh finish so its response cannot re-issue the old session cookie after logout.
+  await page.waitForLoadState('networkidle');
 
   await logout(page);
   await login(page, 'gp08target');
@@ -105,7 +96,6 @@ test('GP-08 system administrator provisions scoped teacher who gets only canonic
   const target = await targetResponse.json();
   expect(target.user.role).toBe('clinical_teacher');
   expect(target.user.roles).toContain('clinical_teacher');
-  expect(target.user.preferredArea).toBe('internal');
   expect(target.user.preferredGroup).toBe('grpBio');
 
   // 2026-12 redesign: teacher tools come from the floating button; no 系統管理 for a clinical teacher.

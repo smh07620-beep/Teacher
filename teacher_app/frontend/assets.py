@@ -54,7 +54,6 @@ ASSET_MANIFEST = {
         "body": (
             "/system-csp-actions.js",
             "/pgy-workflow.js",
-            "/roles-signing-66.js",
             "/maintenance-64.js",
             "/workspace-shell-70.js",
             "/teacher-workspace-1014.js",
@@ -83,7 +82,6 @@ ASSET_MANIFEST = {
             "/teacher-overdue-1017.js",
             "/admin-course-material.js",
             "/admin-compliance-91.js",
-            "/admin-people.js",
             "/admin-announcements.js",
             "/admin-system.js",
             "/admin-competency-matrix-92.js",
@@ -161,7 +159,7 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "admin-workspace", "admin-results-data", "admin-results-workspace",
     "admin-exam-settings", "admin-doc-templates", "admin-pgy-assessments",
     "admin-results", "admin-course-material", "admin-compliance-91",
-    "admin-people", "admin-announcements", "admin-system",
+    "admin-announcements", "admin-system",
     "admin-competency-matrix-92", "admin-materials", "admin-question-bank",
     "admin-quiz-materials", "admin-question-editor-ui", "admin-question-actions",
     "admin-jobs", "admin-material-upload", "admin-ai-questions",
@@ -178,7 +176,7 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "teacher-interface-convergence-1014", "teacher-ai-media-studio-1018",
     "teacher-ai-media-controls-1023", "teacher-assignment-experience-1014", "teacher-action-queue-1024",
     "teacher-learners-p2", "teacher-course-tracking-f2", "maintenance-64",
-    "roles-signing-66", "content-audience-1014", "course-wizard-681",
+    "content-audience-1014", "course-wizard-681",
 ))
 
 

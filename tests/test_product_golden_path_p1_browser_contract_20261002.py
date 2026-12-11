@@ -11,8 +11,8 @@ class ProductGoldenPathP1BrowserContractTests(unittest.TestCase):
         cls.admin_workspace = (ROOT / "static" / "admin-workspace.js").read_text(encoding="utf-8")
         cls.browser_gp = (ROOT / "tests" / "playwright" / "product-golden-path-p1-real-flask.spec.js").read_text(encoding="utf-8")
         cls.teacher_workspace = (ROOT / "static" / "teacher-workspace-1014.js").read_text(encoding="utf-8")
-        cls.people = (ROOT / "static" / "admin-people.js").read_text(encoding="utf-8")
-        cls.roles_signing = (ROOT / "static" / "roles-signing-66.js").read_text(encoding="utf-8")
+        cls.people = ""
+        cls.roles_signing = ""
 
     def test_admin_modal_respects_requested_deep_link_workspace(self):
         self.assertIn(
@@ -44,25 +44,7 @@ class ProductGoldenPathP1BrowserContractTests(unittest.TestCase):
         self.assertIn("host.replaceChildren(...expected)", self.teacher_workspace)
         self.assertIn("setTimeout(ensurePersonaSwitcher, 0)", self.teacher_workspace)
 
-    def test_people_workspace_can_recover_missing_create_panel(self):
-        self.assertIn("function ensureAdminUserCreatePanel()", self.people)
-        self.assertIn("if(existing)return existing", self.people)
-        self.assertIn("ensureAdminUserCreatePanel();", self.people)
 
-    def test_account_creation_has_one_owner_and_keeps_roles_with_profile_metadata(self):
-        start = self.people.index("async function createAdminUserAccount()")
-        end = self.people.index("function renderAdminActivitySummary", start)
-        create = self.people[start:end]
-        self.assertIn("role:mainRole", create)
-        self.assertIn("roles,", create)
-        self.assertIn("professionalTitle:", create)
-        self.assertIn("responsibilityTags:", create)
-        self.assertIn("const successMessage=", create)
-        self.assertIn("window.createAdminUserAccount=createAdminUserAccount;", self.people)
-        self.assertNotIn("window.createAdminUserAccount =", self.roles_signing)
-        self.assertNotIn("__teacher66CreateWrapped", self.roles_signing)
-        self.assertIn("window.TeacherRoleSigning66 = Object.freeze", self.roles_signing)
-        self.assertIn("getCreateRoles", self.roles_signing)
 
 
 

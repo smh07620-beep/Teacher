@@ -42,7 +42,7 @@ class Phase3LAdminResultsWorkspaceTests(unittest.TestCase):
         self.assertIn("📊 歷次考核成績", self.results)
 
     def test_teacher_scoring_reuses_raw_records_for_activity_and_keeps_action_indexes_aligned(self):
-        self.assertIn("window.renderAdminActivitySummary?.(records)", self.results)
+        self.assertIn("renderAdminActivitySummary(records);", self.results)
         self.assertIn("return records.filter(isScoringRecord)", self.results)
         data = (ROOT / "static" / "admin-results-data.js").read_text(encoding="utf-8")
         self.assertIn("adminRecords=window.AdminResultsMode.filterRecords(adminRecords)", data)

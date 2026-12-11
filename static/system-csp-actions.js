@@ -49,9 +49,9 @@
     'openEssayReview','openExternalMaterialCreateDrawer','openMaterial','openQuestionImage','openQuizMaterialLinker',
     'openTeacherContentExam','openTeachingMaterials','previewCurrentExam','publishCurrentExam','examPrimaryAction','adminCancelInlineQuestionEditor','readerMaterialSearch',
     'prepareMaterialVersionUpload','publishMaterialVersion','rebuildMaterialIndex','recommendAiMaterials','renderAdminAnnouncements','renderAdminCourseMaterialHub',
-    'renderAdminMaterials','renderAdminPeople','renderAdminPgyAssessments','renderAdminQuizCategories','renderAdminSystemStatus',
-    'renderAdminTable','renderAdminUserAccounts','renderCourseOverview','renderFilteredQuestionList','renderFormalAtlas',
-    'renderMaterialJobs','renderStorageStatus','resetAdminUserPassword','resetCurrentQuiz',
+    'renderAdminMaterials','renderAdminPgyAssessments','renderAdminQuizCategories','renderAdminSystemStatus',
+    'renderAdminTable','renderCourseOverview','renderFilteredQuestionList','renderFormalAtlas',
+    'renderMaterialJobs','renderStorageStatus','resetCurrentQuiz',
     'retryMaterialJob','reviewCurrentExam','saveAdminUserEditor','saveExamSettings','saveQuizMaterialLinks',
     'openExamRemediationMaterials','restartExamAfterRemediation',
     'scrollToFirstFlagged','scrollToFirstUnanswered','searchTeachingResources','selectEssay','selectFill','selectOption','selectMulti',
@@ -60,7 +60,7 @@
     'switchDynamicCategory','switchLearningModule','switchTeacherMode','syncExamDrawModeUI','syncGlobalLearningSearch',
     'teacher78FilterQuizCategories','teacher78LoadMoreQuizCategories','teacher78SetQuizStatus','teachingCloseEditor',
     'teachingEditCourse','teachingFinishReading','teachingNextMaterial','teachingSaveCourse','toggleAdminAnnouncement',
-    'toggleAdminMaterial','toggleAdminModal','toggleAdminUserAccount','toggleAiMaterialSelection','loadAiMaterialOptions','toggleAtlasFullscreen','viewMaterialVersions',
+    'toggleAdminMaterial','toggleAdminModal','toggleAiMaterialSelection','loadAiMaterialOptions','toggleAtlasFullscreen','viewMaterialVersions',
     'toggleFlag','toggleReaderMore','renderSlidesGrid','examPagerStep','readerGoToCourse','openAdminAccessDiagnosis','adminHealthOverview','toggleReaderPages','toggleReaderFill','toggleMediaFullscreen','toggleQuizQuestionsPanel','toggleSlideFullscreen','updateAdminMaterialTypeFields',
     'updateManualQuestionType','atlasHotspotPick','atlasHotspotZoom','scenarioPick','openSlideCheckpointEditor'
   ]);

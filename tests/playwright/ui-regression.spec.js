@@ -305,7 +305,7 @@ test('Worker notification action cannot land on assessment or AI authoring', asy
   });
 
   await page.setViewportSize({ width: 430, height: 932 });
-  await open(page, '/system?admin=1&workspace=people&persona=system');
+  await open(page, '/system?admin=1&workspace=system&persona=system');
   const center = page.locator('#notification-center-71');
   await expect(center).toBeVisible({ timeout: 10000 });
   await center.locator('summary').click();

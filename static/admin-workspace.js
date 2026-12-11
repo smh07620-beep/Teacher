@@ -219,10 +219,8 @@
 
     if (name === 'word') return switchSection('word', force);
     if (name === 'people') {
-      await switchSection('people', true);
-      window.ensureAdminUserCreatePanel?.();
-      await window.renderAdminPeople?.(force);
-      window.ensureAdminUserCreatePanel?.();
+      // 2026-12: 人員管理搬到新的系統管理頁。
+      window.location.assign('/manage?tab=people');
       return;
     }
     if (name === 'system') {

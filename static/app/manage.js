@@ -10,24 +10,28 @@
 
   const main = document.getElementById('main');
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+  // 可複選：同一人可同時是臨床教師與學員（雙重身分）。系統管理者與教學管理者分開，不互相帶出。
   const ROLES = [
-    ['student', '學員', ['student']],
-    ['clinical_teacher', '臨床教師', ['clinical_teacher']],
-    ['group_leader', '組長', ['group_leader']],
-    ['admin', '管理者', ['education_admin', 'system_admin']],
-    ['auditor', '稽核（唯讀）', ['auditor']],
+    ['student', '學員'],
+    ['clinical_teacher', '臨床教師'],
+    ['group_leader', '組長'],
+    ['education_admin', '管理者'],
+    ['system_admin', '系統管理者'],
+    ['auditor', '稽核（唯讀）'],
   ];
+  const SENIORITY = ['system_admin', 'education_admin', 'group_leader', 'clinical_teacher', 'auditor', 'student'];
   const STATE_CLASS = {ok: 'ui-status-done', warn: 'ui-status-wait', bad: 'ui-status-late'};
   const params = new URLSearchParams(location.search);
   const state = {tab: params.get('tab') || 'people', people: [], groups: [], me: '', filter: 'all', query: '', editing: null, records: null, status: null, message: ''};
 
+  const rolesOf = person => [...new Set((person.roles && person.roles.length ? person.roles : [person.role || 'student']))];
   const roleKey = person => {
-    const roles = person.roles || [person.role];
+    const roles = rolesOf(person);
     if (roles.includes('education_admin') || roles.includes('system_admin')) return 'admin';
     for (const key of ['group_leader', 'clinical_teacher', 'auditor']) if (roles.includes(key)) return key;
     return 'student';
   };
-  const roleLabel = person => (ROLES.find(r => r[0] === roleKey(person)) || ROLES[0])[1];
+  const roleLabel = person => rolesOf(person).map(r => (ROLES.find(x => x[0] === r) || [r, r])[1]).join('、');
   const groupLabel = id => (state.groups.find(g => g.id === id) || {label: id || '—'}).label;
 
   async function api(url, options = {}) {
@@ -58,7 +62,8 @@
     if (!p) return '';
     const isNew = !p.username;
     const records = state.records;
-    const roleOptions = ROLES.map(([key, label]) => `<option value="${key}" ${roleKey(p) === key ? 'selected' : ''}>${label}</option>`).join('');
+    const mine = rolesOf(p);
+    const roleOptions = ROLES.map(([key, label]) => `<label class="ui-small"><input type="checkbox" name="roles" value="${key}" ${mine.includes(key) ? 'checked' : ''}> ${label}</label>`).join(' ');
     const groupOptions = state.groups.map(g => `<option value="${esc(g.id)}" ${p.preferredGroup === g.id ? 'selected' : ''}>${esc(g.label)}</option>`).join('');
     let removal = '';
     if (!isNew && p.username !== state.me) {
@@ -72,7 +77,7 @@
         <label class="ev-field">姓名<input name="name" required value="${esc(p.name || '')}"></label>
         <label class="ev-field">工號${isNew ? '（帳號預設用工號）' : ''}<input name="empId" required value="${esc(p.empId || '')}"></label>
         <label class="ev-field">組別<select name="preferredGroup">${groupOptions}</select></label>
-        <label class="ev-field">角色<select name="role">${roleOptions}</select></label>
+        <fieldset class="ev-row"><legend>角色（可複選，例如臨床教師同時是學員）</legend><div class="pr-tools">${roleOptions}</div></fieldset>
         <label class="ui-small"><input type="checkbox" name="pgyLearner" ${p.pgyLearner ? 'checked' : ''}> PGY 學員</label>
         ${isNew ? '<p class="ui-small ui-muted">預設密碼為工號；首次登入只會提示「建議修改預設密碼」，不強制。</p>' : `<label class="ev-field">重設密碼（不改請留空）<input name="password" type="password" autocomplete="new-password"></label>`}
         <div class="pr-tools"><button class="ui-btn ui-btn-primary" type="submit">儲存</button><button class="ui-btn" type="button" data-mg-close>取消</button></div>
@@ -140,16 +145,19 @@
   }
 
   async function openEditor(username) {
-    state.editing = state.people.find(p => p.username === username) || null;
+    // 先查好有沒有紀錄再畫編輯框，避免畫兩次把已輸入的內容洗掉。
     state.records = null;
+    try { state.records = await api(`/api/users/${encodeURIComponent(username)}/records-summary`); } catch (_error) { /* 沒有紀錄資訊時只顯示停用 */ }
+    state.editing = state.people.find(p => p.username === username) || null;
     render();
-    try { state.records = await api(`/api/users/${encodeURIComponent(username)}/records-summary`); render(); } catch (_error) { /* 沒有紀錄資訊時只顯示停用 */ }
   }
 
   async function save(form) {
     const p = state.editing;
-    const role = ROLES.find(r => r[0] === form.elements.role.value) || ROLES[0];
-    const body = {name: form.elements.name.value.trim(), empId: form.elements.empId.value.trim(), preferredGroup: form.elements.preferredGroup.value, role: role[2][0], roles: role[2]};
+    const picked = [...form.querySelectorAll('input[name="roles"]:checked')].map(input => input.value);
+    if (!picked.length) throw new Error('請至少勾選一個角色。');
+    const roles = SENIORITY.filter(role => picked.includes(role));
+    const body = {name: form.elements.name.value.trim(), empId: form.elements.empId.value.trim(), preferredGroup: form.elements.preferredGroup.value, role: roles[0], roles};
     let username = p.username;
     if (!username) {
       username = body.empId.toLowerCase();

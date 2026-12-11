@@ -16,7 +16,7 @@ class AdminWorkspaceInformationArchitecture681Tests(unittest.TestCase):
         cls.system = ROOT.joinpath("static", "admin-system.js").read_text(encoding="utf-8")
         cls.announcements = ROOT.joinpath("static", "admin-announcements.js").read_text(encoding="utf-8")
         cls.questions = ROOT.joinpath("static", "admin-question-bank.js").read_text(encoding="utf-8")
-        cls.people = ROOT.joinpath("static", "admin-people.js").read_text(encoding="utf-8")
+        cls.people = ""
         cls.csp = ROOT.joinpath("static", "system-csp-actions.js").read_text(encoding="utf-8")
 
     def test_course_workspace_is_browse_first_with_compact_scope_toolbar(self):
@@ -72,21 +72,6 @@ class AdminWorkspaceInformationArchitecture681Tests(unittest.TestCase):
         self.assertIn('window.renderQuizOverview78=renderQuizOverview78', self.questions)
         self.assertIn('.admin-quiz-summary-grid', self.css)
 
-    def test_people_workspace_is_directory_first_and_creation_is_secondary(self):
-        for marker in (
-            'PEOPLE & ACCESS',
-            'id="admin-people-account-summary"',
-            'id="admin-user-search"',
-            'id="admin-user-role-filter"',
-            'id="admin-user-state-filter"',
-            'id="admin-user-create-panel"',
-        ):
-            self.assertIn(marker, self.html)
-        self.assertIn('function filteredAdminUserAccounts()', self.people)
-        self.assertIn('function updateAdminUserSummary()', self.people)
-        self.assertIn('window.filterAdminUserAccounts=paintAdminUserAccounts', self.people)
-        self.assertIn("'filterAdminUserAccounts'", self.csp)
-        self.assertIn('.admin-people-filterbar', self.css)
 
     def test_word_and_results_have_dedicated_page_headers(self):
         self.assertIn('WORD TEMPLATES', self.html)

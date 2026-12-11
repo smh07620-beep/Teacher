@@ -52,12 +52,6 @@ class ProductUxConvergencePhaseDTests(unittest.TestCase):
         self.assertIn("AppWorkspaceRoutes.show('results', true)", self.teacher)
 
     # 2026-12 redesign: test_learner_home_uses_the_same_four_section_contract described the old home page; see tests/test_learner_pages_20261209.py
-    def test_system_persona_maps_health_actions_work_and_history(self):
-        self.assertIn('id="admin-section-system" data-product-section="overview"', self.system_html)
-        self.assertIn('id="admin-section-people" data-product-section="current-work"', self.system_html)
-        self.assertIn("panel.dataset.productSection = 'needs-action'", self.worker)
-        self.assertIn("maintenancePanel.dataset.productSection = 'current-work'", self.shell)
-        self.assertIn("auditPanel.dataset.productSection = 'history'", self.shell)
 
     def test_phase_d_layers_load_after_existing_workspace_owners(self):
         body = ASSET_MANIFEST["system"]["body"]

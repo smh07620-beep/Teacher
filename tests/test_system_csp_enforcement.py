@@ -29,7 +29,6 @@ class SystemCspEnforcementTests(unittest.TestCase):
             "admin-doc-templates.js",
             "admin-jobs.js",
             "admin-materials.js",
-            "admin-people.js",
             "admin-pgy-assessments.js",
             "admin-question-bank.js",
             "admin-question-editor-ui.js",
@@ -71,8 +70,6 @@ class SystemCspEnforcementTests(unittest.TestCase):
     def test_live_csp_actions_are_allowlisted_and_have_owners(self):
         registry = (STATIC / "system-csp-actions.js").read_text(encoding="utf-8")
         owners = {
-            "resetAdminUserPassword": "admin-people.js",
-            "toggleAdminUserAccount": "admin-people.js",
             "adminSaveExpandedQuestionEdits": "admin-question-actions.js",
             "jumpToAdminQuiz": "admin-course-material.js",
             "deleteUploadedSlide": "system-learner.js",

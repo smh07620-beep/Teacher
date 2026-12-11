@@ -1,3 +1,10 @@
+  // 近期受評活動（原本放在 admin-people.js；人員管理搬到 /manage 後移到成績頁自己）。
+  function renderAdminActivitySummary(records){
+      const body=document.getElementById('admin-people-body'),sum=document.getElementById('admin-people-summary');if(!body||!sum)return;
+      const rows=Array.isArray(records)?records:[];const map=new Map();for(const r of rows){const k=(r.empId||'')+'|'+(r.name||'');if(!k.replace('|',''))continue;const old=map.get(k)||{name:r.name||'',empId:r.empId||'',role:r.role||'',count:0,last:r.timestamp||''};old.count++;if((r.timestamp||'')>=(old.last||'')){old.last=r.timestamp||'';old.role=r.role||old.role;}map.set(k,old);}const list=[...map.values()].sort((a,b)=>(b.last||'').localeCompare(a.last||''));const roles=new Set(list.map(x=>x.role).filter(Boolean));sum.innerHTML=`<div class="rounded-lg bg-sky-50 border border-sky-100 px-3 py-2"><span class="text-xs text-sky-700">近期人員</span><b class="block text-xl text-sky-950 leading-tight mt-0.5">${list.length}</b></div><div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2"><span class="text-xs text-slate-500">身份類型</span><b class="block text-xl text-slate-900 leading-tight mt-0.5">${roles.size}</b></div><div class="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2"><span class="text-xs text-emerald-700">考核紀錄</span><b class="block text-xl text-emerald-950 leading-tight mt-0.5">${rows.length}</b></div>`;body.innerHTML=list.length?list.map(x=>`<tr><td class="p-2.5 font-bold">${escapeHtml(x.name)}</td><td class="p-2.5 font-mono">${escapeHtml(x.empId)}</td><td class="p-2.5">${escapeHtml(USER_ROLE_LABELS[x.role]||x.role||'—')}</td><td class="p-2.5">${x.count}</td><td class="p-2.5 text-slate-500">${escapeHtml(x.last||'')}</td></tr>`).join(''):'<tr><td colspan="5" class="p-4 text-center text-slate-400">尚無考核人員資料</td></tr>';
+  }
+
+
 /* Teacher/results workspace mode state (scoring / documents / results).
  * admin-results-data.js owns fetching and rendering and asks this file for the
  * current mode (window.AdminResultsMode); nothing here wraps its functions.
@@ -100,7 +107,7 @@
   function filterRecords(records) {
     if (!Array.isArray(records) || state.resultMode !== 'scoring') return records;
     renderTeacherReviewOverview(records);
-    window.renderAdminActivitySummary?.(records);
+    renderAdminActivitySummary(records);
     return records.filter(isScoringRecord);
   }
 
