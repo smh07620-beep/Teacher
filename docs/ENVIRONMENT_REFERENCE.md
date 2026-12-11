@@ -75,7 +75,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `BACKUP_MAX_UPLOAD_MB` | `100` | `teacher_app/maintenance/backup_routes.py` |  | yes |
 | `CSP_ENFORCE` | `false` | `teacher_app/common/security.py` |  | yes |
 | `CSRF_ORIGIN_CHECK` | `true` | `teacher_app/common/security.py` |  | yes |
-| `DATABASE_URL` |  | `teacher_app/config.py`, `teacher_app/legacy_host.py` | yes | yes |
+| `DATABASE_URL` |  | `teacher_app/config.py`, `teacher_app/legacy_host.py`, `teacher_app/pgy/course_steps.py` (+1) | yes | yes |
 | `DB_POOL_MAX_SIZE` |  | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_MIN_SIZE` | `1` | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_TIMEOUT_SECONDS` | `5.0` | `teacher_app/common/db.py` |  |  |
@@ -198,8 +198,8 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `MEGACMD_EXTRA_DIRS` |  | `teacher_app/storage/worker_runtime.py` | yes |  |
 | `MEGACMD_HOME` |  | `teacher_app/storage/providers.py` |  | yes |
 | `MEGACMD_TIMEOUT_SECONDS` | `300` | `teacher_app/storage/providers.py` |  | yes |
-| `MEGA_EMAIL` |  | `teacher_app/storage/providers.py` | yes | yes |
-| `MEGA_PASSWORD` |  | `teacher_app/storage/providers.py` | yes | yes |
+| `MEGA_EMAIL` |  | `teacher_app/admin/console.py`, `teacher_app/storage/providers.py` | yes | yes |
+| `MEGA_PASSWORD` |  | `teacher_app/admin/console.py`, `teacher_app/storage/providers.py` | yes | yes |
 | `MEGA_ROOT_FOLDER` | `smh-teaching-materials` | `teacher_app/storage/providers.py` | yes | yes |
 | `MEGA_SESSION_CACHE_SECONDS` | `1800` | `teacher_app/storage/providers.py` |  | yes |
 | `MEGA_STORAGE_LIMIT_GB` | `18.0` | `teacher_app/storage/providers.py` |  | yes |
@@ -243,8 +243,8 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `SESSION_COOKIE_SECURE` | `false` | `teacher_app/common/security.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` |  | yes |
 | `SESSION_HOURS` | `12` | `teacher_app/common/security.py` |  | yes |
 | `SMOKE_REQUIRE_WORKERS` |  | `tools/production_worker_check.py` |  |  |
-| `SMTP_FROM` |  | `teacher_app/auth/self_service.py` |  | yes |
-| `SMTP_HOST` |  | `teacher_app/auth/self_service.py` |  | yes |
+| `SMTP_FROM` |  | `teacher_app/admin/console.py`, `teacher_app/auth/self_service.py` |  | yes |
+| `SMTP_HOST` |  | `teacher_app/admin/console.py`, `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_PASSWORD` |  | `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_PORT` | `587` | `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_STARTTLS` | `true` | `teacher_app/auth/self_service.py` |  | yes |
@@ -260,7 +260,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `TEACHER_E2E_TEST_MODE` |  | `teacher_app/testing/deterministic_ai_provider.py` |  |  |
 | `TEACHER_SMOKE_PASSWORD` |  | `tools/production_worker_check.py` |  |  |
 | `TEACHER_SMOKE_USERNAME` |  | `tools/production_worker_check.py` |  |  |
-| `TEACHER_SQLITE_PATH` |  | `teacher_app/config.py` |  |  |
+| `TEACHER_SQLITE_PATH` |  | `teacher_app/config.py`, `teacher_app/pgy/course_steps.py`, `teacher_app/pgy/training_plan.py` |  |  |
 | `TEACHER_SYNTHETIC_GROUP` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_PASSWORD` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_USERNAME` |  | `tools/production_synthetic.py` |  |  |
