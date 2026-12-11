@@ -1,0 +1,57 @@
+name: Daily MEGA backup
+
+on:
+  schedule:
+    # GitHub Actions cron is UTC. 18:43 UTC = 02:43 Asia/Taipei.
+    - cron: "43 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mega-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MEGA_EMAIL: ${{ secrets.MEGA_EMAIL }}
+      MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+      DB_POOL_MAX_SIZE: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Check secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in DATABASE_URL MEGA_EMAIL MEGA_PASSWORD; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $key"
+              exit 1
+            fi
+          done
+      - name: Install MEGAcmd
+        run: |
+          set -euo pipefail
+          wget -q https://mega.nz/linux/repo/xUbuntu_24.04/amd64/megacmd-xUbuntu_24.04_amd64.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./megacmd-xUbuntu_24.04_amd64.deb
+      - name: Install application dependencies
+        run: pip install -r requirements.txt
+      - name: Back up database and published materials to MEGA
+        run: python -u scripts/mega_backup.py
+      - name: Log out of MEGA
+        if: always()
+        run: mega-logout || true

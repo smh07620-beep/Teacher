@@ -11,6 +11,7 @@ POST   /api/admin/console/test-email             寄一封測試信給自己
 """
 from __future__ import annotations
 
+import datetime as dt
 import os
 from typing import Any
 
@@ -87,12 +88,27 @@ def status() -> dict:
 
     overview = health_overview.collect(health_state=lambda: maintenance_health.health_state(None))
     smtp_ready = bool(str(os.getenv("SMTP_HOST", "")).strip() and str(os.getenv("SMTP_FROM", "")).strip())
-    mega_ready = bool(os.getenv("MEGA_EMAIL") and os.getenv("MEGA_PASSWORD"))
     lights = list(overview.get("lights") or [])
     lights.append({"key": "email", "label": "寄信", "state": "ok" if smtp_ready else "warn",
                    "detail": "已設定寄信伺服器，可按「寄測試信給我」確認。" if smtp_ready else "尚未設定 SMTP_HOST／SMTP_FROM，忘記密碼與提醒信無法寄出。"})
-    lights.append({"key": "mega", "label": "MEGA 備份", "state": "ok" if mega_ready else "warn",
-                   "detail": "MEGA 帳號已設定（只當備份，學員一律從 R2 讀教材）。" if mega_ready else "尚未設定 MEGA 帳號；請先在主機環境設定 MEGA_EMAIL／MEGA_PASSWORD。"})
+    from teacher_app.maintenance import mega_backup
+
+    run = mega_backup.last_run()
+    if run is None:
+        mega_state, mega_detail = "warn", "還沒有每日 MEGA 備份紀錄。請在 GitHub 設定 MEGA_EMAIL／MEGA_PASSWORD，排程每天自動執行。"
+    else:
+        when = str(run["finishedAt"])[:16].replace("T", " ")
+        if run["ok"]:
+            mega_state, mega_detail = "ok", f"上次備份 {when}（UTC）：資料庫 {run['dbFile']}，教材累計 {run['materialsBackedUp']} 份。只當備份，學員一律從 R2 讀教材。"
+        else:
+            mega_state, mega_detail = "warn", f"上次備份 {when}（UTC）沒有完成：{run['error']}"
+        try:
+            age = dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(str(run["finishedAt"]))
+            if age > dt.timedelta(hours=48):
+                mega_state, mega_detail = "warn", f"已超過 2 天沒有成功備份（上次 {when} UTC）。"
+        except ValueError:
+            pass
+    lights.append({"key": "mega", "label": "MEGA 備份", "state": mega_state, "detail": mega_detail})
     worst = "bad" if any(l.get("state") == "bad" for l in lights) else ("warn" if any(l.get("state") == "warn" for l in lights) else "ok")
     summary = {"ok": "一切正常。", "warn": "有項目需要留意，請看下方黃色卡片的說明。", "bad": "有服務異常，請先處理紅色卡片。"}[worst]
     return {"overall": worst, "summary": summary, "lights": lights, "checkedAt": overview.get("checkedAt"), "smtpReady": smtp_ready}

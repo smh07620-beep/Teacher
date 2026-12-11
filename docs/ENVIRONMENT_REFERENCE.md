@@ -75,7 +75,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `BACKUP_MAX_UPLOAD_MB` | `100` | `teacher_app/maintenance/backup_routes.py` |  | yes |
 | `CSP_ENFORCE` | `false` | `teacher_app/common/security.py` |  | yes |
 | `CSRF_ORIGIN_CHECK` | `true` | `teacher_app/common/security.py` |  | yes |
-| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` (+2) | yes | yes |
+| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/legacy_host.py` (+3) | yes | yes |
 | `DB_POOL_MAX_SIZE` |  | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_MIN_SIZE` | `1` | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_TIMEOUT_SECONDS` | `5.0` | `teacher_app/common/db.py` |  |  |
@@ -198,8 +198,8 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `MEGACMD_EXTRA_DIRS` |  | `teacher_app/storage/worker_runtime.py` | yes |  |
 | `MEGACMD_HOME` |  | `teacher_app/storage/providers.py` |  | yes |
 | `MEGACMD_TIMEOUT_SECONDS` | `300` | `teacher_app/storage/providers.py` |  | yes |
-| `MEGA_EMAIL` |  | `teacher_app/admin/console.py`, `teacher_app/storage/providers.py` | yes | yes |
-| `MEGA_PASSWORD` |  | `teacher_app/admin/console.py`, `teacher_app/storage/providers.py` | yes | yes |
+| `MEGA_EMAIL` |  | `teacher_app/maintenance/mega_backup.py`, `teacher_app/storage/providers.py` | yes | yes |
+| `MEGA_PASSWORD` |  | `teacher_app/maintenance/mega_backup.py`, `teacher_app/storage/providers.py` | yes | yes |
 | `MEGA_ROOT_FOLDER` | `smh-teaching-materials` | `teacher_app/storage/providers.py` | yes | yes |
 | `MEGA_SESSION_CACHE_SECONDS` | `1800` | `teacher_app/storage/providers.py` |  | yes |
 | `MEGA_STORAGE_LIMIT_GB` | `18.0` | `teacher_app/storage/providers.py` |  | yes |
@@ -260,7 +260,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `TEACHER_E2E_TEST_MODE` |  | `teacher_app/testing/deterministic_ai_provider.py` |  |  |
 | `TEACHER_SMOKE_PASSWORD` |  | `tools/production_worker_check.py` |  |  |
 | `TEACHER_SMOKE_USERNAME` |  | `tools/production_worker_check.py` |  |  |
-| `TEACHER_SQLITE_PATH` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/pgy/course_steps.py` (+1) |  |  |
+| `TEACHER_SQLITE_PATH` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/maintenance/mega_backup.py` (+2) |  |  |
 | `TEACHER_SYNTHETIC_GROUP` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_PASSWORD` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_USERNAME` |  | `tools/production_synthetic.py` |  |  |
