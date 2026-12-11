@@ -133,3 +133,5 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 .pr-table td button{border:0;cursor:pointer;font:inherit}
 .pr-name{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ui-primary);cursor:pointer;text-align:left}
 .pr-na{color:var(--ui-muted)}
+.pl-upload{display:flex;flex-wrap:wrap;gap:var(--ui-sp-3);align-items:flex-end}
+.pr-table input[type="text"],.pr-table input:not([type]){font:inherit;font-size:15px;padding:4px 6px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);min-width:12em}

@@ -304,7 +304,7 @@ function stepOne(){
     </div>
     <p id="cw681-audience-status" class="mt-2 text-xs text-slate-500">正在讀取可指派對象…</p>
   </section>`:`<section class="md:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600"><b>學習對象與期限</b><p class="mt-1">此帳號沒有「學習指派」權限；課程可見範圍仍會依上方訓練區與組別生效。</p></section>`;
-  return `<h5 class="font-black">1. 這門課叫什麼、給誰上？</h5><p class="mt-1 text-xs text-slate-500">名稱、分段和學習對象在這裡一次設定好；課程、教材、考試都用同一個指派。</p><div class="mt-3 grid gap-3 md:grid-cols-2"><label class="text-xs font-bold">訓練區<select id="cw681-area" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100"><option value="pgy" ${s.area==='pgy'?'selected':''}>PGY訓練區</option><option value="internal" ${s.area==='internal'?'selected':''}>內部教育訓練區</option></select></label><label class="text-xs font-bold">組別<select id="cw681-group" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100">${options.map(o=>`<option value="${esc(o.value)}" ${o.value===s.group?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><label class="text-xs font-bold md:col-span-2">課程名稱<input id="cw681-title" ${locked} value="${esc(el('wizard-course-title')?.value||'')}" class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="例如：血液鏡檢基礎訓練"></label><label class="text-xs font-bold md:col-span-2">分段（選填）<input id="cw681-section" list="cw681-section-options" maxlength="100" value="${esc(state.section||state.course?.section||'')}" class="mt-1 w-full rounded border p-2" placeholder="${s.area==='pgy'?'例如：採血訓練（高齡友善）':'例如：儀器操作；不填就不分段'}"><datalist id="cw681-section-options"></datalist><span class="mt-1 block font-normal text-slate-500">學員在組別頁會看到同一段的課程排在一起。</span></label><label class="text-xs font-bold md:col-span-2">課程說明<textarea id="cw681-desc" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="學習目標、適用對象或完成條件">${esc(el('wizard-course-desc')?.value||'')}</textarea></label>${checkpointNote}${assignmentPanel}</div>`;
+  return `<h5 class="font-black">1. 這門課叫什麼、給誰上？</h5><p class="mt-1 text-xs text-slate-500">名稱、分段和學習對象在這裡一次設定好；課程、教材、考試都用同一個指派。</p>${planPicker()}<div class="mt-3 grid gap-3 md:grid-cols-2"><label class="text-xs font-bold">訓練區<select id="cw681-area" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100"><option value="pgy" ${s.area==='pgy'?'selected':''}>PGY訓練區</option><option value="internal" ${s.area==='internal'?'selected':''}>內部教育訓練區</option></select></label><label class="text-xs font-bold">組別<select id="cw681-group" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100">${options.map(o=>`<option value="${esc(o.value)}" ${o.value===s.group?'selected':''}>${esc(o.textContent)}</option>`).join('')}</select></label><label class="text-xs font-bold md:col-span-2">課程名稱<input id="cw681-title" ${locked} value="${esc(el('wizard-course-title')?.value||'')}" class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="例如：血液鏡檢基礎訓練"></label><label class="text-xs font-bold md:col-span-2">分段（選填）<input id="cw681-section" list="cw681-section-options" maxlength="100" value="${esc(state.section||state.course?.section||'')}" class="mt-1 w-full rounded border p-2" placeholder="${s.area==='pgy'?'例如：採血訓練（高齡友善）':'例如：儀器操作；不填就不分段'}"><datalist id="cw681-section-options"></datalist><span class="mt-1 block font-normal text-slate-500">學員在組別頁會看到同一段的課程排在一起。</span></label><label class="text-xs font-bold md:col-span-2">課程說明<textarea id="cw681-desc" ${locked} class="mt-1 w-full rounded border p-2 disabled:bg-slate-100" placeholder="學習目標、適用對象或完成條件">${esc(el('wizard-course-desc')?.value||'')}</textarea></label>${checkpointNote}${assignmentPanel}</div>`;
 }
 
 function personLabel(person){
@@ -703,6 +703,21 @@ async function saveWizardExamSettings(id){
   if(state.examWho?.touched&&window.ExamAssigneePicker)await window.ExamAssigneePicker.saveModel(id,state.examWho);
 }
 window.courseWizard681SetExamField=(field,value)=>{state.examSettings={...(state.examSettings||{}),[field]:value};state.examSettingsDirty=true;(state.examTouchedFields=state.examTouchedFields||new Set()).add(field);};
+
+// PGY：從目前啟用的訓練計畫挑訓練要項 → 自動帶入名稱、分段、考試後步驟。
+function planPicker(){
+  if(wizardArea()!=='pgy'||state.course?.id)return '';
+  if(state.planItems===undefined){state.planItems=null;fetch('/api/training-plans/active/items',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(data=>{state.planItems=data||{stages:[]};const host=el('cw681-plan-pick-host');if(host)host.innerHTML=planPickerInner();}).catch(()=>{state.planItems={stages:[]};});}
+  return `<div id="cw681-plan-pick-host" class="mt-3">${planPickerInner()}</div>`;
+}
+function planPickerInner(){
+  const data=state.planItems;
+  if(!data)return '<p class="text-xs text-slate-500">讀取訓練計畫中…</p>';
+  if(!data.stages?.length)return '<p class="text-xs text-slate-500">尚未啟用訓練計畫；可請管理者在「訓練計畫」上傳，或直接手動填寫。</p>';
+  const options=data.stages.map((stage,si)=>`<optgroup label="${esc(stage.stage)}">${stage.items.map((item,ii)=>`<option value="${si}|${ii}">${esc(item.name)}</option>`).join('')}</optgroup>`).join('');
+  return `<label class="block text-xs font-bold text-violet-900">依 ${esc(data.plan?.year||'')} 年度訓練計畫帶入（選填）<select id="cw681-plan-pick" class="mt-1 w-full rounded-lg border p-2 text-sm"><option value="">— 選一個訓練要項 —</option>${options}</select></label>`;
+}
+window.addEventListener('change',event=>{if(event.target?.id!=='cw681-plan-pick'||!event.target.value)return;const [si,ii]=event.target.value.split('|').map(Number);const stage=state.planItems?.stages?.[si];const item=stage?.items?.[ii];if(!item)return;const title=el('cw681-title');if(title&&!title.value.trim())title.value=item.name;const section=el('cw681-section');if(section)section.value=stage.stage;state.section=stage.stage.slice(0,100);state.pgySteps=[...(item.steps||[])];paintPreview();});
 
 // PGY：考試之後的討論紀錄與實作評核（依計畫表；老師勾選）。
 const PGY_STEP_META=[['discussion','討論紀錄','學員寫討論內容與心得，臨床教師回饋並給分'],['dops','實作評核（DOPS）','臨床教師直接觀察操作，逐項 1～5 分'],['mini_cex','實作評核（mini-CEX）','臨床教師評估臨床能力，逐項 1～5 分']];
