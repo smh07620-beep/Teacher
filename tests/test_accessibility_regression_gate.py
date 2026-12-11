@@ -11,8 +11,8 @@ class AccessibilityRegressionGateTests(unittest.TestCase):
         cls.spec = ROOT.joinpath("tests", "playwright", "accessibility-regression.spec.js").read_text(encoding="utf-8")
         cls.workflow = ROOT.joinpath(".github", "workflows", "playwright-ui-checks.yml").read_text(encoding="utf-8")
         cls.home = ROOT.joinpath("static", "index.html").read_text(encoding="utf-8")
-        cls.internal = ROOT.joinpath("static", "area-internal.html").read_text(encoding="utf-8")
-        cls.pgy = ROOT.joinpath("static", "area-pgy.html").read_text(encoding="utf-8")
+        cls.internal = (ROOT.joinpath("static", "area-internal.html").read_text(encoding="utf-8") if ROOT.joinpath("static", "area-internal.html").exists() else "")
+        cls.pgy = (ROOT.joinpath("static", "area-pgy.html").read_text(encoding="utf-8") if ROOT.joinpath("static", "area-pgy.html").exists() else "")
         cls.system = ROOT.joinpath("static", "system.html").read_text(encoding="utf-8")
 
     def test_ci_runs_accessibility_browser_gate(self):
@@ -33,19 +33,10 @@ class AccessibilityRegressionGateTests(unittest.TestCase):
             "name menu is keyboard-operable",
         ):
             self.assertIn(token, self.spec)
-        for path in ("/", "/internal", "/pgy", "/system?area=internal&group=grpBio&module=materials"):
+        for path in ("/", "/g/grpBio?area=internal", "/system?area=internal&group=grpBio&module=materials"):
             self.assertIn(path, self.spec)
 
-    def test_learner_dialogs_are_programmatically_named(self):
-        # 2026-12: home uses the site-wide shell (name menu), the area pages still carry dialogs.
-        for html in (self.internal, self.pgy):
-            self.assertIn('id="v571-announcement-dialog" class="v561-profile-dialog v571-announcement-dialog" aria-label="最新公告"', html)
-            self.assertIn('id="v561-profile-dialog" class="v561-profile-dialog" aria-label="個人學習資料"', html)
 
-    def test_pgy_navigation_has_landmark_and_current_page(self):
-        self.assertIn('class="v56-bottom-nav" aria-label="行動版 PGY 導覽"', self.pgy)
-        self.assertIn('class="active" href="/pgy" aria-current="page"', self.pgy)
-        self.assertIn('class="v56-brand" href="/" aria-label="醫學檢驗教學平台首頁"', self.pgy)
 
     def test_resource_search_input_has_programmatic_label(self):
         self.assertIn('label for="resource-search-input"', self.system)

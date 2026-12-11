@@ -46,24 +46,12 @@ class SystemCspEnforcementTests(unittest.TestCase):
                 self.assertIsNone(INLINE_HANDLER.search(source))
 
     def test_all_live_html_surfaces_have_no_inline_script_execution(self):
-        for name in ("index.html", "area-internal.html", "area-pgy.html", "login.html", "system.html"):
+        for name in ("index.html", "login.html", "system.html"):
             with self.subTest(name=name):
                 source = (STATIC / name).read_text(encoding="utf-8")
                 self.assertIsNone(INLINE_HANDLER.search(source))
                 self.assertIsNone(INLINE_SCRIPT.search(source))
 
-    def test_portal_behaviors_removed_from_html_are_owned_by_portal_runtime(self):
-        index = (STATIC / "index.html").read_text(encoding="utf-8")
-        pgy = (STATIC / "area-pgy.html").read_text(encoding="utf-8")
-        runtime = (STATIC / "portal-v56.js").read_text(encoding="utf-8")
-
-        self.assertNotIn(' onclick=', index)  # 2026-12 home: no inline handlers either
-        self.assertIn("function setupProgressEntry()", runtime)
-        self.assertIn("module:'progress'", runtime)
-        self.assertNotIn("progressOpen?.addEventListener('click',open)", runtime)
-        self.assertNotIn("data-pgy-management-only", pgy)
-        self.assertNotIn("function syncPgyManagementVisibility()", runtime)
-        self.assertNotIn("syncPgyManagementVisibility();", runtime)
 
     def test_csp_delegate_is_canonical_and_does_not_eval_action_text(self):
         source = (STATIC / "system-csp-actions.js").read_text(encoding="utf-8")

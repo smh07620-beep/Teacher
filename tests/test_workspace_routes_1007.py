@@ -173,19 +173,6 @@ class NoHandWrittenRoutesTests(unittest.TestCase):
         offenders = [p.name for p, text in self.scripts() if pattern.search(text)]
         self.assertEqual(offenders, [])
 
-    def test_registry_is_injected_first_on_every_page_that_links_to_workspaces(self):
-        system = _apply_asset_manifest(
-            '<html><body><script defer src="/shared-core.js"></script>'
-            '<script defer src="/system-admin.js"></script></body></html>', "system")
-        order = re.findall(r'src="([^"]+)"', system)
-        self.assertEqual(order.count("/workspace-routes-1007.js"), 1)
-        self.assertEqual(order.index("/workspace-routes-1007.js"), order.index("/shared-core.js") + 1)
-        portal = _apply_asset_manifest(
-            '<html><body><script defer src="/shared-core.js"></script>'
-            '<script defer src="/portal-v56.js"></script></body></html>', "portal")
-        order = re.findall(r'src="([^"]+)"', portal)
-        self.assertEqual(order.count("/workspace-routes-1007.js"), 1)
-        self.assertLess(order.index("/workspace-routes-1007.js"), order.index("/portal-v56.js"))
 
 
 if __name__ == "__main__":

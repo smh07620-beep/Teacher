@@ -96,7 +96,9 @@
     renderFirst(detail);
     renderTodos(detail);
     renderPassport(detail);
-    if (detail.user && detail.user.preferredArea === 'pgy') setArea('pgy');
+    const asked = new URLSearchParams(location.search).get('area');
+    if (asked === 'pgy' || asked === 'internal') setArea(asked);
+    else if (detail.user && detail.user.preferredArea === 'pgy') setArea('pgy');
   });
   window.addEventListener('ui:signed-out', () => {
     $('hero-title').textContent = '今天的學習，從這裡開始';
@@ -105,5 +107,7 @@
     const button = event.target.closest('.hm-switch button');
     if (button) setArea(button.dataset.area);
   });
+  const startArea = new URLSearchParams(location.search).get('area');
+  if (startArea === 'pgy' || startArea === 'internal') setArea(startArea);
   $('home-latest').addEventListener('toggle', event => { if (event.target.open) loadLatest(); });
 })();

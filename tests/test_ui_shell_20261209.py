@@ -10,7 +10,7 @@ STATIC = ROOT / "static"
 
 class UiShellTests(unittest.TestCase):
     def test_every_page_uses_the_shell(self):
-        for name in ("index.html", "area-internal.html", "area-pgy.html", "account.html", "system.html"):
+        for name in ("index.html", "account.html", "system.html", "group.html", "course.html", "manage.html"):
             html = (STATIC / name).read_text(encoding="utf-8")
             self.assertIn("/app/shell.js", html, name)
             self.assertIn("/app/ui.css", html, name)

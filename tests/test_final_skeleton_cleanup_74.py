@@ -8,22 +8,7 @@ class FinalSkeletonCleanup74Tests(unittest.TestCase):
     def source(self, path):
         return ROOT.joinpath(path).read_text(encoding="utf-8")
 
-    def test_public_portals_have_no_dead_v575_management_markup(self):
-        for path in ("static/area-internal.html", "static/area-pgy.html"):  # 2026-12: index is the redesigned home
-            html = self.source(path)
-            self.assertNotIn('class="v575-manage-direct"', html)
-            self.assertIn('/portal-v56.js?v=8500', html)
-        pgy = self.source('static/area-pgy.html')
-        self.assertNotIn('data-pgy-management-only', pgy)
-        self.assertNotIn('PGY 學習層級（教學管理）', pgy)
-        self.assertNotIn('PGY 評核方式（教學管理）', pgy)
-        self.assertIn('class="v575-manage-direct"', self.source('static/system.html'))
 
-    def test_public_navigation_no_longer_carries_dead_management_compat(self):
-        portal = self.source('static/portal-v56.js')
-        nav = self.source('static/portal-navigation-73.js')
-        self.assertNotIn("$$('.v575-manage-direct')", portal)
-        self.assertNotIn("document.querySelectorAll('.v575-manage-direct').forEach(entry=>entry.remove())", nav)
 
     def test_teaching_css_is_retired_and_learner_css_owns_classes(self):
         self.assertFalse(ROOT.joinpath('static/teaching.css').exists())

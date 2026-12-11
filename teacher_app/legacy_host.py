@@ -6873,11 +6873,11 @@ def index():
 
 @app.get("/internal")
 def internal_area():
-    return send_from_directory(STATIC_DIR, "area-internal.html")
+    return redirect("/?area=internal#home-groups")
 
 @app.get("/pgy")
 def pgy_area():
-    return send_from_directory(STATIC_DIR, "area-pgy.html")
+    return redirect("/?area=pgy#home-groups")
 
 @app.get("/login")
 def login_page():

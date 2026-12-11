@@ -413,11 +413,6 @@ class MaterialNavigationFrontend68Tests(unittest.TestCase):
         self.assertNotIn('🔒 教材管理', html)
         self.assertNotIn('⚙️ 開啟管理後台', html)
 
-    def test_portal_navigation_has_no_dead_public_management_handler(self):
-        portal = self.source("static/portal-v56.js")
-        self.assertNotIn("$$('.v575-manage-direct')", portal)
-        self.assertNotIn("location.pathname==='/pgy'?'/pgy':'/internal'", portal)
-        self.assertIn("['教材','/internal']", portal)
 
     def test_reader_error_contract_is_specific_and_login_is_safe(self):
         source = self.source("static/system-learner.js")

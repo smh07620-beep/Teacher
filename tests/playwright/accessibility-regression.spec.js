@@ -2,8 +2,7 @@ const { test, expect } = require('@playwright/test');
 const baseURL = process.env.TEACHER_UI_BASE_URL || 'http://127.0.0.1:4173';
 const surfaces = [
   { name: 'home', path: '/', ready: '#hero-title' },
-  { name: 'internal training', path: '/internal', ready: '#internal-training-title' },
-  { name: 'PGY', path: '/pgy', ready: 'main' },
+  { name: 'group page', path: '/g/grpBio?area=internal', ready: 'main' },
   { name: 'learning/admin workspace', path: '/system?area=internal&group=grpBio&module=materials', ready: '#module-hub-heading' },
 ];
 async function open(page, surface, viewport) {

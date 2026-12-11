@@ -12,10 +12,10 @@ def register_page_routes(app, *, static_dir, current_user):
         return send_from_directory(static_dir, "index.html")
 
     def internal_area():
-        return send_from_directory(static_dir, "area-internal.html")
+        return redirect("/?area=internal#home-groups")
 
     def pgy_area():
-        return send_from_directory(static_dir, "area-pgy.html")
+        return redirect("/?area=pgy#home-groups")
 
     def login_page():
         if current_user():

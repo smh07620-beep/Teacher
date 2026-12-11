@@ -199,7 +199,7 @@ class RootMirrorPolicyTests(unittest.TestCase):
         config_source = (ROOT / "teacher_app" / "config.py").read_text(encoding="utf-8")
         page_source = (ROOT / "teacher_app" / "frontend" / "pages.py").read_text(encoding="utf-8")
         self.assertIn('STATIC_DIR = BASE_DIR / "static"', config_source)
-        for route in ("index.html", "area-internal.html", "area-pgy.html", "login.html", "system.html"):
+        for route in ("index.html", "login.html", "system.html"):
             self.assertIn(f'send_from_directory(static_dir, "{route}")', page_source)
 
 

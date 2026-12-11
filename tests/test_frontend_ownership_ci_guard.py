@@ -18,7 +18,6 @@ BROAD_OBSERVER_CONTRACT = {
     "system-csp-actions.js": ("attributeFilter", "LEGACY_TO_DATA", "addedNodes"),
     "review-links-66.js": ("scanCreateForms",),
     "rbac-ui-681.js": ("record.addedNodes", "guardSensitiveGeneratedActions"),
-    "home-profile-title-71.js": ("mutationTouchesIdentity",),
     "teacher-ui-resilience-1014.js": ("mutationTouchesWorkerSurface",),
     "teacher-ux-convergence-72.js": ("mutationNeedsReconcile",),
     "teacher-assignment-experience-1014.js": ("mutationNeedsConverge",),

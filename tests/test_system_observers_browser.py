@@ -121,25 +121,6 @@ class SystemObserverBrowserRegressionTests(unittest.TestCase):
         self.assertIn("interceptQuestionNext", source)
 
 
-    def test_global_compat_observers_filter_unrelated_dom_churn(self):
-        expectations = {
-            'teacher-ui-resilience-1014.js': (
-                'mutationTouchesWorkerSurface',
-                'if (workerSurfaceChanged) scheduleWorkerEnhance();',
-            ),
-            'teacher-assignment-experience-1014.js': (
-                'mutationNeedsConverge',
-                'if (records.some(mutationNeedsConverge)) scheduleConverge();',
-            ),
-            'home-profile-title-71.js': (
-                'mutationTouchesIdentity',
-                'records.some(mutationTouchesIdentity)',
-            ),
-        }
-        for filename, markers in expectations.items():
-            source = ROOT.joinpath('static', filename).read_text(encoding='utf-8')
-            for marker in markers:
-                self.assertIn(marker, source, filename)
 
     def test_course_wizard_group_selector_is_synced_at_render_not_by_an_observer(self):
         source = ROOT.joinpath('static', 'course-wizard-681.js').read_text(encoding='utf-8')

@@ -16,18 +16,6 @@ LEGACY_COMPAT_ASSETS = (
 )
 
 ASSET_MANIFEST = {
-    "portal": {
-        # Back-office destination table; portal links ask it for their URLs.
-        "ordered": (
-            ("/shared-core.js", ("/workspace-routes-1007.js",)),
-        ),
-        "body": (
-            "/home-profile-title-71.js",
-            "/portal-navigation-73.js",
-            "/learner-todo.js",
-            "/learner-progress.js",
-        ),
-    },
     "system": {
         "ordered": (
             (
@@ -318,14 +306,6 @@ def register_pgy_frontend(app):
             if path == "/" or path.startswith(("/g/", "/c/")) or path in ("/evaluate", "/passport", "/progress", "/plans", "/manage"):
                 # 2026-12 redesign pages own their scripts; only cache-bust versions.
                 html = _rewrite_local_asset_versions(response.get_data(as_text=True))
-                response.set_data(html)
-                response.content_length = len(response.get_data())
-                return response
-
-            if path in {"/internal", "/pgy"}:
-                html = response.get_data(as_text=True)
-                html = _apply_asset_manifest(html, "portal")
-                html = _rewrite_local_asset_versions(html)
                 response.set_data(html)
                 response.content_length = len(response.get_data())
                 return response

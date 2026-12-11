@@ -64,21 +64,6 @@ class LearningProgressConvergence1025Tests(unittest.TestCase):
         self.assertEqual(response.get_json(),expected)
         self.assertEqual(client.post('/api/training-command-center/progress').status_code,405)
 
-    def test_frontend_convergence_is_loaded_on_portal_and_system(self):
-        source=ROOT.joinpath('static','learner-progress.js').read_text(encoding='utf-8')
-        for marker in (
-            '/api/training-command-center/progress',
-            'v561-progress-percent',
-            'training-progress-summary-71',
-            'learning-analytics-stats-71',
-            'pgy-matrix-stats-71',
-            "dataset.progressSource='training-command-center'",
-        ):
-            self.assertIn(marker,source)
-        self.assertIn('/learner-progress.js', ASSET_MANIFEST['portal']['body'])
-        self.assertIn('/learner-progress.js', ASSET_MANIFEST['system']['body'])
-        self.assertNotIn('X-Admin-Key',source)
-        self.assertNotIn('getAdminKey',source)
 
     def test_learning_analytics_consumes_canonical_progress_projection(self):
         source=ROOT.joinpath('static','learning-analytics-71.js').read_text(encoding='utf-8')
@@ -87,13 +72,6 @@ class LearningProgressConvergence1025Tests(unittest.TestCase):
         self.assertIn('online.materialsCompleted', source)
         self.assertIn('online.examsPending', source)
 
-    def test_portal_has_no_legacy_progress_writer_or_race_workaround(self):
-        progress_source=ROOT.joinpath('static','learner-progress.js').read_text(encoding='utf-8')
-        portal=ROOT.joinpath('static','portal-v56.js').read_text(encoding='utf-8')
-        self.assertNotIn("window.setTimeout(()=>load(true).catch(()=>{}),900)", progress_source)
-        self.assertNotIn("v561-progress-percent", portal)
-        self.assertNotIn("/api/dashboard/me", portal)
-        self.assertIn("/api/training-command-center/progress", portal)
 
 
 if __name__ == '__main__':

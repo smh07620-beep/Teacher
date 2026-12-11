@@ -33,14 +33,10 @@ for (const viewport of viewports) {
     await expect(page.locator('#ui-topbar')).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
-    await open(page, '/internal');
-    await expect(page.locator('#internal-training-title')).toBeVisible();
-    await expect(page.locator('a[href*="area=internal"]:visible').first()).toBeVisible();
-    await assertNoHorizontalOverflow(page);
-
-    await open(page, '/pgy');
-    await expect(page.getByRole('heading', { name: 'PGY 教育訓練', exact: true })).toBeVisible();
+    // 2026-12: the old area pages now land on the home page's group section.
+    await open(page, '/?area=pgy');
     await expect(page.locator('a[href*="area=pgy"]:visible').first()).toBeVisible();
+    await open(page, '/g/grpBio?area=internal');
     await assertNoHorizontalOverflow(page);
   });
 }

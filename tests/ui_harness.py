@@ -176,16 +176,20 @@ class Handler(BaseHTTPRequestHandler):
     def html_for(self, path: str) -> bytes | None:
         mapping = {
             "/": "index.html",
-            "/internal": "area-internal.html",
-            "/pgy": "area-pgy.html",
             "/system": "system.html",
             "/system.html": "system.html",
         }
-        name = mapping.get(path)
+        if path in ("/internal", "/pgy"):
+            name = "index.html"  # 2026-12: old area pages land on the home group section
+        elif path.startswith("/g/"):
+            name = "group.html"
+        else:
+            name = mapping.get(path)
         if not name:
             return None
         html = (STATIC / name).read_text(encoding="utf-8")
-        html = apply_assets(html, "system" if path.startswith("/system") else "portal")
+        if path.startswith("/system"):
+            html = apply_assets(html, "system")
         return html.encode("utf-8")
 
     def do_GET(self):
