@@ -320,17 +320,6 @@ def active_material_backend():
         raise RuntimeError(str(exc)) from exc
 
 
-def resolve_material_storage_backend():
-    """Backward-compatible storage resolver for PGY/template features.
-
-    V5.3.24 introduced PGY assessment templates that referenced this helper,
-    while the storage layer had already standardized on active_material_backend().
-    Keep one canonical decision path so MEGA primary / Google Drive failover
-    settings are interpreted consistently across the app.
-    """
-    return active_material_backend()
-
-
 def r2_client():
     return canonical_storage.r2_client(
         account_id=R2_ACCOUNT_ID,
@@ -833,19 +822,6 @@ def _mega_send_file(file_id: str, filename: str, inline=True):
     resp.call_on_close(lambda: shutil.rmtree(temp_root, ignore_errors=True))
     return resp
 
-
-def _download_material_from_mega(entry, source: Path, slides: Path):
-    meta = entry.get("storageMeta") or {}
-    source_id = entry.get("storageKey") or meta.get("sourceFileId", "")
-    if not source_id:
-        raise RuntimeError("MEGA 教材缺少原始檔路徑。")
-    mega_download_file(source_id, source)
-    slide_map = meta.get("slideFiles") or {}
-    slide_fmt=str(entry.get("slideFormat") or meta.get("slideFormat") or "png").lower()
-    for i in range(1, int(entry.get("pageCount", 0) or 0) + 1):
-        fn = f"slide-{i:02d}.{slide_fmt}"; fid = slide_map.get(fn, "")
-        if fid:
-            mega_download_file(fid, slides / fn)
 
 # ----------------------------- Oracle OCI ------------------------------
 def oci_is_configured():
@@ -2775,20 +2751,8 @@ def migrate_v540_exam_settings():
 # ---------------------------------------------------------------------------
 # 考題頁籤 (quiz_categories) 與題目 (quiz_questions) 存取輔助函式
 # ---------------------------------------------------------------------------
-def quiz_category_row_to_dict(row):
-    return assessment_repository.category_row_to_dict(row)
-
-
-def quiz_question_row_to_dict(row):
-    return assessment_repository.question_row_to_dict(row)
-
-
 def list_quiz_categories(group_key=None, training_area=None, include_inactive=False):
     return assessment_repository.list_categories(group_key, training_area, include_inactive)
-
-
-def list_quiz_categories_with_counts(group_key=None, training_area=None, include_inactive=True):
-    return assessment_repository.list_categories_with_counts(group_key, training_area, include_inactive)
 
 
 def get_quiz_category(category_id):
@@ -3071,69 +3035,6 @@ def build_single_preview_pdf(source_path: Path, output_pdf: Path, progress_id: s
 # ---------------------------------------------------------------------------
 # 舊版相容：Office / PDF -> 逐頁教材圖片（非 MEGA 或既有流程可繼續使用）
 # ---------------------------------------------------------------------------
-def convert_pptx_to_images(pptx_path: Path, out_folder: Path) -> int:
-    """
-    將 pptx_path 轉換成一系列最佳化教材頁面（預設 WebP，必要時回退 PNG）。
-    回傳頁數。若轉檔失敗會拋出例外。
-    """
-    if pymupdf is None:
-        raise RuntimeError("伺服器缺少 PyMuPDF 套件，請先執行 pip install -r requirements.txt")
-
-    out_folder.mkdir(parents=True, exist_ok=True)
-
-    with conversion_lock:
-        profile_dir = TMP_DIR / f"profile-{uuid.uuid4().hex}"
-        pdf_tmp_dir = TMP_DIR / f"pdf-{uuid.uuid4().hex}"
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        pdf_tmp_dir.mkdir(parents=True, exist_ok=True)
-
-        try:
-            # 1) 用 LibreOffice 無頭模式將 pptx 轉成 pdf
-            #    -env:UserInstallation 讓每次轉檔使用獨立設定檔，避免併發時互相鎖死
-            cmd = [
-                SOFFICE_BIN,
-                "--headless",
-                "--norestore",
-                f"-env:UserInstallation={profile_dir.resolve().as_uri()}",
-                "--convert-to",
-                "pdf",
-                "--outdir",
-                str(pdf_tmp_dir),
-                str(pptx_path),
-            ]
-            result = subprocess.run(
-                cmd, capture_output=True, timeout=180
-            )
-            if result.returncode != 0:
-                stderr = result.stderr.decode(errors="ignore")
-                raise RuntimeError(f"LibreOffice 轉檔失敗：{stderr[:500]}")
-
-            pdf_files = list(pdf_tmp_dir.glob("*.pdf"))
-            if not pdf_files:
-                raise RuntimeError("找不到轉檔後產生的 PDF 檔案，請確認 LibreOffice 是否正確安裝。")
-            pdf_path = pdf_files[0]
-
-            # 2) 用 PyMuPDF 把 PDF 每一頁轉成閱讀版圖片（約 170 DPI；預設 WebP）
-            doc = pymupdf.open(str(pdf_path))
-            zoom = 170 / 72.0
-            mat = pymupdf.Matrix(zoom, zoom)
-            page_count = doc.page_count
-            for i in range(page_count):
-                page = doc.load_page(i)
-                pix = page.get_pixmap(matrix=mat)
-                _render_slide_pixmap(pix, out_folder, i + 1)
-            doc.close()
-
-            if page_count == 0:
-                raise RuntimeError("簡報頁數為 0，請確認檔案內容是否正確。")
-
-            return page_count
-        finally:
-            shutil.rmtree(profile_dir, ignore_errors=True)
-            shutil.rmtree(pdf_tmp_dir, ignore_errors=True)
-
-
-
 def convert_pdf_to_images(pdf_path: Path, out_folder: Path, progress_id: str = "") -> int:
     if pymupdf is None:
         raise RuntimeError("伺服器缺少 PyMuPDF 套件")
@@ -3342,11 +3243,6 @@ def _is_mega_capacity_full_error(exc):
         "quota exceeded", "over quota", "overquota", "insufficient storage",
         "not enough storage", "out of storage", "storage quota",
     ))
-
-
-def _is_storage_full_error(exc):
-    """Compatibility alias for the MEGA-only capacity classifier."""
-    return _is_mega_capacity_full_error(exc)
 
 
 def _mega_gdrive_failover_ready():
@@ -5241,12 +5137,6 @@ def api_review_quiz_category(category_id):
     except ApiError as exc:
         return canonical_error(exc)
 
-
-
-def _quiz_publication_snapshot(category_id: str):
-    """Compatibility delegate for the canonical immutable publication builder."""
-    from teacher_app.assessments import service as canonical_assessments
-    return canonical_assessments.publication_snapshot(category_id)
 
 
 @app.get("/api/quiz-categories/<category_id>/publications")
