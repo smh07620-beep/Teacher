@@ -103,8 +103,8 @@ test('G: upload → script → audio → PowerPoint → video → questions/subt
   const audioState=await waitJob(page,'/api/media-audio/jobs',audioQueued.jobId,120000);
   expect(audioState.result.materialId).toBeTruthy();
   expect(audioState.result.voice).toBe('zf_001');
-  const audioMaterial=await api(page,`/api/slides/admin`,null,'GET');
-  expect(audioMaterial.find(item=>item.id===audioState.result.materialId)).toBeTruthy();
+  // The admin material list is briefly cached; poll instead of reading it once.
+  await expect.poll(async()=>{const list=await api(page,`/api/slides/admin`,null,'GET');return Boolean(list.find(item=>item.id===audioState.result.materialId));},{timeout:30000,intervals:[500,1000,2000]}).toBe(true);
 
   // 4. Outline → PowerPoint with the approved script carried as speaker notes.
   const draft=await generateOutline(page,materialId);
