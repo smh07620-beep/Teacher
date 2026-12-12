@@ -43,7 +43,8 @@
         <span class="ui-small ui-muted">${item.doneCount}/${item.total} 步</span>
         <span class="ui-small">${[...item.exam, ...item.evaluations].map(x => `${esc(x.title)}：${x.done ? `${esc(x.score)} 分` : '未完成'}`).join('・')}</span></div></li>`).join('');
     return `<section class="ui-card ui-stack"><h2>${esc(p.name)} 的訓練護照</h2><p class="ui-sub">完成 ${p.done} / ${p.total} 項</p><ol class="cs-steps">${items}</ol>
-      <button class="ui-btn" type="button" data-pr-close>關閉</button></section>`;
+      <div class="pr-tools"><a class="ui-btn ui-btn-primary" href="/api/progress/learner-export.zip?username=${encodeURIComponent(p.username || '')}">一鍵匯出評核表（Word，含送簽清單）</a>
+      <button class="ui-btn" type="button" data-pr-close>關閉</button></div></section>`;
   }
 
   function render() {
@@ -66,6 +67,7 @@
           <div class="pr-tools">${areaSelect}${groupSelect}
             <label class="ui-small"><input type="checkbox" data-pr-problems ${state.onlyProblems ? 'checked' : ''}> 只看有問題的</label>
             <a class="ui-btn" href="/api/progress/grid.csv?${query()}">下載這張表（Excel）</a>
+            <a class="ui-btn" href="/api/progress/group-export.zip?${query()}${state.onlyProblems ? '&problems=1' : ''}">匯出全部評核表（篩選中）</a>
             <a class="ui-btn" href="${esc(exportUrl)}">Word 表單輸出</a>
           </div>
           <p class="ui-small ui-muted">點格子看卡在哪一步；點姓名看個人訓練護照。逾期只依課程指派時設定的完成期限。</p>
@@ -117,6 +119,7 @@
     if (!learner) return;
     try {
       state.passport = await getJson(`/api/progress/learner?username=${encodeURIComponent(learner.dataset.prLearner)}&view=learner`);
+      state.passport.username = learner.dataset.prLearner;
       render();
       window.scrollTo({top: 0, behavior: 'smooth'});
     } catch (error) { window.alert(error.message); }

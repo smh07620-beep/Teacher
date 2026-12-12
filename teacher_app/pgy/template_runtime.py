@@ -244,6 +244,26 @@ class PgyTemplateRuntime:
             params["ResponseContentDisposition"] = f'{disposition}; filename="{safe}"'
         return client.generate_presigned_url("get_object", Params=params, ExpiresIn=expires)
 
+    def read_bytes(self, row) -> bytes:
+        """Template file contents, for server-side filling (2026-12 exports)."""
+        data = dict(row)
+        backend = str(data.get("storage_backend") or "local").lower()
+        key = str(data.get("storage_key") or "")
+        if backend == "r2":
+            return providers.r2_client().get_object(Bucket=providers.R2_BUCKET_NAME, Key=key)["Body"].read()
+        if backend == "oci":
+            return providers.oci_client().get_object(Bucket=providers.OCI_BUCKET_NAME, Key=key)["Body"].read()
+        if backend == "mega":
+            root = Path(self.paths.tmp_dir) / f"pgy-template-bytes-{uuid.uuid4().hex[:10]}"
+            root.mkdir(parents=True, exist_ok=True)
+            try:
+                target = root / "template.docx"
+                self._mega_download(key, target)
+                return target.read_bytes()
+            finally:
+                shutil.rmtree(root, ignore_errors=True)
+        return Path(key).read_bytes()
+
     def send(self, row, *, inline: bool = True):
         data = dict(row)
         backend = str(data.get("storage_backend") or "local").lower()

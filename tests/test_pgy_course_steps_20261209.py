@@ -120,3 +120,61 @@ class EvaluatePageStaticTests(unittest.TestCase):
         course = (root / "static" / "app" / "course.js").read_text(encoding="utf-8")
         self.assertIn("我已閱讀，確認", course)
 
+
+
+class CourseRecordExportTests(PgyCourseStepTests):
+    def test_full_flow(self):
+        super().test_full_flow()
+        import base64
+        import io
+        import zipfile
+
+        import docx
+        from PIL import Image
+
+        tea, stu = self.client_as("tea1"), self.client_as("stu1")
+        buffer = io.BytesIO()
+        Image.new("RGB", (60, 20), "white").save(buffer, "PNG")
+        tea.put("/api/account/signature", json={"image": "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()})
+        record_id = self.steps()["dops"]["recordId"]
+        response = stu.get(f"/api/pgy/course-records/{record_id}/word")
+        self.assertEqual(response.status_code, 200)
+        document = docx.Document(io.BytesIO(response.data))
+        text = "\n".join(c.text for t in document.tables for r in t.rows for c in r.cells)
+        self.assertIn("100", text)
+        self.assertIn("品管醫檢師簽章", text)
+        self.assertEqual(len(document.inline_shapes), 1)  # 臨床教師簽名圖
+        self.assertEqual(self.client_as("tea2").get(f"/api/pgy/course-records/{record_id}/word").status_code, 403)
+        archive = zipfile.ZipFile(io.BytesIO(tea.get("/api/progress/learner-export.zip?username=stu1").data))
+        names = archive.namelist()
+        self.assertTrue(any(n.endswith("00_送簽清單.docx") for n in names))
+        self.assertTrue(any("未達標" in n for n in names))  # 第一次不合格紀錄一起輸出
+        self.assertEqual(len([n for n in names if n.endswith(".docx")]), 4)
+        group = zipfile.ZipFile(io.BytesIO(tea.get("/api/progress/group-export.zip?area=pgy&group=grpBio").data))
+        self.assertEqual(sorted(group.namelist()), sorted(names))
+        self.assertEqual(stu.get("/api/progress/learner-export.zip?username=tea1").status_code, 403)
+
+    def test_template_fill_with_signature(self):
+        import io
+
+        import docx
+        from PIL import Image
+
+        from teacher_app.pgy.course_record_export import fill_docx
+
+        template = docx.Document()
+        paragraph = template.add_paragraph("學員：")
+        paragraph.add_run("{na")
+        paragraph.add_run("me} 分數 {overallScore}")
+        template.add_paragraph("簽名：{teacherSignature}（臨床教師）")
+        template.add_paragraph("主任：______")
+        raw = io.BytesIO()
+        template.save(raw)
+        png = io.BytesIO()
+        Image.new("RGB", (60, 20), "white").save(png, "PNG")
+        filled = docx.Document(io.BytesIO(fill_docx(raw.getvalue(), {"name": "王小明", "overallScore": "90"}, png.getvalue())))
+        texts = [p.text for p in filled.paragraphs]
+        self.assertEqual(texts[0], "學員：王小明 分數 90")
+        self.assertEqual(texts[1], "簽名：（臨床教師）")
+        self.assertEqual(texts[2], "主任：______")
+        self.assertEqual(len(filled.inline_shapes), 1)

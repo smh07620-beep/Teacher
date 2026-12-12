@@ -38,6 +38,7 @@
           ${ratings ? `<ul class="ui-small">${ratings}</ul>` : ''}
           <p class="ui-small"><b>總分：</b>${esc(step.score)} 分（80 分及格）${step.teacherName ? `・評核：${esc(step.teacherName)}` : ''}</p>
           ${step.teacherFeedback ? `<p class="ui-small"><b>老師回饋：</b>${esc(step.teacherFeedback)}</p>` : ''}
+          <a class="ui-small" href="/api/pgy/course-records/${encodeURIComponent(step.recordId)}/word">下載這份評核表（Word）</a>
           ${step.action === 'confirm' ? `<button class="ui-btn ui-btn-primary" type="button" data-pgy-confirm="${esc(step.recordId)}">我已閱讀，確認</button>` : ''}
         </div>`;
     }
