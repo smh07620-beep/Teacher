@@ -33,25 +33,33 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Check secrets
+        id: config
         shell: bash
         run: |
-          set -euo pipefail
+          # Not configured yet → skip quietly (the system status card shows a yellow light).
+          missing=""
           for key in DATABASE_URL MEGA_EMAIL MEGA_PASSWORD; do
-            if [ -z "${!key:-}" ]; then
-              echo "::error::Missing required GitHub Actions secret: $key"
-              exit 1
-            fi
+            if [ -z "${!key:-}" ]; then missing="$missing $key"; fi
           done
+          if [ -n "$missing" ]; then
+            echo "::warning::MEGA backup skipped; missing GitHub Actions secrets:$missing"
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install MEGAcmd
+        if: steps.config.outputs.configured == 'true'
         run: |
           set -euo pipefail
           wget -q https://mega.nz/linux/repo/xUbuntu_24.04/amd64/megacmd-xUbuntu_24.04_amd64.deb
           sudo apt-get update -qq
           sudo apt-get install -y -qq ./megacmd-xUbuntu_24.04_amd64.deb
       - name: Install application dependencies
+        if: steps.config.outputs.configured == 'true'
         run: pip install -r requirements.txt
       - name: Back up database and published materials to MEGA
+        if: steps.config.outputs.configured == 'true'
         run: python -u scripts/mega_backup.py
       - name: Log out of MEGA
-        if: always()
+        if: always() && steps.config.outputs.configured == 'true'
         run: mega-logout || true
