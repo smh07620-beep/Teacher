@@ -55,7 +55,6 @@ class AiVideoStorageTests(unittest.TestCase):
             }, clear=False),
             patch.object(ai_video_storage.providers, "r2_is_configured", return_value=True),
             patch.object(ai_video_storage.providers, "oci_is_configured", return_value=False),
-            patch.object(ai_video_storage.providers, "gdrive_is_configured", return_value=False),
         ):
             storage = ai_video_storage.VideoStorage(storage_adapter=self._Storage())
             self.assertEqual(storage.backend(), "r2")
@@ -73,7 +72,6 @@ class AiVideoStorageTests(unittest.TestCase):
             }, clear=False),
             patch.object(ai_video_storage.providers, "r2_is_configured", return_value=True),
             patch.object(ai_video_storage.providers, "oci_is_configured", return_value=False),
-            patch.object(ai_video_storage.providers, "gdrive_is_configured", return_value=False),
         ):
             storage = ai_video_storage.VideoStorage(storage_adapter=self._Storage())
             with self.assertRaisesRegex(RuntimeError, "provider 尚未完成設定"):

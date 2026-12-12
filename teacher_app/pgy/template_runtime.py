@@ -73,46 +73,6 @@ class PgyTemplateRuntime:
             pymupdf=pymupdf,
         )
 
-    def _gdrive_find_file_in_folder(self, folder_id: str, filename: str) -> str:
-        if not folder_id:
-            return ""
-        safe_name = str(filename).replace("\\", "\\\\").replace("'", "\\'")
-        safe_parent = str(folder_id).replace("\\", "\\\\").replace("'", "\\'")
-        query = f"'{safe_parent}' in parents and name = '{safe_name}' and trashed = false"
-        result = providers.gdrive_service().files().list(
-            q=query,
-            fields="files(id,name)",
-            pageSize=2,
-        ).execute()
-        files = result.get("files", [])
-        return files[0]["id"] if files else ""
-
-    @staticmethod
-    def _gdrive_create_folder(name: str, parent_id: str) -> str:
-        body = {
-            "name": name,
-            "mimeType": "application/vnd.google-apps.folder",
-            "parents": [parent_id],
-        }
-        return providers.gdrive_service().files().create(
-            body=body,
-            fields="id,name",
-        ).execute()["id"]
-
-    @staticmethod
-    def _gdrive_upload_file(local_path: Path, name: str, parent_id: str) -> str:
-        media = providers.gdrive_media_file_upload(
-            local_path,
-            mimetype=_content_type(local_path),
-            chunk_mb=providers.GDRIVE_CHUNK_MB,
-        )
-        result = providers.gdrive_service().files().create(
-            body={"name": name, "parents": [parent_id]},
-            media_body=media,
-            fields="id,name,size,mimeType",
-        ).execute()
-        return str(result["id"])
-
     def _oci_free_guard(self, extra_bytes: int) -> None:
         if not bool(getattr(self.storage, "free_only", True)):
             return
@@ -152,19 +112,6 @@ class PgyTemplateRuntime:
                 folder,
                 f"{template_type}-{uuid.uuid4().hex[:8]}{suffix}",
             )
-        if backend == "gdrive":
-            parent = self._gdrive_find_file_in_folder(
-                providers.GDRIVE_FOLDER_ID,
-                "pgy-assessment-templates",
-            ) or self._gdrive_create_folder(
-                "pgy-assessment-templates",
-                providers.GDRIVE_FOLDER_ID,
-            )
-            return self._gdrive_upload_file(
-                local_path,
-                f"{template_type}-{uuid.uuid4().hex[:8]}{suffix}",
-                parent,
-            )
         key = f"pgy_assessment_templates/{template_type}/{uuid.uuid4().hex}{suffix}"
         if backend == "oci":
             self._oci_free_guard(local_path.stat().st_size)
@@ -194,20 +141,8 @@ class PgyTemplateRuntime:
         backend = self.storage.active_backend()
         try:
             return backend, self._store_with_backend(backend, Path(local_path), template_type, filename)
-        except Exception as exc:
-            fallback = ""
-            if backend == "mega" and _is_mega_capacity_full_error(exc):
-                enabled = os.environ.get("STORAGE_FAILOVER_ON_FULL", "false").strip().lower() in {
-                    "1",
-                    "true",
-                    "yes",
-                    "on",
-                }
-                requested = os.environ.get("STORAGE_FALLBACK_BACKEND", "").strip().lower()
-                if enabled and requested == "gdrive" and providers.gdrive_is_configured():
-                    fallback = "gdrive"
-            if fallback:
-                return fallback, self._store_with_backend(fallback, Path(local_path), template_type, filename)
+        except Exception:
+            # The Google Drive capacity fallback was retired (2026-12).
             raise
 
     def _delete_adapters(self):
@@ -218,8 +153,6 @@ class PgyTemplateRuntime:
                 is_configured=self.storage.mega_is_configured,
                 run=self.storage._mega_run,
             ),
-            gdrive_is_configured=providers.gdrive_is_configured,
-            gdrive_delete_object=lambda key: providers.gdrive_delete_file(str(key)),
             oci_is_configured=providers.oci_is_configured,
             oci_delete_object=lambda key: providers.oci_delete_object(str(key)),
             r2_is_configured=providers.r2_is_configured,
@@ -303,53 +236,6 @@ class PgyTemplateRuntime:
         return response
 
     @staticmethod
-    def _send_gdrive(key: str, filename: str, *, inline: bool):
-        if not key:
-            abort(404)
-        session = providers.gdrive_authorized_session()
-        headers = {}
-        range_header = request.headers.get("Range")
-        if range_header:
-            headers["Range"] = range_header
-        url = f"https://www.googleapis.com/drive/v3/files/{key}?alt=media"
-        upstream = session.get(url, headers=headers, stream=True, timeout=90)
-        if upstream.status_code not in (200, 206):
-            message = upstream.text[:500]
-            upstream.close()
-            session.close()
-            return jsonify({
-                "error": f"Google Drive 讀取失敗（HTTP {upstream.status_code}）：{message}"
-            }), 502
-
-        output_headers = {}
-        for name in (
-            "Content-Type",
-            "Content-Length",
-            "Content-Range",
-            "Accept-Ranges",
-            "ETag",
-            "Last-Modified",
-        ):
-            if upstream.headers.get(name):
-                output_headers[name] = upstream.headers[name]
-        disposition = "inline" if inline else "attachment"
-        safe = Path(filename or "download").name.replace('"', "'").replace("\r", "").replace("\n", "")
-        ascii_name = safe.encode("ascii", "ignore").decode("ascii").strip() or "download"
-        output_headers["Content-Disposition"] = (
-            f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(safe)}'
-        )
-        output_headers["Cache-Control"] = "private, max-age=300"
-        response = Response(
-            stream_with_context(upstream.iter_content(chunk_size=512 * 1024)),
-            status=upstream.status_code,
-            headers=output_headers,
-            direct_passthrough=True,
-        )
-        response.call_on_close(upstream.close)
-        response.call_on_close(session.close)
-        return response
-
-    @staticmethod
     def _presigned_get(client, bucket: str, key: str, filename: str, *, inline: bool, expires: int) -> str:
         params = {"Bucket": bucket, "Key": key}
         if filename:
@@ -365,8 +251,6 @@ class PgyTemplateRuntime:
         filename = str(data.get("filename") or "download")
         if backend == "mega":
             return self._send_mega(key, filename, inline=inline)
-        if backend == "gdrive":
-            return self._send_gdrive(key, filename, inline=inline)
         if backend == "oci":
             url = self._presigned_get(
                 providers.oci_client(),

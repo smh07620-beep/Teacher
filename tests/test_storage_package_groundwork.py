@@ -54,23 +54,23 @@ class StoragePackageGroundworkTests(unittest.TestCase):
 
     def test_explicit_backend_requires_configured_transition_adapter(self):
         providers = {
-            "gdrive": adapter(
-                "gdrive",
+            "oci": adapter(
+                "oci",
                 configured=False,
-                message="Google Drive OAuth is incomplete",
+                message="OCI credentials are incomplete",
             )
         }
-        with self.assertRaisesRegex(StorageConfigurationError, "OAuth is incomplete"):
-            select_backend("gdrive", providers)
+        with self.assertRaisesRegex(StorageConfigurationError, "credentials are incomplete"):
+            select_backend("oci", providers)
 
-        providers["gdrive"] = adapter("gdrive", configured=True)
-        self.assertEqual(select_backend("gdrive", providers), "gdrive")
+        providers["oci"] = adapter("oci", configured=True)
+        self.assertEqual(select_backend("oci", providers), "oci")
 
     def test_auto_selection_matches_current_provider_order(self):
         providers = {
             "mega": adapter("mega", configured=False),
             "oci": adapter("oci", configured=True),
-            "gdrive": adapter("gdrive", configured=True),
+            "oci": adapter("oci", configured=True),
             "r2": adapter("r2", configured=True),
         }
         self.assertEqual(select_backend("auto", providers), "oci")
@@ -85,7 +85,7 @@ class StoragePackageGroundworkTests(unittest.TestCase):
                 message="explicit MEGA is unavailable",
                 partial_message="MEGA settings are present but unusable",
             ),
-            "gdrive": adapter("gdrive", configured=True),
+            "oci": adapter("oci", configured=True),
         }
         with self.assertRaisesRegex(StorageConfigurationError, "MEGA settings"):
             select_backend("auto", providers)
@@ -94,7 +94,7 @@ class StoragePackageGroundworkTests(unittest.TestCase):
         providers = {
             "mega": adapter("mega", configured=False),
             "oci": adapter("oci", configured=False),
-            "gdrive": adapter("gdrive", configured=False),
+            "oci": adapter("oci", configured=False),
             "r2": adapter("r2", configured=False),
         }
         self.assertEqual(select_backend("auto", providers), "local")
@@ -133,22 +133,22 @@ class StoragePackageGroundworkTests(unittest.TestCase):
 
     def test_best_effort_delete_reports_failure_without_raising(self):
         providers = {
-            "gdrive": adapter(
-                "gdrive",
+            "oci": adapter(
+                "oci",
                 configured=True,
                 delete_material=lambda _payload: (_ for _ in ()).throw(RuntimeError("boom")),
             )
         }
         with patch("teacher_app.storage.service.LOGGER.warning") as warning:
             result = delete_best_effort(
-                DeleteRequest("gdrive", "material", {"materialFolderId": "folder-1"}),
+                DeleteRequest("oci", "material", {"materialFolderId": "folder-1"}),
                 providers,
             )
         self.assertFalse(result.deleted)
         self.assertIsInstance(result.error, StorageDeletionError)
         rendered = "\n".join(str(call) for call in warning.call_args_list)
         self.assertIn("storage best-effort delete failed", rendered)
-        self.assertIn("gdrive", rendered)
+        self.assertIn("oci", rendered)
         self.assertIn("material", rendered)
         self.assertIn("StorageDeletionError", rendered)
         self.assertNotIn("boom", rendered)
@@ -175,7 +175,6 @@ class StoragePackageGroundworkTests(unittest.TestCase):
             "MEGA_PASSWORD",
             "R2_SECRET_ACCESS_KEY",
             "OCI_SECRET_ACCESS_KEY",
-            "GDRIVE_CLIENT_SECRET",
             "mega-login",
             "mega-whoami",
         ):
@@ -187,11 +186,8 @@ class StoragePackageGroundworkTests(unittest.TestCase):
         for marker in (
             'os.environ.get("R2_SECRET_ACCESS_KEY"',
             'os.environ.get("OCI_SECRET_ACCESS_KEY"',
-            'os.environ.get("GDRIVE_CLIENT_SECRET"',
-            'os.environ.get("GDRIVE_REFRESH_TOKEN"',
             'os.environ.get("MEGA_PASSWORD"',
             "boto3.client(",
-            "AuthorizedSession(",
             '_MEGA_AUTH_CACHE = {"ok": False, "at": 0.0}',
             "_MEGA_LOCK = threading.RLock()",
         ):

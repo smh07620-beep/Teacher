@@ -200,53 +200,7 @@ class PgyTemplateRuntimeTests(unittest.TestCase):
                         getattr(providers, expires_name),
                     )
 
-    def test_gdrive_store_reuses_named_template_folder(self):
-        runtime = PgyTemplateRuntime(
-            self.paths,
-            storage_adapter=FakeStorageAdapter("gdrive"),
-        )
-        source = self._valid_docx()
-        with mock.patch.object(runtime, "_gdrive_find_file_in_folder", return_value="folder-1") as find, mock.patch.object(
-            runtime, "_gdrive_create_folder"
-        ) as create, mock.patch.object(
-            runtime, "_gdrive_upload_file", return_value="file-1"
-        ) as upload, mock.patch.object(
-            providers, "GDRIVE_FOLDER_ID", "root-folder"
-        ):
-            backend, key = runtime.store(source, "qc", "QC.docx")
 
-        self.assertEqual((backend, key), ("gdrive", "file-1"))
-        find.assert_called_once_with("root-folder", "pgy-assessment-templates")
-        create.assert_not_called()
-        self.assertEqual(upload.call_args.args[2], "folder-1")
-
-    def test_gdrive_send_preserves_range_and_inline_headers(self):
-        runtime = PgyTemplateRuntime(
-            self.paths,
-            storage_adapter=FakeStorageAdapter("gdrive"),
-        )
-        app = Flask(__name__)
-        upstream = FakeUpstream()
-        session = FakeAuthorizedSession(upstream)
-        with mock.patch.object(providers, "gdrive_authorized_session", return_value=session), app.test_request_context(
-            "/download",
-            headers={"Range": "bytes=0-2"},
-        ):
-            response = runtime.send(
-                {
-                    "storage_backend": "gdrive",
-                    "storage_key": "file-1",
-                    "filename": "評量.pdf",
-                },
-                inline=True,
-            )
-            self.assertEqual(response.status_code, 206)
-            self.assertIn("inline", response.headers["Content-Disposition"])
-            self.assertIn("filename*=UTF-8''", response.headers["Content-Disposition"])
-            self.assertEqual(session.calls[0][1]["headers"]["Range"], "bytes=0-2")
-            response.close()
-        self.assertTrue(upstream.closed)
-        self.assertTrue(session.closed)
 
     def test_mega_send_uses_temporary_file_and_cleans_it_on_close(self):
         runtime = PgyTemplateRuntime(

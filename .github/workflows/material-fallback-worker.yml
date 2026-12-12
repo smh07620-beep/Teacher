@@ -22,18 +22,18 @@ jobs:
     env:
       # Single production URL source shared with smoke/keepalive workflows.
       TEACHER_BASE_URL: ${{ vars.TEACHER_PRODUCTION_URL || 'https://teacher-j3id.onrender.com' }}
-      MATERIAL_STORAGE_BACKEND: gdrive
+      MATERIAL_STORAGE_BACKEND: r2
       MATERIAL_WORKER_TOKEN: ${{ secrets.MATERIAL_WORKER_TOKEN }}
       MATERIAL_WORKER_ID: github-fallback-${{ github.run_id }}
       MATERIAL_WORKER_AUTO_UPDATE: "false"
       MATERIAL_FALLBACK_MAX_JOBS: "3"
       MATERIAL_FALLBACK_GRACE_SECONDS: "300"
       FREE_ONLY_MODE: "true"
-      GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
-      GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
-      GDRIVE_REFRESH_TOKEN: ${{ secrets.GDRIVE_REFRESH_TOKEN }}
-      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
-      GDRIVE_TOKEN_URI: https://oauth2.googleapis.com/token
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
 
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           missing=0
-          for name in MATERIAL_WORKER_TOKEN GDRIVE_CLIENT_ID GDRIVE_CLIENT_SECRET GDRIVE_REFRESH_TOKEN GDRIVE_FOLDER_ID; do
+          for name in MATERIAL_WORKER_TOKEN R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME; do
             if [ -z "${!name}" ]; then
               echo "::warning::$name is not configured; fallback Worker will remain idle."
               missing=1

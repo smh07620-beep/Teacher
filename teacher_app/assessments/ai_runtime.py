@@ -207,26 +207,6 @@ def _content_type(path_or_name: object) -> str:
     return mimetypes.guess_type(str(path_or_name))[0] or "application/octet-stream"
 
 
-def _gdrive_download_to_path(file_id: str, destination: Path) -> Path:
-    destination = Path(destination)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    session = providers.gdrive_authorized_session()
-    try:
-        with session.get(
-            f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
-            stream=True,
-            timeout=120,
-        ) as response:
-            response.raise_for_status()
-            with destination.open("wb") as handle:
-                for chunk in response.iter_content(chunk_size=1024 * 1024):
-                    if chunk:
-                        handle.write(chunk)
-    finally:
-        session.close()
-    return destination
-
-
 def material_source_to_temp(
     entry: dict,
     *,
@@ -247,11 +227,6 @@ def material_source_to_temp(
             if not file_id:
                 raise RuntimeError("此教材缺少 MEGA 原始檔 ID。")
             web_storage_factory(paths).mega_download_file(str(file_id), source)
-        elif backend == "gdrive":
-            file_id = entry.get("storageKey") or (entry.get("storageMeta") or {}).get("sourceFileId", "")
-            if not file_id:
-                raise RuntimeError("此教材缺少 Google Drive 原始檔 ID。")
-            _gdrive_download_to_path(str(file_id), source)
         elif backend == "oci":
             if not providers.oci_is_configured():
                 raise RuntimeError("此教材位於 Oracle Object Storage，但目前伺服器未設定 OCI 金鑰。")
@@ -306,8 +281,6 @@ def material_derivatives_to_temp(
             target = temp_root / name
             if backend == "mega":
                 web_storage_factory(paths).mega_download_file(ref, target)
-            elif backend == "gdrive":
-                _gdrive_download_to_path(ref, target)
             elif backend == "r2":
                 if not providers.r2_is_configured():
                     raise RuntimeError("R2 衍生檔存在，但目前伺服器未設定 R2 金鑰。")

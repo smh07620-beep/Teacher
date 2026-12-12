@@ -16,7 +16,7 @@ from teacher_app.materials.media_audio_routes import _ai_worker_online_error, _a
 
 _TEACHER_ROLES = {"clinical_teacher", "group_leader"}
 _OPERATE_ROLES = _TEACHER_ROLES | {"education_admin", "system_admin"}
-_SHARED_BACKENDS = {"r2", "oci", "gdrive", "mega"}
+_SHARED_BACKENDS = {"r2", "oci", "mega"}
 
 
 def _actor(owner=None):
@@ -152,7 +152,7 @@ def register_ai_video_routes(owner):
             and worker.get("kokoroInstalled") is True
         )
         if not storage.get("available"):
-            diagnostic = str(storage.get("reason") or "AI 影片共用儲存尚未就緒；請確認 R2／OCI／Google Drive／MEGA 設定。")
+            diagnostic = str(storage.get("reason") or "AI 影片共用儲存尚未就緒；請確認 R2／OCI／MEGA 設定。")
         elif not worker.get("online"):
             diagnostic = str(worker.get("diagnosticMessage") or "AI Worker 尚未在線。")
         elif "ai_videos" not in set(worker.get("queues") or []):

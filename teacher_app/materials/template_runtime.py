@@ -105,23 +105,6 @@ class DocumentTemplateRuntime:
                 ExtraArgs={"ContentType": DOCX_CONTENT_TYPE},
             )
             return backend, key
-        if backend == "gdrive":
-            service = providers.gdrive_service()
-            media = providers.gdrive_media_file_upload(
-                local_path,
-                mimetype=DOCX_CONTENT_TYPE,
-                chunk_mb=providers.GDRIVE_CHUNK_MB,
-            )
-            uploaded = service.files().create(
-                body={
-                    "name": f"word-template-{group_key}.docx",
-                    "parents": [providers.GDRIVE_FOLDER_ID],
-                    "appProperties": {"smh_kind": "doc_template", "smh_group": group_key},
-                },
-                media_body=media,
-                fields="id,name,size,mimeType",
-            ).execute()
-            return backend, str(uploaded["id"])
         if backend == "r2":
             if self.r2_record_object is None:
                 raise RuntimeError("R2 使用量 ledger callback 尚未注入。")
@@ -144,8 +127,6 @@ class DocumentTemplateRuntime:
         backend = str(backend or "local").lower()
         if backend == "mega":
             return self.storage.mega_is_configured()
-        if backend == "gdrive":
-            return providers.gdrive_is_configured()
         if backend == "oci":
             return providers.oci_is_configured()
         if backend == "r2":
@@ -159,8 +140,6 @@ class DocumentTemplateRuntime:
         filename = str(data.get("filename") or "download")
         if backend == "mega":
             return self.web.mega_send_file(key, filename, inline=inline)
-        if backend == "gdrive":
-            return self.web.gdrive_proxy_file(key, filename, inline=inline)
         if backend == "oci":
             return self.web.oci_presigned_get(key, download_name=filename, inline=inline)
         if backend == "r2":

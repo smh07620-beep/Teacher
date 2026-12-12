@@ -79,7 +79,6 @@ class WorkerBootstrap0101Tests(unittest.TestCase):
             "OCI_ACCESS_KEY_ID",
             "OCI_SECRET_ACCESS_KEY",
             "OCI_BUCKET_NAME",
-            "GDRIVE_REFRESH_TOKEN",
             "MEGA_EMAIL",
             "AI_VIDEO_STORAGE_BACKEND",
             "AI_PRESENTATION_STORAGE_BACKEND",

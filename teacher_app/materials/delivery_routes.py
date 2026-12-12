@@ -126,15 +126,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(file_id, filename, inline=True)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 讀取失敗：{exc}"}), 502
-        if backend == "gdrive":
-            meta = entry.get("storageMeta") or {}
-            file_id = (meta.get("slideFiles") or {}).get(filename, "")
-            if not file_id:
-                file_id = runtime.gdrive_find_file_in_folder(entry.get("slidesPrefix", ""), filename)
-            try:
-                return runtime.gdrive_proxy_file(file_id, filename, inline=True)
-            except Exception as exc:
-                return jsonify({"error": f"Google Drive 讀取失敗：{exc}"}), 502
         if backend == "oci":
             prefix = entry.get("slidesPrefix") or f"materials/{entry['id']}/slides"
             try:
@@ -168,11 +159,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(entry.get("storageKey", ""), entry["filename"], inline=False)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 下載失敗：{exc}", "retryable": True}), mega_web_status(exc)
-        if backend == "gdrive":
-            try:
-                return runtime.gdrive_proxy_file(entry.get("storageKey", ""), entry["filename"], inline=False)
-            except Exception as exc:
-                return jsonify({"error": f"Google Drive 下載失敗：{exc}"}), 502
         if backend == "oci":
             key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
             try:
@@ -292,11 +278,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(entry.get("storageKey", ""), entry["filename"], inline=True)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 檢視失敗：{exc}", "retryable": True}), mega_web_status(exc)
-        if backend == "gdrive":
-            try:
-                return runtime.gdrive_proxy_file(entry.get("storageKey", ""), entry["filename"], inline=True)
-            except Exception as exc:
-                return jsonify({"error": f"Google Drive 檢視失敗：{exc}"}), 502
         if backend == "oci":
             key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
             try:

@@ -33,7 +33,7 @@ _PRESENTATION_CAPABILITIES = {
     "presentation.approve": {"clinical_teacher", "group_leader"},
     "presentation.publish": {"clinical_teacher", "group_leader", "education_admin", "system_admin"},
 }
-_SHARED_BACKENDS = {"r2", "oci", "gdrive", "mega"}
+_SHARED_BACKENDS = {"r2", "oci", "mega"}
 
 
 def _actor(owner=None):

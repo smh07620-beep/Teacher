@@ -307,10 +307,9 @@ function Test-SharedStorageConfiguration {
 
   $r2Ready = (Test-ConfiguredValue "R2_ACCOUNT_ID") -and (Test-ConfiguredValue "R2_ACCESS_KEY_ID") -and (Test-ConfiguredValue "R2_SECRET_ACCESS_KEY") -and (Test-ConfiguredValue "R2_BUCKET_NAME")
   $ociReady = (Test-ConfiguredValue "OCI_NAMESPACE") -and (Test-ConfiguredValue "OCI_REGION") -and (Test-ConfiguredValue "OCI_ACCESS_KEY_ID") -and (Test-ConfiguredValue "OCI_SECRET_ACCESS_KEY") -and (Test-ConfiguredValue "OCI_BUCKET_NAME")
-  $gdriveReady = (Test-ConfiguredValue "GDRIVE_CLIENT_ID") -and (Test-ConfiguredValue "GDRIVE_CLIENT_SECRET") -and (Test-ConfiguredValue "GDRIVE_REFRESH_TOKEN") -and (Test-ConfiguredValue "GDRIVE_FOLDER_ID")
   $megaReady = (Test-ConfiguredValue "MEGA_EMAIL") -and (Test-ConfiguredValue "MEGA_PASSWORD")
-  if (-not ($r2Ready -or $ociReady -or $gdriveReady -or $megaReady -or $localVideo -or $localPpt)) {
-    Add-Warning "No complete R2/OCI/Google Drive/MEGA shared provider configuration was detected. PowerPoint/video durable publication may remain unavailable."
+  if (-not ($r2Ready -or $ociReady -or $megaReady -or $localVideo -or $localPpt)) {
+    Add-Warning "No complete R2/OCI/MEGA shared provider configuration was detected. PowerPoint/video durable publication may remain unavailable."
   }
 }
 

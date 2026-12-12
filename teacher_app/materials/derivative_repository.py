@@ -11,7 +11,7 @@ from teacher_app.common import db as common_db
 
 
 DERIVATIVE_TYPES = {"presentation", "video"}
-DURABLE_BACKENDS = {"r2", "oci", "gdrive", "mega", "local"}
+DURABLE_BACKENDS = {"r2", "oci", "mega", "local"}
 MIME_BY_TYPE = {
     "presentation": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "video": "video/mp4",

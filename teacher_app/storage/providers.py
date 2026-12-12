@@ -22,28 +22,8 @@ except ImportError:
     boto3 = None
     BotoConfig = None
 
-try:
-    from google.auth.transport.requests import AuthorizedSession
-    from google.oauth2.credentials import Credentials as GoogleCredentials
-    from googleapiclient.discovery import build as google_build
-    from googleapiclient.http import MediaFileUpload
-except ImportError:
-    AuthorizedSession = None
-    GoogleCredentials = None
-    google_build = None
-    MediaFileUpload = None
 
 
-GDRIVE_CLIENT_ID = os.environ.get("GDRIVE_CLIENT_ID", "").strip()
-GDRIVE_CLIENT_SECRET = os.environ.get("GDRIVE_CLIENT_SECRET", "").strip()
-GDRIVE_REFRESH_TOKEN = os.environ.get("GDRIVE_REFRESH_TOKEN", "").strip()
-GDRIVE_FOLDER_ID = os.environ.get("GDRIVE_FOLDER_ID", "").strip()
-GDRIVE_TOKEN_URI = os.environ.get(
-    "GDRIVE_TOKEN_URI",
-    "https://oauth2.googleapis.com/token",
-).strip()
-GDRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
-GDRIVE_CHUNK_MB = max(1, min(64, int(os.environ.get("GDRIVE_CHUNK_MB", "8"))))
 
 R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "").strip()
 R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
@@ -224,85 +204,6 @@ def oci_delete_object(key: str, **client_overrides) -> None:
         return
     bucket_name = client_overrides.get("bucket_name", OCI_BUCKET_NAME)
     oci_client(**client_overrides).delete_object(Bucket=bucket_name, Key=str(key))
-
-
-def gdrive_is_configured(
-    *,
-    client_id: str = GDRIVE_CLIENT_ID,
-    client_secret: str = GDRIVE_CLIENT_SECRET,
-    refresh_token: str = GDRIVE_REFRESH_TOKEN,
-    folder_id: str = GDRIVE_FOLDER_ID,
-) -> bool:
-    return bool(
-        client_id
-        and client_secret
-        and refresh_token
-        and folder_id
-        and GoogleCredentials is not None
-        and AuthorizedSession is not None
-        and google_build is not None
-        and MediaFileUpload is not None
-    )
-
-
-def gdrive_credentials(
-    *,
-    client_id: str = GDRIVE_CLIENT_ID,
-    client_secret: str = GDRIVE_CLIENT_SECRET,
-    refresh_token: str = GDRIVE_REFRESH_TOKEN,
-    folder_id: str = GDRIVE_FOLDER_ID,
-    token_uri: str = GDRIVE_TOKEN_URI,
-    scope: str = GDRIVE_SCOPE,
-):
-    if not gdrive_is_configured(
-        client_id=client_id,
-        client_secret=client_secret,
-        refresh_token=refresh_token,
-        folder_id=folder_id,
-    ):
-        raise RuntimeError("Google Drive 尚未完成 OAuth 設定。")
-    return GoogleCredentials(
-        token=None,
-        refresh_token=refresh_token,
-        token_uri=token_uri,
-        client_id=client_id,
-        client_secret=client_secret,
-        scopes=[scope],
-    )
-
-
-def gdrive_service(**credential_overrides):
-    return google_build(
-        "drive",
-        "v3",
-        credentials=gdrive_credentials(**credential_overrides),
-        cache_discovery=False,
-    )
-
-
-def gdrive_delete_file(file_id: str, **credential_overrides) -> None:
-    if file_id:
-        gdrive_service(**credential_overrides).files().delete(fileId=str(file_id)).execute()
-
-
-def gdrive_authorized_session(**credential_overrides):
-    return AuthorizedSession(gdrive_credentials(**credential_overrides))
-
-
-def gdrive_media_file_upload(
-    local_path,
-    *,
-    mimetype: str,
-    chunk_mb: int = GDRIVE_CHUNK_MB,
-):
-    if MediaFileUpload is None:
-        raise RuntimeError("Google Drive API 套件尚未安裝。")
-    return MediaFileUpload(
-        str(local_path),
-        mimetype=mimetype,
-        chunksize=max(1, min(64, int(chunk_mb))) * 1024 * 1024,
-        resumable=True,
-    )
 
 
 def mega_credentials_present(

@@ -36,7 +36,6 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
             "R2_SECRET_ACCESS_KEY",
             "OCI_SECRET_ACCESS_KEY",
             "MEGA_PASSWORD",
-            "GDRIVE_CLIENT_SECRET",
             "boto3.client",
         ):
             self.assertNotIn(forbidden, self.storage)
@@ -45,11 +44,8 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
         for marker in (
             'os.environ.get("R2_SECRET_ACCESS_KEY"',
             'os.environ.get("OCI_SECRET_ACCESS_KEY"',
-            'os.environ.get("GDRIVE_CLIENT_SECRET"',
-            'os.environ.get("GDRIVE_REFRESH_TOKEN"',
             'os.environ.get("MEGA_PASSWORD"',
             "boto3.client(",
-            "AuthorizedSession(",
             '_MEGA_AUTH_CACHE = {"ok": False, "at": 0.0}',
             "_MEGA_LOCK = threading.RLock()",
         ):
@@ -58,7 +54,6 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
         for delegate in (
             "providers.r2_client(",
             "providers.oci_client(",
-            "providers.gdrive_service(",
             "providers.mega_login_if_needed(",
         ):
             self.assertIn(delegate, self.web_storage)
@@ -77,7 +72,7 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
 
     def test_preview_cache_is_size_evicted_not_time_expired(self):
         start = self.web_storage.index("def mega_cached_preview")
-        end = self.web_storage.index("def gdrive_find_file_in_folder", start)
+        end = self.web_storage.index("\n    def ", start + 10)
         source = self.web_storage[start:end]
         self.assertIn("valid = target.exists() and target.stat().st_size > 0", source)
         self.assertNotIn("MATERIAL_PREVIEW_CACHE_TTL_SECONDS", source)

@@ -49,14 +49,11 @@ def _runtime(paths: StoragePaths, **overrides):
         paths_provider=lambda: paths,
         active_material_backend=lambda: "local",
         fallback_backend_ready=lambda: "",
-        gdrive_is_configured=lambda: False,
-        gdrive_check=lambda: {},
         mega_is_configured=lambda: False,
         mega_storage_space=lambda: {"used": 0, "total": 0},
         oci_is_configured=lambda: False,
         oci_bucket_usage_bytes=lambda: 0,
         r2_is_configured=lambda: False,
-        upload_material_tree_to_gdrive=lambda *args, **kwargs: ("key", "slides", {}),
         upload_material_tree_to_r2=lambda *args, **kwargs: ("key", "slides"),
         r2_delete_prefix=lambda prefix: None,
         configured_mode="auto",
@@ -114,20 +111,18 @@ class StorageAdminRoutesTests(unittest.TestCase):
 
         def active():
             calls["active"] += 1
-            return "gdrive"
+            return "r2"
 
         runtime = _runtime(
             self.paths,
             active_material_backend=active,
-            fallback_backend_ready=lambda: "gdrive",
-            gdrive_is_configured=lambda: True,
-            gdrive_check=lambda: {"name": "Teaching"},
+            fallback_backend_ready=lambda: "",
             configured_mode="auto",
-            fallback_backend="gdrive",
+            fallback_backend="",
             failover_on_full=True,
         )
         materials = [
-            {"storageBackend": "gdrive"},
+            {"storageBackend": "r2"},
             {"storageBackend": "r2"},
             {"storageBackend": "local"},
         ]
@@ -138,13 +133,9 @@ class StorageAdminRoutesTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(calls["active"], 2)
         self.assertEqual(refreshed["configuredMode"], "auto")
-        self.assertEqual(refreshed["activeBackend"], "gdrive")
-        self.assertEqual(refreshed["fallbackBackend"], "gdrive")
-        self.assertTrue(refreshed["failoverOnFull"])
-        self.assertTrue(refreshed["fallbackReady"])
-        self.assertTrue(refreshed["gdriveConnected"])
-        self.assertEqual(refreshed["gdriveFolderName"], "Teaching")
-        self.assertEqual(refreshed["materials"], {"mega": 0, "oci": 0, "gdrive": 1, "r2": 1, "local": 1})
+        self.assertEqual(refreshed["activeBackend"], "r2")
+        self.assertNotIn("gdriveConnected", refreshed)
+        self.assertEqual(refreshed["materials"], {"mega": 0, "oci": 0, "r2": 2, "local": 1})
         self.assertEqual(refreshed["error"], "")
         self.assertEqual(refreshed["cachedSeconds"], 30)
 
@@ -210,7 +201,7 @@ class StorageAdminRoutesTests(unittest.TestCase):
         self.assertEqual(payload["migrated"], 1)
         self.assertEqual(payload["skipped"], [{
             "id": "drive-1", "title": "Drive",
-            "reason": "目前已在 Google Drive；R2 搬移工具僅處理本機教材",
+            "reason": "本機原始檔不存在",
         }])
         self.assertEqual(payload["failed"], [{"id": "bad-1", "title": "Bad", "reason": "upload failed"}])
         self.assertIn("materials/bad-1/", deleted)

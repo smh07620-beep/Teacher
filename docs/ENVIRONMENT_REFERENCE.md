@@ -80,12 +80,6 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `EXAM_GATE_ENABLED` | `1` | `teacher_app/learning/gate.py` |  |  |
 | `FFMPEG_PATH` |  | `teacher_app/materials/ai_video_runtime.py` |  |  |
 | `FREE_ONLY_MODE` | `True` | `teacher_app/assessments/ai_runtime.py`, `teacher_app/assessments/question_runtime.py`, `teacher_app/materials/media_audio_runtime.py` (+2) | yes | yes |
-| `GDRIVE_CHUNK_MB` | `8` | `teacher_app/storage/providers.py` |  |  |
-| `GDRIVE_CLIENT_ID` |  | `teacher_app/storage/providers.py` | yes | yes |
-| `GDRIVE_CLIENT_SECRET` |  | `teacher_app/storage/providers.py` | yes | yes |
-| `GDRIVE_FOLDER_ID` |  | `teacher_app/storage/providers.py` | yes | yes |
-| `GDRIVE_REFRESH_TOKEN` |  | `teacher_app/storage/providers.py` | yes | yes |
-| `GDRIVE_TOKEN_URI` | `https://oauth2.googleapis.com/token` | `teacher_app/storage/providers.py` |  | yes |
 | `GEMINI_API_KEY` |  | `teacher_app/assessments/ai_runtime.py` | yes | yes |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | `teacher_app/assessments/ai_runtime.py` | yes | yes |
 | `GROQ_API_KEY` |  | `teacher_app/config.py`, `teacher_app/materials/classification.py`, `teacher_app/testing/deterministic_ai_provider.py` | yes | yes |
@@ -243,8 +237,8 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `SMTP_STARTTLS` | `true` | `teacher_app/auth/self_service.py` |  | yes |
 | `SMTP_USERNAME` |  | `teacher_app/auth/self_service.py` |  | yes |
 | `SOFFICE_PATH` | `soffice` | `teacher_app/materials/classification.py`, `teacher_app/materials/upload_analysis.py`, `teacher_app/storage/worker_runtime.py` |  |  |
-| `STORAGE_FAILOVER_ON_FULL` | `False` | `teacher_app/config.py`, `teacher_app/materials/staging_runtime.py`, `teacher_app/materials/sync_runtime.py` (+2) |  | yes |
-| `STORAGE_FALLBACK_BACKEND` |  | `teacher_app/config.py`, `teacher_app/materials/staging_runtime.py`, `teacher_app/materials/sync_runtime.py` (+2) |  | yes |
+| `STORAGE_FAILOVER_ON_FULL` | `False` | `teacher_app/config.py`, `teacher_app/storage/admin_service.py` |  |  |
+| `STORAGE_FALLBACK_BACKEND` |  | `teacher_app/config.py`, `teacher_app/storage/admin_service.py` |  |  |
 | `STORAGE_STATUS_CACHE_SECONDS` | `30` | `teacher_app/storage/admin_service.py` |  |  |
 | `STUDENT_LEAN_ASSETS` | `1` | `teacher_app/frontend/assets.py` |  |  |
 | `SUPABASE_DB_LIMIT_BYTES` |  | `teacher_app/admin/health_overview.py` |  |  |

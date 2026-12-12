@@ -181,10 +181,6 @@ def register_doc_template_routes(
             if not runtime.configured("oci"):
                 return jsonify({"error": "Oracle Object Storage 尚未設定完成，無法讀取 Word 範本"}), 503
             return redirect(runtime.send(row, inline=True))
-        if backend == "gdrive":
-            if not runtime.configured("gdrive"):
-                return jsonify({"error": "Google Drive 尚未設定完成，無法讀取 Word 範本"}), 503
-            return runtime.send(row, inline=True)
         if backend == "r2":
             if not runtime.configured("r2"):
                 return jsonify({"error": "Cloudflare R2 尚未設定完成，無法讀取 Word 範本"}), 503

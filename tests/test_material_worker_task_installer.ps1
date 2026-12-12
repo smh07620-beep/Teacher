@@ -44,8 +44,6 @@ foreach ($forbidden in @(
   "-InputObject `$task",
   "MATERIAL_WORKER_TOKEN",
   "MEGA_PASSWORD",
-  "GDRIVE_CLIENT_SECRET",
-  "GDRIVE_REFRESH_TOKEN",
   "R2_SECRET",
   "Remove-EventLog",
   "DeleteEventSource"

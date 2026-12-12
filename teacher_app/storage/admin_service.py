@@ -51,14 +51,11 @@ class StorageAdminRuntime:
     paths_provider: Callable[[], Any]
     active_material_backend: Callable[[], str]
     fallback_backend_ready: Callable[[], Any]
-    gdrive_is_configured: Callable[[], bool]
-    gdrive_check: Callable[[], dict]
     mega_is_configured: Callable[[], bool]
     mega_storage_space: Callable[[], dict]
     oci_is_configured: Callable[[], bool]
     oci_bucket_usage_bytes: Callable[[], int]
     r2_is_configured: Callable[[], bool]
-    upload_material_tree_to_gdrive: Callable[..., tuple[str, str, dict]]
     upload_material_tree_to_r2: Callable[..., tuple[str, str]]
     r2_delete_prefix: Callable[[str], None]
     download_material_from_r2: Callable[[dict, Path, Path], None] | None = None
@@ -90,22 +87,8 @@ def build_canonical_runtime(
 
     storage = storage_adapter or WorkerMaterialStorageAdapter()
 
-    def gdrive_check():
-        info = providers.gdrive_service().files().get(
-            fileId=providers.GDRIVE_FOLDER_ID,
-            fields="id,name,mimeType,trashed",
-        ).execute()
-        if info.get("trashed"):
-            raise RuntimeError("Google Drive 教材根資料夾目前在垃圾桶中。")
-        if info.get("mimeType") != "application/vnd.google-apps.folder":
-            raise RuntimeError("GDRIVE_FOLDER_ID 不是 Google Drive 資料夾。")
-        return info
-
     def fallback_backend_ready():
-        enabled = _env_true("STORAGE_FAILOVER_ON_FULL", False)
-        requested = os.environ.get("STORAGE_FALLBACK_BACKEND", "").strip().lower()
-        if enabled and requested == "gdrive" and providers.gdrive_is_configured():
-            return "gdrive"
+        # The Google Drive capacity fallback was retired (2026-12).
         return ""
 
     def oci_bucket_usage_bytes():
@@ -180,14 +163,11 @@ def build_canonical_runtime(
         paths_provider=paths_provider,
         active_material_backend=storage.active_backend,
         fallback_backend_ready=fallback_backend_ready,
-        gdrive_is_configured=providers.gdrive_is_configured,
-        gdrive_check=gdrive_check,
         mega_is_configured=storage.mega_is_configured,
         mega_storage_space=storage._mega_storage_space,
         oci_is_configured=providers.oci_is_configured,
         oci_bucket_usage_bytes=oci_bucket_usage_bytes,
         r2_is_configured=providers.r2_is_configured,
-        upload_material_tree_to_gdrive=storage.upload_material_tree_to_gdrive,
         upload_material_tree_to_r2=upload_material_tree_to_r2,
         r2_delete_prefix=r2_delete_prefix,
         download_material_from_r2=download_material_from_r2,
@@ -228,20 +208,6 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
         backend = "error"
         error = str(exc)
 
-    drive_info = None
-    drive_error = ""
-    if backend == "gdrive" and runtime.gdrive_is_configured():
-        try:
-            drive_info = runtime.gdrive_check()
-        except Exception as exc:
-            LOGGER.warning(
-                "storage status failed backend=gdrive action=folder_check error_type=%s",
-                type(exc).__name__,
-            )
-            drive_error = str(exc)
-            if not error:
-                error = drive_error
-
     materials = material_repository.list_uploaded_materials(include_inactive=True)
 
     mega_space_info = None
@@ -280,9 +246,6 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
         "fallbackBackend": runtime.fallback_backend,
         "failoverOnFull": runtime.failover_on_full,
         "fallbackReady": bool(runtime.fallback_backend_ready()),
-        "gdriveConfigured": runtime.gdrive_is_configured(),
-        "gdriveConnected": bool(drive_info),
-        "gdriveFolderName": (drive_info or {}).get("name", ""),
         "megaConfigured": runtime.mega_is_configured(),
         "megaFreeOnly": runtime.free_only_mode,
         "megaFreeLimitGb": runtime.mega_free_limit_gb,
@@ -297,12 +260,11 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
         "materials": {
             "mega": sum(1 for item in materials if item.get("storageBackend") == "mega"),
             "oci": sum(1 for item in materials if item.get("storageBackend") == "oci"),
-            "gdrive": sum(1 for item in materials if item.get("storageBackend") == "gdrive"),
             "r2": sum(1 for item in materials if item.get("storageBackend") == "r2"),
             "local": sum(
                 1
                 for item in materials
-                if item.get("storageBackend") not in {"mega", "oci", "gdrive", "r2"}
+                if item.get("storageBackend") not in {"mega", "oci", "r2"}
             ),
         },
         "error": error,
@@ -324,13 +286,6 @@ def migrate_materials_to_r2(runtime: StorageAdminRuntime) -> tuple[dict, int]:
     for entry in material_repository.list_uploaded_materials(include_inactive=True):
         backend = entry.get("storageBackend")
         if backend == "r2":
-            continue
-        if backend == "gdrive":
-            skipped.append({
-                "id": entry["id"],
-                "title": entry.get("title", ""),
-                "reason": "目前已在 Google Drive；R2 搬移工具僅處理本機教材",
-            })
             continue
         source = paths.upload_dir / entry["id"] / entry.get("storageFilename", "")
         slides = paths.uploaded_slides_dir / entry.get("folder", entry["id"])

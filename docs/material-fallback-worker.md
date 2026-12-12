@@ -7,7 +7,7 @@ It is designed for two failure classes:
 - LibreOffice is missing/unavailable on the Windows Worker, so Office documents cannot be converted.
 - FFmpeg/FFprobe is missing/unavailable on the Windows Worker, so video/audio normalization cannot run.
 
-The fallback workflow installs LibreOffice, FFmpeg, FFprobe and qpdf on an Ubuntu GitHub-hosted runner, then runs `tools/github_fallback_worker.py`. It uses Google Drive as final storage and does not receive `DATABASE_URL`.
+The fallback workflow installs LibreOffice, FFmpeg, FFprobe and qpdf on an Ubuntu GitHub-hosted runner, then runs `tools/github_fallback_worker.py`. It uses Cloudflare R2 as final storage (Google Drive was retired in 2026-12) and does not receive `DATABASE_URL`.
 
 ## Required GitHub repository secrets
 
@@ -15,10 +15,10 @@ Configure these in GitHub repository Actions secrets before the fallback can pro
 
 ```text
 MATERIAL_WORKER_TOKEN
-GDRIVE_CLIENT_ID
-GDRIVE_CLIENT_SECRET
-GDRIVE_REFRESH_TOKEN
-GDRIVE_FOLDER_ID
+R2_ACCOUNT_ID (or R2_ENDPOINT_URL)
+R2_ACCESS_KEY_ID
+R2_SECRET_ACCESS_KEY
+R2_BUCKET_NAME
 ```
 
 Do not copy secrets into the workflow file or source code. When one or more secrets are absent, the workflow exits successfully without claiming a job.

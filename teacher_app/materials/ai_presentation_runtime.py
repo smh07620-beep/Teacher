@@ -177,7 +177,7 @@ def _normalize_blocks(raw_blocks: Any) -> list[dict]:
             key = _clean(asset.get("key"), 260)
             digest = _clean(asset.get("sha256"), 64).lower()
             mime = _clean(asset.get("mimeType"), 80).lower()
-            if backend in {"r2", "oci", "gdrive", "mega"} and _IMAGE_KEY.fullmatch(key) and re.fullmatch(r"[0-9a-f]{64}", digest or "") and mime in _IMAGE_MIME_TYPES:
+            if backend in {"r2", "oci", "mega"} and _IMAGE_KEY.fullmatch(key) and re.fullmatch(r"[0-9a-f]{64}", digest or "") and mime in _IMAGE_MIME_TYPES:
                 block["asset"] = {"backend": backend, "key": key, "sha256": digest, "mimeType": mime}
             block["altText"] = _clean(raw.get("altText"), 300)
             block["fit"] = str(raw.get("fit") or "contain").strip().lower() if str(raw.get("fit") or "contain").strip().lower() in {"contain", "crop"} else "contain"

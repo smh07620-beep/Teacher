@@ -215,7 +215,6 @@ class DocTemplateRouteTests(unittest.TestCase):
         messages = {
             "mega": "MEGA 尚未設定完成，無法讀取 Word 範本",
             "oci": "Oracle Object Storage 尚未設定完成，無法讀取 Word 範本",
-            "gdrive": "Google Drive 尚未設定完成，無法讀取 Word 範本",
             "r2": "Cloudflare R2 尚未設定完成，無法讀取 Word 範本",
         }
         for backend, message in messages.items():
@@ -253,7 +252,7 @@ class DocTemplateRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "ledger callback"):
             runtime.store(source, "grpBio", "grpBio.docx")
 
-    def test_mega_gdrive_oci_and_r2_store_use_canonical_provider_owners(self):
+    def test_mega_oci_and_r2_store_use_canonical_provider_owners(self):
         source = self.paths.tmp_dir / "remote.docx"
         source.write_bytes(_docx_bytes())
 
@@ -297,19 +296,6 @@ class DocTemplateRouteTests(unittest.TestCase):
 
             def active_backend(self):
                 return self.backend
-
-        service = Mock()
-        files = service.files.return_value
-        files.create.return_value.execute.return_value = {"id": "drive-file"}
-        with patch("teacher_app.materials.template_runtime.providers.gdrive_service", return_value=service), patch(
-            "teacher_app.materials.template_runtime.providers.gdrive_media_file_upload",
-            return_value=object(),
-        ), patch("teacher_app.materials.template_runtime.providers.GDRIVE_FOLDER_ID", "drive-root"):
-            runtime = DocumentTemplateRuntime(self.paths, storage_adapter=CloudStorage("gdrive"))
-            self.assertEqual(runtime.store(source, "grpBio", "grpBio.docx"), ("gdrive", "drive-file"))
-        create_body = files.create.call_args.kwargs["body"]
-        self.assertEqual(create_body["parents"], ["drive-root"])
-        self.assertEqual(create_body["appProperties"]["smh_group"], "grpBio")
 
         for backend, client_name, bucket_name in (
             ("oci", "oci_client", "OCI_BUCKET_NAME"),

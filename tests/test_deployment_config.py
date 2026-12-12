@@ -28,12 +28,6 @@ class DeploymentConfigTests(unittest.TestCase):
             "MATERIAL_STORAGE_BACKEND": "mega",
             "MEGA_EMAIL": "teacher@example.invalid",
             "MEGA_PASSWORD": "mega-secret-value",
-            "STORAGE_FAILOVER_ON_FULL": "true",
-            "STORAGE_FALLBACK_BACKEND": "gdrive",
-            "GDRIVE_CLIENT_ID": "gdrive-client-id",
-            "GDRIVE_CLIENT_SECRET": "gdrive-secret-value",
-            "GDRIVE_REFRESH_TOKEN": "gdrive-refresh-secret-value",
-            "GDRIVE_FOLDER_ID": "gdrive-folder",
             "MATERIAL_SHARED_STAGING_BACKEND": "r2",
             "R2_ACCOUNT_ID": "r2-account",
             "R2_ACCESS_KEY_ID": "r2-access-secret-value",
@@ -74,10 +68,6 @@ class DeploymentConfigTests(unittest.TestCase):
             "MATERIAL_WORKER_TOKEN",
             "MEGA_EMAIL",
             "MEGA_PASSWORD",
-            "GDRIVE_CLIENT_ID",
-            "GDRIVE_CLIENT_SECRET",
-            "GDRIVE_REFRESH_TOKEN",
-            "GDRIVE_FOLDER_ID",
             "R2_ACCOUNT_ID",
             "R2_ACCESS_KEY_ID",
             "R2_SECRET_ACCESS_KEY",
@@ -93,7 +83,6 @@ class DeploymentConfigTests(unittest.TestCase):
             GROQ_API_KEY="",
             MATERIAL_WORKER_TOKEN="",
             MEGA_PASSWORD="",
-            GDRIVE_REFRESH_TOKEN="",
             R2_SECRET_ACCESS_KEY="",
             WEB_CONCURRENCY="2",
         )
@@ -107,7 +96,6 @@ class DeploymentConfigTests(unittest.TestCase):
                 "groq_api_key_missing",
                 "material_worker_token_missing",
                 "mega_credentials_incomplete",
-                "gdrive_credentials_incomplete",
                 "r2_credentials_incomplete",
                 "login_rate_limit_process_local",
             }.issubset(codes)
@@ -116,7 +104,6 @@ class DeploymentConfigTests(unittest.TestCase):
 
     def test_warnings_never_include_secret_values(self):
         env = self.production_env(
-            GDRIVE_REFRESH_TOKEN="",
             R2_SECRET_ACCESS_KEY="",
             MEGA_PASSWORD="",
         )
@@ -127,11 +114,9 @@ class DeploymentConfigTests(unittest.TestCase):
             env["ADMIN_KEY"],
             env["GROQ_API_KEY"],
             env["MATERIAL_WORKER_TOKEN"],
-            env["GDRIVE_CLIENT_SECRET"],
             env["R2_ACCESS_KEY_ID"],
         ):
             self.assertNotIn(secret, serialized)
-        self.assertIn("GDRIVE_REFRESH_TOKEN", serialized)
         self.assertIn("R2_SECRET_ACCESS_KEY", serialized)
         self.assertIn("MEGA_PASSWORD", serialized)
 

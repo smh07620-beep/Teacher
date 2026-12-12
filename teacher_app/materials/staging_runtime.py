@@ -59,9 +59,9 @@ class MaterialStagingRuntime:
 
     def shared_backend(self) -> str:
         requested = self._requested_backend()
-        if requested not in {"auto", "r2", "mega", "gdrive", "local"}:
+        if requested not in {"auto", "r2", "mega", "local"}:
             raise RuntimeError(
-                "MATERIAL_SHARED_STAGING_BACKEND 必須是 auto、r2、mega、gdrive 或 local。"
+                "MATERIAL_SHARED_STAGING_BACKEND 必須是 auto、r2、mega 或 local。"
             )
         if requested == "r2":
             if not providers.r2_is_configured():
@@ -71,16 +71,12 @@ class MaterialStagingRuntime:
             if not self.storage.mega_is_configured():
                 raise RuntimeError("Shared Staging 設為 MEGA，但 MEGA 尚未完成設定。")
             return "mega"
-        if requested == "gdrive":
-            if not providers.gdrive_is_configured():
-                raise RuntimeError("Shared Staging 設為 Google Drive，但 OAuth 尚未完成設定。")
-            return "gdrive"
         if requested == "local":
             return "local"
         if providers.r2_is_configured():
             return "r2"
         backend = self.storage.active_backend()
-        return backend if backend in {"mega", "gdrive"} else "local"
+        return backend if backend == "mega" else "local"
 
     def capability(self) -> dict:
         try:
@@ -88,7 +84,7 @@ class MaterialStagingRuntime:
             return {
                 "available": True,
                 "backend": backend,
-                "shared": backend in {"r2", "mega", "gdrive"},
+                "shared": backend in {"r2", "mega"},
                 "namespace": "_staging/material-jobs",
             }
         except Exception as exc:
@@ -111,47 +107,9 @@ class MaterialStagingRuntime:
         return f"source{ext}"
 
     @staticmethod
-    def _gdrive_find_file_in_folder(folder_id: str, filename: str) -> str:
-        return WebStorageRuntime.gdrive_find_file_in_folder(folder_id, filename)
-
-    def _gdrive_staging_parent(self) -> str:
-        service = providers.gdrive_service()
-        root = self._gdrive_find_file_in_folder(providers.GDRIVE_FOLDER_ID, "_staging")
-        if not root:
-            root = self.storage._gdrive_create_folder(
-                service,
-                "_staging",
-                providers.GDRIVE_FOLDER_ID,
-                {"smh_kind": "staging"},
-            )
-        jobs = self._gdrive_find_file_in_folder(root, "material-jobs")
-        if not jobs:
-            jobs = self.storage._gdrive_create_folder(
-                service,
-                "material-jobs",
-                root,
-                {"smh_kind": "material_job_staging"},
-            )
-        return jobs
-
-    def _gdrive_upload_staging(self, source: Path, job_id: str, name: str) -> str:
-        service = providers.gdrive_service()
-        uploaded = self.storage._gdrive_upload_file(
-            service,
-            source,
-            f"{job_id}-{name}",
-            self._gdrive_staging_parent(),
-            {"smh_kind": "material_job_staging", "smh_job_id": str(job_id)},
-        )
-        return str(uploaded["id"])
-
-    @staticmethod
     def _mega_failover_ready() -> bool:
-        return bool(
-            _env_true("STORAGE_FAILOVER_ON_FULL", False)
-            and os.environ.get("STORAGE_FALLBACK_BACKEND", "").strip().lower() == "gdrive"
-            and providers.gdrive_is_configured()
-        )
+        # The Google Drive capacity fallback was retired (2026-12).
+        return False
 
     def upload(self, source: Path, job_id: str, original_name: str):
         source = Path(source)
@@ -203,13 +161,8 @@ class MaterialStagingRuntime:
                     self.storage._mega_root(), "_staging", "material-jobs", str(job_id)
                 )
                 return "mega", self.storage._mega_upload_file(source, folder, name), ""
-            except Exception as exc:
-                if not (is_mega_capacity_full_error(exc) and self._mega_failover_ready()):
-                    raise
-                backend = "gdrive"
-        if backend == "gdrive":
-            return "gdrive", self._gdrive_upload_staging(source, job_id, name), ""
-
+            except Exception:
+                raise
         paths = self.paths_provider()
         local_dir = Path(paths.tmp_dir) / "material-job-staging" / str(job_id)
         local_dir.mkdir(parents=True, exist_ok=True)
@@ -234,25 +187,6 @@ class MaterialStagingRuntime:
             return WebStorageRuntime(
                 self.paths_provider(), storage_adapter=self.storage
             ).mega_download_file(key, target)
-        if backend == "gdrive":
-            if not key:
-                raise RuntimeError("Shared Staging 缺少 Google Drive object key。")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            session = providers.gdrive_authorized_session()
-            try:
-                with session.get(
-                    f"https://www.googleapis.com/drive/v3/files/{key}?alt=media",
-                    stream=True,
-                    timeout=120,
-                ) as response:
-                    response.raise_for_status()
-                    with target.open("wb") as handle:
-                        for chunk in response.iter_content(chunk_size=1024 * 1024):
-                            if chunk:
-                                handle.write(chunk)
-            finally:
-                session.close()
-            return target
         path = Path(local_path)
         if not path.is_file():
             raise RuntimeError("本機開發 Shared Staging 原始檔不存在。")
@@ -274,15 +208,6 @@ class MaterialStagingRuntime:
                         ["mega-ls", key], check=False, timeout=60
                     ).returncode
                     == 0
-                )
-            if backend == "gdrive":
-                return bool(
-                    key
-                    and providers.gdrive_service()
-                    .files()
-                    .get(fileId=key, fields="id,trashed")
-                    .execute()
-                    .get("id")
                 )
             return Path(job.get("stagingPath") or job.get("staging_path") or "").is_file()
         except Exception:
@@ -308,9 +233,6 @@ class MaterialStagingRuntime:
                 is_configured=self.storage.mega_is_configured,
                 run=self.storage._mega_run,
             )
-            return
-        if backend == "gdrive":
-            providers.gdrive_delete_file(key)
             return
         raise RuntimeError(f"未知儲存後端：{backend}")
 

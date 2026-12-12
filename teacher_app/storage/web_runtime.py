@@ -207,71 +207,6 @@ class WebStorageRuntime:
         return target
 
     @staticmethod
-    def gdrive_find_file_in_folder(folder_id: str, filename: str) -> str:
-        if not folder_id:
-            return ""
-        safe_name = str(filename).replace("\\", "\\\\").replace("'", "\\'")
-        safe_parent = str(folder_id).replace("\\", "\\\\").replace("'", "\\'")
-        query = f"'{safe_parent}' in parents and name = '{safe_name}' and trashed = false"
-        result = providers.gdrive_service().files().list(
-            q=query,
-            fields="files(id,name)",
-            pageSize=2,
-        ).execute()
-        files = result.get("files", [])
-        return files[0]["id"] if files else ""
-
-    @staticmethod
-    def gdrive_proxy_file(file_id: str, filename: str, *, inline=True):
-        if not file_id:
-            abort(404)
-        session = providers.gdrive_authorized_session()
-        headers = {}
-        range_header = request.headers.get("Range")
-        if range_header:
-            headers["Range"] = range_header
-        upstream = session.get(
-            f"https://www.googleapis.com/drive/v3/files/{file_id}?alt=media",
-            headers=headers,
-            stream=True,
-            timeout=90,
-        )
-        if upstream.status_code not in (200, 206):
-            message = upstream.text[:500]
-            upstream.close()
-            session.close()
-            return jsonify({
-                "error": f"Google Drive 讀取失敗（HTTP {upstream.status_code}）：{message}"
-            }), 502
-        output_headers = {}
-        for name in (
-            "Content-Type",
-            "Content-Length",
-            "Content-Range",
-            "Accept-Ranges",
-            "ETag",
-            "Last-Modified",
-        ):
-            if upstream.headers.get(name):
-                output_headers[name] = upstream.headers[name]
-        disposition = "inline" if inline else "attachment"
-        safe = Path(filename or "download").name.replace('"', "'").replace("\r", "").replace("\n", "")
-        ascii_name = safe.encode("ascii", "ignore").decode("ascii").strip() or "download"
-        output_headers["Content-Disposition"] = (
-            f'{disposition}; filename="{ascii_name}"; filename*=UTF-8\'\'{quote(safe)}'
-        )
-        output_headers["Cache-Control"] = "private, max-age=300"
-        response = Response(
-            stream_with_context(upstream.iter_content(chunk_size=512 * 1024)),
-            status=upstream.status_code,
-            headers=output_headers,
-            direct_passthrough=True,
-        )
-        response.call_on_close(upstream.close)
-        response.call_on_close(session.close)
-        return response
-
-    @staticmethod
     def _presigned_get(client, bucket: str, key: str, filename: str, *, inline: bool, expires: int) -> str:
         params = {"Bucket": bucket, "Key": key}
         if filename:
@@ -310,18 +245,6 @@ class WebStorageRuntime:
         )
 
     @staticmethod
-    def _gdrive_delete_material(entry) -> None:
-        data = dict(entry or {})
-        meta = data.get("storageMeta") or {}
-        folder_id = meta.get("materialFolderId", "")
-        if folder_id:
-            providers.gdrive_delete_file(str(folder_id))
-            return
-        ids = [data.get("storageKey", ""), *(meta.get("slideFiles") or {}).values()]
-        for file_id in dict.fromkeys(str(value) for value in ids if value):
-            providers.gdrive_delete_file(file_id)
-
-    @staticmethod
     def _oci_delete_prefix(prefix) -> None:
         material_storage.delete_prefix(
             providers.oci_client(),
@@ -348,9 +271,6 @@ class WebStorageRuntime:
         return build_delete_adapters(
             mega_is_configured=self.storage.mega_is_configured,
             mega_delete_object=self._mega_delete_object,
-            gdrive_is_configured=providers.gdrive_is_configured,
-            gdrive_delete_object=lambda value: providers.gdrive_delete_file(str(value)),
-            gdrive_delete_material=self._gdrive_delete_material,
             oci_is_configured=providers.oci_is_configured,
             oci_delete_object=lambda value: providers.oci_delete_object(str(value)),
             oci_delete_prefix=self._oci_delete_prefix,

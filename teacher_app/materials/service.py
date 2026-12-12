@@ -368,9 +368,7 @@ def purge_material_storage(material_id: str, *, paths, storage_runtime=None) -> 
         if slides_dir.exists():
             shutil.rmtree(slides_dir)
 
-    if backend == "gdrive":
-        request = canonical_storage.DeleteRequest(backend, "material", entry)
-    elif backend == "mega":
+    if backend == "mega":
         meta = entry.get("storageMeta") or {}
         request = canonical_storage.DeleteRequest(
             backend, "object", meta.get("folderId") or meta.get("materialFolderId") or entry.get("storageKey", "")
@@ -435,9 +433,7 @@ def delete_material(
         if slides_dir.exists():
             shutil.rmtree(slides_dir)
 
-    if backend == "gdrive":
-        request = canonical_storage.DeleteRequest(backend, "material", entry)
-    elif backend == "mega":
+    if backend == "mega":
         meta = entry.get("storageMeta") or {}
         request = canonical_storage.DeleteRequest(
             backend,
@@ -465,7 +461,6 @@ def delete_material(
     except Exception as exc:
         cause = exc.cause if isinstance(exc, canonical_storage.StorageDeletionError) else exc
         failures = {
-            "gdrive": ("GDRIVE_DELETE_FAILED", "Google Drive 教材刪除失敗"),
             "mega": ("MEGA_DELETE_FAILED", "MEGA 教材刪除失敗"),
             "oci": ("OCI_DELETE_FAILED", "Oracle Object Storage 教材刪除失敗"),
             "r2": ("R2_DELETE_FAILED", "R2 教材刪除失敗"),

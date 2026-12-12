@@ -180,7 +180,6 @@ class AIRuntimeSourceTests(unittest.TestCase):
     def test_source_storage_errors_keep_chinese_contracts(self):
         for backend, message in (
             ("mega", "此教材缺少 MEGA 原始檔 ID。"),
-            ("gdrive", "此教材缺少 Google Drive 原始檔 ID。"),
         ):
             with self.subTest(backend=backend):
                 with self.assertRaisesRegex(RuntimeError, message):

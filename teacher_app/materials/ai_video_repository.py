@@ -13,7 +13,7 @@ from teacher_app.materials import ai_video_quality as quality
 ACTIVE_STATUSES = ("queued", "processing")
 VIDEO_STATUSES = {"draft", "approved", "published", "superseded"}
 MP4_MIME = "video/mp4"
-_DURABLE = {"r2", "oci", "gdrive", "mega", "local"}
+_DURABLE = {"r2", "oci", "mega", "local"}
 
 
 def now() -> str:

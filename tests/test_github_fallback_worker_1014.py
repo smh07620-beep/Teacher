@@ -37,7 +37,7 @@ class GithubMaterialFallback1014Tests(unittest.TestCase):
             "workflow_dispatch",
             "runs-on: ubuntu-latest",
             "libreoffice ffmpeg qpdf",
-            "MATERIAL_STORAGE_BACKEND: gdrive",
+            "MATERIAL_STORAGE_BACKEND: r2",
             "python -u tools/github_fallback_worker.py",
             "timeout-minutes: 30",
         ):
@@ -46,13 +46,12 @@ class GithubMaterialFallback1014Tests(unittest.TestCase):
     def test_workflow_uses_secrets_without_literal_credentials(self):
         for name in (
             "MATERIAL_WORKER_TOKEN",
-            "GDRIVE_CLIENT_ID",
-            "GDRIVE_CLIENT_SECRET",
-            "GDRIVE_REFRESH_TOKEN",
-            "GDRIVE_FOLDER_ID",
+            "R2_ACCESS_KEY_ID",
+            "R2_SECRET_ACCESS_KEY",
+            "R2_BUCKET_NAME",
         ):
             self.assertIn("${{ secrets." + name + " }}", self.workflow)
-        self.assertNotIn("GDRIVE_CLIENT_SECRET: '", self.workflow)
+        self.assertNotIn("R2_SECRET_ACCESS_KEY: '", self.workflow)
 
 
 if __name__ == "__main__":

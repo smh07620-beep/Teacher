@@ -80,7 +80,7 @@ def commit(job: dict, result: dict) -> dict:
         return existing
     target_material_id = str(payload.get("targetMaterialId") or "").strip()
     backend = str(result.get("storageBackend") or "").lower()
-    if backend not in {"mega", "gdrive", "r2", "oci", "local"}:
+    if backend not in {"mega", "r2", "oci", "local"}:
         raise ValueError("Worker 回報的儲存後端不合法。")
     storage_key = str(result.get("storageKey") or "")[:1000]
     if backend != "local" and not storage_key:

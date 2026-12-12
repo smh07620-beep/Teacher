@@ -750,9 +750,8 @@ def publish_to_storage(source,original,job,temp,source_sha256,timings=None,progr
         report("建立預覽",f"PowerPoint 原生逐頁預覽已建立完成，共 {pages} 頁。",84)
         report("正式發布",f"正在將教材與 {pages} 頁原生預覽正式寫入 {backend.upper()}。",86)
         if backend=="mega":key,prefix,remote=STORAGE.upload_material_tree_to_mega(material_id,source,slides,pages,derivatives)
-        elif backend=="gdrive":key,prefix,remote=STORAGE.upload_material_tree_to_gdrive(material_id,source,slides,pages,original_name=stored_name,derivatives=derivatives,publish_key=publish_key,source_sha256=source_sha256)
         elif backend=="r2":key,prefix,remote=STORAGE.upload_material_tree_to_r2(material_id,source,slides,pages,derivatives=derivatives,publish_key=publish_key,source_sha256=source_sha256,progress_callback=upload_progress)
-        else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA、Google Drive 或 R2。")
+        else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA 或 R2。")
         meta={"slideFormat":STORAGE.slide_format(slides,pages),**(remote or {}),**media_meta}
     elif single:
         pages=STORAGE.build_single_preview_pdf(source,preview,prepared_pdf=prepared_pdf)
@@ -769,9 +768,8 @@ def publish_to_storage(source,original,job,temp,source_sha256,timings=None,progr
         if pages<=0: raise RuntimeError("Office/PDF 頁面數為零，不能完成工作。")
         report("正式發布",f"正在將教材與 {pages} 頁預覽正式寫入 {backend.upper()}。",86)
         if backend=="mega":key,prefix,remote=STORAGE.upload_material_tree_to_mega(material_id,source,slides,pages,derivatives)
-        elif backend=="gdrive":key,prefix,remote=STORAGE.upload_material_tree_to_gdrive(material_id,source,slides,pages,original_name=stored_name,derivatives=derivatives,publish_key=publish_key,source_sha256=source_sha256)
         elif backend=="r2":key,prefix,remote=STORAGE.upload_material_tree_to_r2(material_id,source,slides,pages,derivatives=derivatives,publish_key=publish_key,source_sha256=source_sha256,progress_callback=upload_progress)
-        else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA、Google Drive 或 R2。")
+        else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA 或 R2。")
         meta={"slideFormat":STORAGE.slide_format(slides,pages),**(remote or {}),**media_meta}
     elif backend=="mega":
         report("正式發布","正在將教材正式寫入 MEGA。",86)
@@ -780,13 +778,6 @@ def publish_to_storage(source,original,job,temp,source_sha256,timings=None,progr
             meta={**(remote or {}),**media_meta}
         else:
             key=STORAGE.upload_source_to_mega(material_id,source); prefix=""; meta=media_meta
-    elif backend=="gdrive":
-        report("正式發布","正在將教材正式寫入 Google Drive。",86)
-        if ext in VIDEO_EXT|AUDIO_EXT:
-            key,prefix,remote=STORAGE.upload_media_bundle_to_gdrive(material_id,source,derivatives,original_name=stored_name,publish_key=publish_key,source_sha256=source_sha256)
-            meta={**(remote or {}),**media_meta}
-        else:
-            key,prefix,remote=STORAGE.upload_material_tree_to_gdrive(material_id,source,slides,0,original_name=stored_name,publish_key=publish_key,source_sha256=source_sha256); meta={**(remote or {}),**media_meta}
     elif backend=="r2":
         report("正式發布","正在將教材正式寫入 Cloudflare R2。",86)
         if ext in VIDEO_EXT|AUDIO_EXT:
@@ -794,7 +785,7 @@ def publish_to_storage(source,original,job,temp,source_sha256,timings=None,progr
         else:
             key,prefix,remote=STORAGE.upload_source_to_r2(material_id,source,publish_key=publish_key,source_sha256=source_sha256,progress_callback=upload_progress)
         meta={**(remote or {}),**media_meta}
-    else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA、Google Drive 或 R2。")
+    else:raise RuntimeError("Local Worker 正式教材儲存需設定 MEGA 或 R2。")
     timings["renderAndProviderMs"]=_elapsed_ms(render_publish_started)
     report("正式發布",f"{backend.upper()} 正式教材寫入完成，準備發布確認。",92)
     meta={**(meta or {}),"workerTimingsMs":dict(timings)}

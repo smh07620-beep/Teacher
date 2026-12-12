@@ -49,23 +49,9 @@ services:
         value: "true"
       # R2 serves learner downloads/slides through short-lived signed links, so
       # file bytes never pass through Render's metered outbound bandwidth.
-      # (MEGA/GDrive proxy every file through this service.)
+      # (MEGA proxies every file through this service.)
       - key: MATERIAL_STORAGE_BACKEND
         value: r2
-      - key: STORAGE_FAILOVER_ON_FULL
-        value: "true"
-      - key: STORAGE_FALLBACK_BACKEND
-        value: gdrive
-      - key: GDRIVE_CLIENT_ID
-        sync: false
-      - key: GDRIVE_CLIENT_SECRET
-        sync: false
-      - key: GDRIVE_REFRESH_TOKEN
-        sync: false
-      - key: GDRIVE_FOLDER_ID
-        sync: false
-      - key: GDRIVE_TOKEN_URI
-        value: https://oauth2.googleapis.com/token
       - key: MEGA_EMAIL
         sync: false
       - key: MEGA_PASSWORD

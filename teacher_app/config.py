@@ -286,10 +286,6 @@ def deployment_config_warnings(env: Mapping[str, str] | None = None) -> list[dic
             "Cloudflare R2",
         ),
         "mega": (("MEGA_EMAIL", "MEGA_PASSWORD"), "MEGA"),
-        "gdrive": (
-            ("GDRIVE_CLIENT_ID", "GDRIVE_CLIENT_SECRET", "GDRIVE_REFRESH_TOKEN", "GDRIVE_FOLDER_ID"),
-            "Google Drive",
-        ),
     }
     for backend, (names, label) in provider_groups.items():
         values_present = any(_env_value(source, name) for name in names)

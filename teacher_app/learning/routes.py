@@ -111,7 +111,7 @@ def _material_path(paths, material: dict, material_id: str) -> Path:
 # Storage providers whose originals live outside the web host.  Production
 # materials are stored here (e.g. MEGA), so the web process must fetch a
 # temporary copy to read their slide text.
-REMOTE_BACKENDS = frozenset({"mega", "gdrive", "oci", "r2"})
+REMOTE_BACKENDS = frozenset({"mega", "oci", "r2"})
 
 
 def default_source_fetcher(material: dict, paths) -> tuple[Path, Path]:

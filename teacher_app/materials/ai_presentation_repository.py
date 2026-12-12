@@ -13,7 +13,7 @@ from teacher_app.materials import ai_presentation_quality as quality
 
 PRESENTATION_STATUSES = {"draft", "approved", "published", "superseded"}
 PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-_DURABLE_BACKENDS = {"r2", "oci", "gdrive", "mega", "local"}
+_DURABLE_BACKENDS = {"r2", "oci", "mega", "local"}
 _PROVENANCE_SECRET_MARKERS = (
     "token=", "password=", "secret=", "api_key=", "apikey=", "authorization:",
     "bearer ", "database_url=", "r2_secret", "mega_password", "client_secret=",

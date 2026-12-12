@@ -15,7 +15,7 @@ from teacher_app.storage.web_runtime import WebStorageRuntime
 
 
 PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-_BACKENDS = {"r2", "oci", "gdrive", "mega", "local"}
+_BACKENDS = {"r2", "oci", "mega", "local"}
 
 
 def _env_true(name: str, default: bool = False) -> bool:
@@ -54,7 +54,7 @@ class PresentationStorage:
     def requested_backend() -> str:
         value = str(os.environ.get("AI_PRESENTATION_STORAGE_BACKEND") or "auto").strip().lower()
         if value not in {"auto", *_BACKENDS}:
-            raise RuntimeError("AI_PRESENTATION_STORAGE_BACKEND 必須是 auto、r2、oci、gdrive、mega 或 local。")
+            raise RuntimeError("AI_PRESENTATION_STORAGE_BACKEND 必須是 auto、r2、oci、mega 或 local。")
         return value
 
     def backend(self) -> str:
@@ -62,7 +62,7 @@ class PresentationStorage:
         checks = {
             "r2": providers.r2_is_configured,
             "oci": providers.oci_is_configured,
-            "gdrive": providers.gdrive_is_configured,
+           
             "mega": self.storage.mega_is_configured,
         }
         if requested in checks:
@@ -78,12 +78,12 @@ class PresentationStorage:
             if not _env_true("AI_PRESENTATION_ALLOW_LOCAL_STORAGE"):
                 raise RuntimeError("AI PowerPoint 本機儲存預設停用；單機開發請明確設定 AI_PRESENTATION_ALLOW_LOCAL_STORAGE=true。")
             return "local"
-        for candidate in ("r2", "oci", "gdrive", "mega"):
+        for candidate in ("r2", "oci", "mega"):
             if checks[candidate]():
                 return candidate
         if _env_true("AI_PRESENTATION_ALLOW_LOCAL_STORAGE"):
             return "local"
-        raise RuntimeError("AI PowerPoint 需要 Web 與 AI Worker 共用的 R2、OCI、Google Drive 或 MEGA。")
+        raise RuntimeError("AI PowerPoint 需要 Web 與 AI Worker 共用的 R2、OCI 或 MEGA。")
 
     def capability(self) -> dict[str, Any]:
         requested = self.requested_backend()
@@ -113,14 +113,6 @@ class PresentationStorage:
         root.mkdir(parents=True, exist_ok=True)
         return root
 
-    def _gdrive_upload(self, path: Path, namespace: str, object_id: str, filename: str) -> str:
-        uploaded = self.storage._gdrive_upload_file(
-            providers.gdrive_service(), path, f"{namespace}-{object_id}-{filename}"[:180],
-            providers.GDRIVE_FOLDER_ID,
-            {"smh_kind": "ai_presentation", "smh_namespace": namespace, "smh_object_id": object_id},
-        )
-        return str(uploaded["id"])
-
     def store(self, path: Path, *, namespace: str, object_id: str, filename: str) -> dict[str, Any]:
         path = Path(path)
         if not path.is_file() or path.stat().st_size <= 0:
@@ -134,8 +126,6 @@ class PresentationStorage:
             client.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": PPTX_MIME})
             if backend == "r2":
                 r2_ledger.record_object(key, byte_size, is_staging=False)
-        elif backend == "gdrive":
-            key = self._gdrive_upload(path, namespace, object_id, filename)
         elif backend == "mega":
             self.storage._mega_free_guard(byte_size)
             folder = self.storage._mega_remote_join(self.storage._mega_root(), "ai-presentations", namespace, object_id)
@@ -202,17 +192,6 @@ class PresentationStorage:
             providers.r2_client().download_file(providers.R2_BUCKET_NAME, key, str(target))
         elif backend == "oci":
             providers.oci_client().download_file(providers.OCI_BUCKET_NAME, key, str(target))
-        elif backend == "gdrive":
-            session = providers.gdrive_authorized_session()
-            try:
-                with session.get(f"https://www.googleapis.com/drive/v3/files/{key}?alt=media", stream=True, timeout=180) as response:
-                    response.raise_for_status()
-                    with target.open("wb") as handle:
-                        for chunk in response.iter_content(chunk_size=1024 * 1024):
-                            if chunk:
-                                handle.write(chunk)
-            finally:
-                session.close()
         elif backend == "mega":
             WebStorageRuntime(self.paths_provider(), storage_adapter=self.storage).mega_download_file(key, target)
         elif backend == "local":
@@ -240,8 +219,6 @@ class PresentationStorage:
             return web.r2_presigned_get(key, download_name=download_name, inline=False)
         if backend == "oci":
             return web.oci_presigned_get(key, download_name=download_name, inline=False)
-        if backend == "gdrive":
-            return web.gdrive_proxy_file(key, download_name, inline=False)
         if backend == "mega":
             return web.mega_send_file(key, download_name, inline=False)
         if backend == "local":

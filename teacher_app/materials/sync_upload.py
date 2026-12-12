@@ -53,7 +53,6 @@ class SyncUploadRuntime:
     upload_material_preview_to_mega: Callable[..., tuple[str, str, dict]]
     upload_material_tree_to_mega: Callable[..., tuple[str, str, dict]]
     upload_material_tree_to_oci: Callable[..., tuple[str, str]]
-    upload_material_tree_to_gdrive: Callable[..., tuple[str, str, dict]]
     upload_material_tree_to_r2: Callable[..., tuple[str, str]]
     mega_failover_ready: Callable[[], str]
     is_mega_capacity_full_error: Callable[[Exception], bool]
@@ -295,15 +294,6 @@ def process_upload(storage, form: Mapping[str, Any], runtime: SyncUploadRuntime)
                 storage_key, slides_prefix = runtime.upload_material_tree_to_oci(
                     material_id, saved_path, out_folder, page_count
                 )
-            elif backend == "gdrive":
-                storage_key, slides_prefix, remote_meta = runtime.upload_material_tree_to_gdrive(
-                    material_id,
-                    saved_path,
-                    out_folder,
-                    page_count,
-                    original_name=original_name,
-                )
-                storage_meta.update(remote_meta or {})
             elif backend == "r2":
                 storage_key, slides_prefix = runtime.upload_material_tree_to_r2(
                     material_id, saved_path, out_folder, page_count
@@ -345,16 +335,7 @@ def process_upload(storage, form: Mapping[str, Any], runtime: SyncUploadRuntime)
             storage_meta.update(
                 {"failoverFrom": original_backend, "failoverReason": "primary_storage_full"}
             )
-            if backend == "gdrive":
-                storage_key, slides_prefix, remote_meta = runtime.upload_material_tree_to_gdrive(
-                    material_id,
-                    saved_path,
-                    out_folder,
-                    page_count,
-                    original_name=original_name,
-                )
-                storage_meta.update(remote_meta or {})
-            elif backend == "r2":
+            if backend == "r2":
                 storage_key, slides_prefix = runtime.upload_material_tree_to_r2(
                     material_id, saved_path, out_folder, page_count
                 )
@@ -399,7 +380,7 @@ def process_upload(storage, form: Mapping[str, Any], runtime: SyncUploadRuntime)
                 runtime.preview_cache_cleanup(protect=cache_target)
             except Exception:
                 pass
-        if backend in {"r2", "gdrive", "oci", "mega"}:
+        if backend in {"r2", "oci", "mega"}:
             shutil.rmtree(material_dir, ignore_errors=True)
             shutil.rmtree(out_folder, ignore_errors=True)
 

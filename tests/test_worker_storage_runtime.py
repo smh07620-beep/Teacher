@@ -150,29 +150,6 @@ class WorkerStorageRuntimeTests(unittest.TestCase):
         self.assertNotIn("boto3.client", source)
         self.assertNotIn("GoogleCredentials", source)
 
-    def test_auto_backend_uses_canonical_provider_availability(self):
-        adapter = WorkerMaterialStorageAdapter()
-        adapter.requested_backend = "auto"
-        with (
-            patch.object(adapter, "mega_is_configured", return_value=False),
-            patch(
-                "teacher_app.storage.worker_runtime.providers.mega_credentials_present",
-                return_value=False,
-            ),
-            patch(
-                "teacher_app.storage.worker_runtime.providers.oci_is_configured",
-                return_value=False,
-            ),
-            patch(
-                "teacher_app.storage.worker_runtime.providers.gdrive_is_configured",
-                return_value=True,
-            ),
-            patch(
-                "teacher_app.storage.worker_runtime.providers.r2_is_configured",
-                return_value=False,
-            ),
-        ):
-            self.assertEqual(adapter.active_backend(), "gdrive")
 
     def test_r2_publication_uses_deterministic_keys_and_manifest(self):
         adapter = WorkerMaterialStorageAdapter()
@@ -263,118 +240,8 @@ class WorkerStorageRuntimeTests(unittest.TestCase):
         self.assertTrue(any("預覽第 1/1 頁" in label for _current, _total, label in progress))
         self.assertTrue(any("index.txt" in label for _current, _total, label in progress))
 
-    def test_gdrive_upload_reuses_one_canonical_service(self):
-        adapter = WorkerMaterialStorageAdapter()
-        service = _DriveService()
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            source = temp / "source.txt"
-            source.write_text("worker material", encoding="utf-8")
-            slides = temp / "slides"
-            slides.mkdir()
-            with (
-                patch(
-                    "teacher_app.storage.worker_runtime.providers.gdrive_service",
-                    return_value=service,
-                ) as service_factory,
-                patch(
-                    "teacher_app.storage.worker_runtime.providers.gdrive_media_file_upload",
-                    return_value=object(),
-                ),
-            ):
-                key, prefix, meta = adapter.upload_material_tree_to_gdrive(
-                    "material-1",
-                    source,
-                    slides,
-                    0,
-                    original_name="lesson.txt",
-                )
-        service_factory.assert_called_once_with()
-        self.assertEqual(key, "source-1")
-        self.assertEqual(prefix, "")
-        self.assertEqual(meta["materialFolderId"], "folder-1")
-        self.assertEqual(meta["sourceFileId"], "source-1")
 
-    def test_gdrive_document_upload_publishes_index_derivative(self):
-        adapter = WorkerMaterialStorageAdapter()
-        service = _DriveService()
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            source = temp / "source.pdf"
-            source.write_bytes(b"pdf")
-            index = temp / "index.txt"
-            index.write_text("全文索引", encoding="utf-8")
-            slides = temp / "slides"
-            slides.mkdir()
-            with (
-                patch(
-                    "teacher_app.storage.worker_runtime.providers.gdrive_service",
-                    return_value=service,
-                ),
-                patch(
-                    "teacher_app.storage.worker_runtime.providers.gdrive_media_file_upload",
-                    return_value=object(),
-                ),
-            ):
-                _key, _prefix, meta = adapter.upload_material_tree_to_gdrive(
-                    "material-1",
-                    source,
-                    slides,
-                    0,
-                    original_name="lesson.pdf",
-                    derivatives={"index.txt": index},
-                )
-        self.assertEqual(meta["derivedFiles"]["index.txt"], "source-1")
-        names = [body["name"] for body, _media, _fields in service.files_api.created]
-        self.assertIn("index.txt", names)
 
-    def test_gdrive_provider_lookup_recovers_after_success_before_published_ack(self):
-        adapter = WorkerMaterialStorageAdapter()
-        service = _IdempotentDriveService()
-        publish_key = "pub-" + "a" * 64
-        source_sha256 = "b" * 64
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            source = temp / "source.txt"
-            source.write_text("same provider payload", encoding="utf-8")
-            slides = temp / "slides"
-            slides.mkdir()
-            with (
-                patch("teacher_app.storage.worker_runtime.providers.gdrive_service", return_value=service),
-                patch("teacher_app.storage.worker_runtime.providers.gdrive_media_file_upload", return_value=object()),
-                patch("teacher_app.storage.worker_runtime.providers.GDRIVE_FOLDER_ID", "root"),
-            ):
-                first = adapter.upload_material_tree_to_gdrive(
-                    "material-1",
-                    source,
-                    slides,
-                    0,
-                    original_name="lesson.txt",
-                    publish_key=publish_key,
-                    source_sha256=source_sha256,
-                )
-                create_count = len(service.files_api.created)
-                # Simulate: provider returned success, process died before /published.
-                # The next Worker process has only deterministic identity + provider state.
-                second = adapter.upload_material_tree_to_gdrive(
-                    "material-1",
-                    source,
-                    slides,
-                    0,
-                    original_name="lesson.txt",
-                    publish_key=publish_key,
-                    source_sha256=source_sha256,
-                )
-        self.assertEqual(first[0], second[0])
-        self.assertEqual(first[2]["materialFolderId"], second[2]["materialFolderId"])
-        self.assertEqual(len(service.files_api.created), create_count)
-        self.assertTrue(service.files_api.updated)
-        material_folders = [
-            item for item in service.files_api.items.values()
-            if item.get("appProperties", {}).get("smh_kind") == "material"
-        ]
-        self.assertEqual(len(material_folders), 1)
-        self.assertEqual(material_folders[0]["appProperties"]["smh_publish_key"], publish_key)
 
 
 if __name__ == "__main__":

@@ -429,11 +429,8 @@ class SyncMaterialRuntimeComposer:
         )
 
     def mega_failover_ready(self) -> str:
-        if not _env_true("STORAGE_FAILOVER_ON_FULL", False):
-            return ""
-        if os.environ.get("STORAGE_FALLBACK_BACKEND", "").strip().lower() != "gdrive":
-            return ""
-        return "gdrive" if providers.gdrive_is_configured() else ""
+        # The Google Drive capacity fallback was retired (2026-12).
+        return ""
 
     def preview_cache_cleanup(self, *, protect=None):
         return WebStorageRuntime(
@@ -453,7 +450,6 @@ class SyncMaterialRuntimeComposer:
             upload_material_preview_to_mega=self.upload_material_preview_to_mega,
             upload_material_tree_to_mega=self.upload_material_tree_to_mega,
             upload_material_tree_to_oci=self.upload_material_tree_to_oci,
-            upload_material_tree_to_gdrive=self.storage.upload_material_tree_to_gdrive,
             upload_material_tree_to_r2=self.upload_material_tree_to_r2,
             mega_failover_ready=self.mega_failover_ready,
             is_mega_capacity_full_error=is_mega_capacity_full_error,

@@ -63,7 +63,6 @@ def _runtime(paths, *, backend="r2", upload_error=None, classify=None, progress=
         upload_material_preview_to_mega=lambda *args, **kwargs: ("mega-source", "mega-folder", {"folderId": "mega-folder"}),
         upload_material_tree_to_mega=lambda *args, **kwargs: ("mega-source", "mega-folder", {"folderId": "mega-folder"}),
         upload_material_tree_to_oci=lambda *args, **kwargs: ("oci-source", "oci-slides"),
-        upload_material_tree_to_gdrive=lambda *args, **kwargs: ("drive-source", "drive-slides", {}),
         upload_material_tree_to_r2=upload_r2,
         mega_failover_ready=lambda: "",
         is_mega_capacity_full_error=lambda exc: False,

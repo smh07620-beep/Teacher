@@ -13,8 +13,8 @@ import logging
 from typing import Any, Callable, Mapping
 
 
-VALID_BACKENDS = frozenset({"local", "mega", "oci", "gdrive", "r2"})
-AUTO_BACKEND_ORDER = ("mega", "oci", "gdrive", "r2")
+VALID_BACKENDS = frozenset({"local", "mega", "oci", "r2"})
+AUTO_BACKEND_ORDER = ("mega", "oci", "r2")
 DELETE_OPERATIONS = frozenset({"object", "prefix", "material"})
 LOGGER = logging.getLogger(__name__)
 
