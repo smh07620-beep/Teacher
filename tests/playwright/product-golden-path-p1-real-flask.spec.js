@@ -67,8 +67,8 @@ test('GP-07 dual-role account switches learner and teacher personas without syst
 
 test('GP-08 system administrator provisions scoped teacher who gets only canonical permissions', async ({ page }) => {
   // 2026-12 redesign: people are managed on /manage (the old people workspace redirects there).
-  await login(page, 'gp08admin', '/system?admin=1&workspace=people&persona=system');
-  await page.waitForURL(url => url.pathname === '/manage', { timeout: 15000, waitUntil: 'domcontentloaded' });
+  await login(page, 'gp08admin', '/manage?tab=people');
+  await expect(page.locator('[data-mg-new]')).toBeVisible({ timeout: 15000 });
   await page.locator('[data-mg-new]').click();
   const form = page.locator('[data-mg-form]');
   await form.locator('input[name="name"]').fill('GP08 臨床教師');

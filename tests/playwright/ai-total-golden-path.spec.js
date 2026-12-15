@@ -91,8 +91,10 @@ test('G: upload → script → audio → PowerPoint → video → questions/subt
 
   // 1. Real Browser direct upload → R2-compatible staging → material Worker → canonical material.
   const materialId=await uploadTextMaterial(page);
-  const teacherMaterials=await api(page,'/api/slides/admin',null,'GET');
-  expect(teacherMaterials.find(item=>item.id===materialId)).toMatchObject({active:true,group:'grpBio',area:'internal'});
+  // The admin material list is briefly cached; wait until the new material appears.
+  let uploaded;
+  await expect.poll(async()=>{const list=await api(page,'/api/slides/admin',null,'GET');uploaded=list.find(item=>item.id===materialId);return Boolean(uploaded);},{timeout:30000,intervals:[500,1000,2000]}).toBe(true);
+  expect(uploaded).toMatchObject({active:true,group:'grpBio',area:'internal'});
 
   // 2. Real script job → saved/approved teacher script.
   const script=await generateApprovedScript(page,materialId);
