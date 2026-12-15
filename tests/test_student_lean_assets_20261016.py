@@ -18,11 +18,11 @@ class StudentLeanAssetsTests(unittest.TestCase):
             self.assertFalse(assets.student_lean_enabled())
 
     def test_strip_removes_only_listed_scripts_with_or_without_version(self):
-        html = ('<script defer src="/worker-status-70.js?v=7500"></script>\n'
+        html = ('<script defer src="/system-admin.js?v=7500"></script>\n'
                 '<script defer src="/system-core.js?v=7500"></script>\n'
                 '<script src="/system-admin.js"></script>')
         out = assets._strip_scripts(html, assets.STUDENT_LEAN_EXCLUDE)
-        self.assertNotIn("worker-status-70", out)
+        self.assertNotIn("system-admin", out)
         self.assertNotIn("system-admin.js", out)
         self.assertIn("/system-core.js", out)
 

@@ -77,25 +77,6 @@ class FrontendApiContractTests(
             source,
         )
 
-    def test_maintenance_restore_uses_shared_api(self):
-        source = self.source(
-            "static/maintenance-64.js"
-        )
-
-        self.assertIn(
-            "return C.api(path,options)",
-            source,
-        )
-
-        self.assertIn(
-            "'/api/maintenance/restore'",
-            source,
-        )
-
-        self.assertNotIn(
-            "fetch('/api/maintenance/restore'",
-            source,
-        )
 
     def test_pgy_prefers_shared_api(self):
         source = self.source(

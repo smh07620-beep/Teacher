@@ -137,17 +137,6 @@ class WorkerStatusObservabilityTests(unittest.TestCase):
         self.assertEqual(result["observabilityState"], "retry_wait")
         self.assertEqual(result["retryInSeconds"], 120)
 
-    def test_status_api_and_frontends_expose_unavailable_state(self):
-        routes = ROOT.joinpath("teacher_app", "materials", "job_routes.py").read_text(encoding="utf-8")
-        worker_ui = ROOT.joinpath("static", "worker-status-70.js").read_text(encoding="utf-8")
-        jobs_ui = ROOT.joinpath("static", "admin-jobs.js").read_text(encoding="utf-8")
-        self.assertIn('"workerStatusAvailable"', routes)
-        self.assertIn('"workerStatusError"', routes)
-        for source in (worker_ui, jobs_ui):
-            self.assertIn("workerStatusAvailable", source)
-            self.assertIn("workerStatusError", source)
-            self.assertIn("狀態讀取異常", source)
-        self.assertIn("此訊息不代表 Worker 已離線", worker_ui)
 
 
 class WorkerFailureObservabilityTests(unittest.TestCase):

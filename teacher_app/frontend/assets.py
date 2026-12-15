@@ -54,8 +54,6 @@ ASSET_MANIFEST = {
         "body": (
             "/system-csp-actions.js",
             "/pgy-workflow.js",
-            "/maintenance-64.js",
-            "/workspace-shell-70.js",
             "/teacher-workspace-1014.js",
             "/teacher-media-script-1014.js",
             "/teacher-voice-catalog-1026.js",
@@ -74,15 +72,11 @@ ASSET_MANIFEST = {
             "/learner-wrong-book-1017.js",
             "/reader-dwell-hint-1020.js",
             "/notification-center-71.js",
-            "/worker-status-70.js",
-            "/production-readiness-f6.js",
-            "/worker-status-convergence-101.js",
             "/system-admin-focus-1014.js",
             "/admin-results.js",
             "/teacher-overdue-1017.js",
             "/admin-course-material.js",
             "/admin-compliance-91.js",
-            "/admin-announcements.js",
             "/admin-system.js",
             "/admin-competency-matrix-92.js",
             "/training-intervention-f3.js",
@@ -145,8 +139,6 @@ ASSET_MANIFEST = {
 # is on by default since 2026-10-19 (STUDENT_LEAN_ASSETS=0 turns it off); see docs/STUDENT_LEAN_ASSETS_PLAN.md.
 STUDENT_LEAN_EXCLUDE = frozenset({
     "/system-admin.js",
-    "/worker-status-70.js",
-    "/worker-status-convergence-101.js",
     "/admin-scenario-question-1011.js",
     "/teacher-media-mvp-status-1014.js",
     "/teacher-media-help-1014.js",
@@ -159,7 +151,7 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "admin-workspace", "admin-results-data", "admin-results-workspace",
     "admin-exam-settings", "admin-doc-templates", "admin-pgy-assessments",
     "admin-results", "admin-course-material", "admin-compliance-91",
-    "admin-announcements", "admin-system",
+    "admin-system",
     "admin-competency-matrix-92", "admin-materials", "admin-question-bank",
     "admin-quiz-materials", "admin-question-editor-ui", "admin-question-actions",
     "admin-jobs", "admin-material-upload", "admin-ai-questions",
@@ -169,13 +161,13 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     # batch 3: teacher-* authoring / back-office scripts
     "teacher-workspace-1014", "teacher-media-script-1014", "teacher-media-recorder-1014",
     "teacher-ai-presentation-1016", "teacher-ai-presentation-editor-f5",
-    "production-readiness-f6", "system-admin-focus-1014", "training-intervention-f3",
+    "system-admin-focus-1014", "training-intervention-f3",
     "material-upload-client", "teacher-ai-material-1014", "teacher-content-studio-71",
     "teacher-content-tool-panels-710", "teacher-content-latency-712", "teacher-content-composer-72",
     "teacher-ux-convergence-72", "teacher-ui-resilience-1014",
     "teacher-interface-convergence-1014", "teacher-ai-media-studio-1018",
     "teacher-ai-media-controls-1023", "teacher-assignment-experience-1014", "teacher-action-queue-1024",
-    "teacher-learners-p2", "teacher-course-tracking-f2", "maintenance-64",
+    "teacher-learners-p2", "teacher-course-tracking-f2",
     "content-audience-1014", "course-wizard-681",
 ))
 
@@ -301,7 +293,7 @@ def register_pgy_frontend(app):
             if response.direct_passthrough:
                 response.direct_passthrough = False
 
-            if path == "/" or path.startswith(("/g/", "/c/")) or path in ("/evaluate", "/passport", "/progress", "/plans", "/manage"):
+            if path == "/" or path.startswith(("/g/", "/c/")) or path in ("/evaluate", "/passport", "/progress", "/plans", "/manage", "/announcements"):
                 # 2026-12 redesign pages own their scripts; only cache-bust versions.
                 html = _rewrite_local_asset_versions(response.get_data(as_text=True))
                 response.set_data(html)

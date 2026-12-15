@@ -202,23 +202,6 @@ class AnnouncementWorkspace116Tests(unittest.TestCase):
         self.assertIn("生化組公告", titles)
         self.assertNotIn("血液組公告", titles)
 
-    def test_ui_moves_teaching_announcements_out_of_static_system_management(self):
-        html = ROOT.joinpath("static/system.html").read_text(encoding="utf-8")
-        ui = ROOT.joinpath("static/admin-announcements.js").read_text(encoding="utf-8")
-        teacher = ROOT.joinpath("static/teacher-workspace-1014.js").read_text(encoding="utf-8")
-        workspace = ROOT.joinpath("static/admin-workspace.js").read_text(encoding="utf-8")
-
-        self.assertNotIn("admin-announcement-title", html)
-        self.assertNotIn(">首頁公告<", html)
-        self.assertIn("teacher-announcement-workspace-1014", ui)
-        self.assertIn("system-announcement-card-1014", ui)
-        self.assertIn("/api/announcements/admin?kind=", ui)
-        self.assertIn("Email 通知仍由既有課程／考核提醒排程負責", ui)
-        # The header utility button was removed in the simplified teacher
-        # workspace; announcements stay reachable through openAnnouncements().
-        self.assertNotIn("utilityButton('teacher-announcements-open-1014'", teacher)
-        self.assertIn("openAnnouncements", teacher)
-        self.assertIn("renderAdminAnnouncements?.('system')", workspace)
 
 
 if __name__ == "__main__":

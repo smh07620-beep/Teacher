@@ -19,10 +19,7 @@ class FinalSkeletonCleanup74Tests(unittest.TestCase):
 
     def test_completed_backend_features_have_canonical_frontend_consumers(self):
         actions = self.source('static/admin-question-actions.js')
-        workspace = self.source('static/workspace-shell-70.js')
         self.assertIn('/api/quiz-questions/batch-delete', actions)
-        self.assertIn('/api/security/status', workspace)
-        self.assertIn('security-status-70', workspace)
 
     def test_review_links_wrap_canonical_question_payload_owner(self):
         review = self.source('static/review-links-66.js')

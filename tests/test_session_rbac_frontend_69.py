@@ -46,11 +46,6 @@ class SessionRbacFrontend69Tests(unittest.TestCase):
         self.assertNotIn('X-Admin-Key', source)
         self.assertNotIn('getAdminKey', source)
 
-    def test_maintenance_explicitly_elevates_browser_download_and_restore(self):
-        source = self.source("maintenance-64.js")
-        self.assertIn("ensureSensitiveElevation69", source)
-        self.assertIn("if(!(await ensureSensitive())) return;", source)
-        self.assertIn("window.location.href='/api/maintenance/backup'", source)
 
     def test_sensitive_bridge_is_loaded_after_legacy_admin_bundle(self):
         html = self.source("system.html")

@@ -600,17 +600,6 @@
                     </section>
                 </div>
 
-                <div id="admin-section-system" data-product-section="overview" class="admin-section-panel hidden space-y-5">
-                    <section id="admin-health-overview" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3" aria-live="polite">
-                        <div class="flex items-center justify-between gap-3 flex-wrap"><div><p class="admin-page-eyebrow">HEALTH</p><h4 class="font-black text-slate-950 text-xl">健康總覽</h4><p class="text-sm text-slate-600 mt-1">網站、資料庫、Worker、儲存與流量各一盞燈；按下才檢查，不會自動刷新。</p></div><button type="button" id="admin-health-run" data-csp-click="adminHealthOverview()" class="btn btn-primary">檢查現在狀態</button></div>
-                        <ul id="admin-health-lights" class="health-lights"></ul>
-                    </section>
-                    <section class="admin-system-overview bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-                        <div class="admin-page-section-heading"><div><p class="admin-page-eyebrow">SYSTEM HEALTH</p><h4 class="font-black text-slate-950 text-xl">系統與服務狀態</h4><p class="text-xs text-slate-500 mt-1">日常先看服務是否正常；儲存搬移與高風險維護仍放在各自的維運工作區。</p></div><button data-csp-click="renderAdminSystemStatus(true)" class="admin-toolbar-button">↻ 重新檢查</button></div>
-                        <div id="admin-system-health" class="admin-system-health-grid"></div>
-                        <div class="admin-system-detail-grid"><div id="admin-system-storage" class="admin-system-storage-card">讀取中…</div><div class="admin-system-safety-card"><span>安全原則</span><strong>密鑰只留在伺服器環境變數</strong><p>MEGA、Google OAuth、Supabase 與 Groq 憑證不顯示在瀏覽器；後台權限以登入 Session 與 RBAC 為準，資料範圍再依 scope 限制。</p></div></div>
-                    </section>
-                </div>
             </div>
             <div id="admin-workspace-footer" class="bg-white px-5 sm:px-6 py-3 border-t border-slate-200 flex justify-between items-center"><span class="text-xs text-slate-400">教師工作台</span><button data-csp-click="toggleAdminModal(false)" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-5 py-2 rounded-lg text-xs">返回教學首頁</button></div>
         </div>

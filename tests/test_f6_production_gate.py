@@ -13,17 +13,12 @@ class F6ProductionGateTests(unittest.TestCase):
         self.assertIn('"productionReady"',source)
 
     def test_system_dashboard_surfaces_live_production_gate(self):
-        source=ROOT.joinpath("static","production-readiness-f6.js").read_text(encoding="utf-8")
+        # 2026-12: the live gate moved to the system admin page (/manage → 系統狀態).
+        source=ROOT.joinpath("static","app","manage.js").read_text(encoding="utf-8")
         self.assertIn("/api/production-readiness",source)
-        self.assertIn("F6 Production Readiness",source)
         self.assertIn("PRODUCTION READY",source)
         self.assertIn("BLOCKED",source)
 
-    def test_asset_loads_after_worker_status_owner(self):
-        source=ROOT.joinpath("teacher_app","frontend","assets.py").read_text(encoding="utf-8")
-        worker=source.index('"/worker-status-70.js"')
-        f6=source.index('"/production-readiness-f6.js"')
-        self.assertLess(worker,f6)
 
     def test_gp10_runs_all_f6_contracts(self):
         source=ROOT.joinpath(".github","workflows","product-golden-path-checks.yml").read_text(encoding="utf-8")

@@ -81,6 +81,12 @@ def register_page_routes(app, *, static_dir, current_user):
             return redirect("/login?next=%2Fmanage")
         return send_from_directory(static_dir, "manage.html")
 
+    def announcements_page():
+        # 2026-12 redesign: 教師工具 → 公告。
+        if not current_user():
+            return redirect("/login?next=%2Fannouncements")
+        return send_from_directory(static_dir, "announcements.html")
+
     def _workspace_entry(next_path, workspace, persona, extra=None):
         from teacher_app.common.workspace_routes import workspace_url
 
@@ -113,6 +119,7 @@ def register_page_routes(app, *, static_dir, current_user):
         ("/progress", "teacher_progress_page", progress_page),
         ("/plans", "training_plans_page", plans_page),
         ("/manage", "admin_console_page", admin_console_page),
+        ("/announcements", "announcements_page", announcements_page),
     ):
         app.add_url_rule(rule, endpoint=endpoint, view_func=view, methods=["GET"])
 

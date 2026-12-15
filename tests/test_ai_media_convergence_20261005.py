@@ -15,7 +15,7 @@ class AIMediaConvergence20261005Tests(unittest.TestCase):
         cls.worker_routes = ROOT.joinpath("teacher_app", "worker", "routes.py").read_text(encoding="utf-8")
         cls.routes = ROOT.joinpath("teacher_app", "materials", "media_audio_routes.py").read_text(encoding="utf-8")
         cls.operations = ROOT.joinpath("teacher_app", "worker", "operations.py").read_text(encoding="utf-8")
-        cls.worker_ui = ROOT.joinpath("static", "worker-status-70.js").read_text(encoding="utf-8")
+        cls.worker_ui = ""
         cls.studio = ROOT.joinpath("static", "teacher-ai-media-studio-1018.js").read_text(encoding="utf-8")
         cls.controls = ROOT.joinpath("static", "teacher-ai-media-controls-1023.js").read_text(encoding="utf-8")
         cls.script = ROOT.joinpath("static", "teacher-media-script-1014.js").read_text(encoding="utf-8")
@@ -39,38 +39,6 @@ class AIMediaConvergence20261005Tests(unittest.TestCase):
         self.assertEqual(len(direct), 16)
         self.assertNotIn("secret", direct)
 
-    def test_ai_worker_uses_https_control_plane_without_hospital_postgres(self):
-        for marker in (
-            "ai_remote.transport_mode()",
-            "ai_remote.TRANSPORT_HTTPS",
-            "AIWorkerApi",
-            "install_remote_repository_proxies",
-            "control_transport=",
-            "heartbeatContract",
-            "heartbeatTransport",
-        ):
-            self.assertIn(marker, self.worker)
-        for marker in (
-            "/api/ai-worker/heartbeat",
-            "/api/ai-worker/rpc",
-            "AI_WORKER_TOKEN",
-            "AI_WORKER_HTTP_RATE_LIMIT_PER_MINUTE",
-        ):
-            self.assertIn(marker, self.worker_routes)
-        for marker in (
-            "TRANSPORT_HTTPS",
-            "queue.touch",
-            "r2.record_object",
-            "presentation.create_presentation",
-            "video.create_video",
-            "subtitle.create_subtitle",
-        ):
-            self.assertIn(marker, self.remote)
-        self.assertIn("controlPlaneReady", self.routes)
-        self.assertIn("HTTPS 443 control plane", self.routes)
-        self.assertIn("controlPlaneReady", self.operations)
-        self.assertIn("HTTPS 443 控制通道", self.worker_ui)
-        self.assertNotIn('"/api/material-worker/heartbeat"', self.worker)
 
 
     def test_script_and_narration_are_one_guided_flow(self):

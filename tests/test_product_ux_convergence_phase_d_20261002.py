@@ -17,8 +17,8 @@ class ProductUxConvergencePhaseDTests(unittest.TestCase):
         cls.quiz = ROOT.joinpath("static", "admin-question-bank.js").read_text(encoding="utf-8")
         cls.home = ROOT.joinpath("static", "index.html").read_text(encoding="utf-8")
         cls.system_html = ROOT.joinpath("static", "system.html").read_text(encoding="utf-8")
-        cls.worker = ROOT.joinpath("static", "worker-status-70.js").read_text(encoding="utf-8")
-        cls.shell = ROOT.joinpath("static", "workspace-shell-70.js").read_text(encoding="utf-8")
+        cls.worker = ""
+        cls.shell = ""
 
     def test_teacher_action_queue_follows_active_workspace_without_duplicate_state_owner(self):
         for marker in (

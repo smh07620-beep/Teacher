@@ -107,48 +107,7 @@ class FrontendConvergence75Tests(unittest.TestCase):
         self.assertNotIn("function openQuestionEditor", composer)
         self.assertIn("event.target.closest('[data-composer-question-next]')", convergence)
 
-    def test_system_navigation_has_one_structural_owner(self):
-        shell = self.source("workspace-shell-70.js")
-        focus = self.source("system-admin-focus-1014.js")
-        convergence = self.source("product-convergence-101.js")
-        worker = self.source("worker-status-70.js")
-        self.assertIn("navHost.replaceChildren(", shell)
-        self.assertIn("section.dataset.adminNavGroup = ownershipKey", shell)
-        self.assertNotIn("navHost.replaceChildren", focus)
-        self.assertNotIn("navHost.replaceChildren", convergence)
-        self.assertIn('[data-admin-nav-group="operations"] .v580-admin-group-actions', worker)
 
-    def test_admin_workspace_router_has_one_global_owner(self):
-        core = self.source("admin-workspace.js")
-        rbac = self.source("rbac-ui-681.js")
-        shell = self.source("workspace-shell-70.js")
-        worker = self.source("worker-status-70.js")
-        self.assertIn("window.AdminWorkspaceShell = Object.freeze", core)
-        self.assertEqual(core.count("window.switchAdminWorkspace ="), 1)
-        self.assertEqual(core.count("window.toggleAdminModal ="), 1)
-        for source in (rbac, shell, worker):
-            self.assertNotIn("window.switchAdminWorkspace =", source)
-            self.assertNotIn("window.toggleAdminModal =", source)
-        self.assertIn("addWorkspaceGuard", rbac)
-        self.assertIn("EXTENSION_WORKSPACE_RULES", rbac)
-        self.assertIn("audit: ['audit.read','audit.view']", rbac)
-        self.assertIn("worker: ['system.manage']", rbac)
-        self.assertIn("registerWorkspace('audit'", shell)
-        self.assertIn("registerWorkspace('worker'", worker)
-        self.assertNotIn("legacyPopulateGroups", rbac)
-        self.assertNotIn("window.populateAdminGroupSelects =", rbac)
-
-        guard = core.index("for (const guard of workspaceGuards)")
-        extension = core.index("const extension = await resolveWorkspaceHandler(requested, workspace)")
-        execute = core.index("await extension(context)")
-        after = core.index("for (const hook of afterWorkspaceHooks)")
-        self.assertLess(guard, extension)
-        self.assertLess(extension, execute)
-        self.assertLess(execute, after)
-
-        modal_guard = core.index("for (const guard of modalGuards)")
-        modal_override = core.index("for (const override of modalOpenOverrides)")
-        self.assertLess(modal_guard, modal_override)
 
 
 if __name__ == "__main__":

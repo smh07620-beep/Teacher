@@ -55,21 +55,7 @@ class Phase3AdminModuleSplitTests(unittest.TestCase):
 
 
 
-    def test_announcements_module_preserves_admin_global_contracts(self):
-        source = ROOT.joinpath('static/admin-announcements.js').read_text(encoding='utf-8')
-        for name in ('renderAdminAnnouncements','createAdminAnnouncement','toggleAdminAnnouncement','deleteAdminAnnouncement'):
-            self.assertIn(f'window.{name}', source)
-        self.assertIn('/api/announcements/admin', source)
-        self.assertIn("method:editId?'PATCH':'POST'", source)
-        self.assertIn("method:'PATCH'", source)
-        self.assertIn("method:'DELETE'", source)
-        self.assertNotIn('X-Admin-Key', source)
 
-    def test_system_module_is_loaded_after_announcements_override(self):
-        frontend = self.body_assets()
-        announcements_pos = frontend.index('/admin-announcements.js')
-        system_pos = frontend.index('/admin-system.js')
-        self.assertLess(announcements_pos, system_pos)
 
     def test_system_module_preserves_storage_global_contracts(self):
         source = ROOT.joinpath('static/admin-system.js').read_text(encoding='utf-8')

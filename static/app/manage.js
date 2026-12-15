@@ -22,7 +22,7 @@
   const SENIORITY = ['system_admin', 'education_admin', 'group_leader', 'clinical_teacher', 'auditor', 'student'];
   const STATE_CLASS = {ok: 'ui-status-done', warn: 'ui-status-wait', bad: 'ui-status-late'};
   const params = new URLSearchParams(location.search);
-  const state = {tab: params.get('tab') || 'people', people: [], groups: [], me: '', filter: 'all', query: '', editing: null, records: null, status: null, message: ''};
+  const state = {permissions: new Set(), tab: params.get('tab') || 'people', people: [], groups: [], me: '', filter: 'all', query: '', editing: null, records: null, status: null, message: ''};
 
   const rolesOf = person => [...new Set((person.roles && person.roles.length ? person.roles : [person.role || 'student']))];
   const roleKey = person => {
@@ -36,7 +36,7 @@
 
   async function api(url, options = {}) {
     const init = {credentials: 'same-origin', ...options};
-    if (init.body && typeof init.body !== 'string') { init.body = JSON.stringify(init.body); init.headers = {'Content-Type': 'application/json'}; }
+    if (init.body && typeof init.body !== 'string' && !(init.body instanceof FormData)) { init.body = JSON.stringify(init.body); init.headers = {'Content-Type': 'application/json'}; }
     const response = await fetch(url, init);
     if (response.status === 401) { location.href = '/login?next=%2Fmanage'; return null; }
     const data = await response.json().catch(() => ({}));
@@ -111,16 +111,65 @@
         ${light.key === 'email' ? '<button class="ui-btn" type="button" data-mg-test-email>寄測試信給我</button>' : ''}</div>`).join('');
     return `<section class="ui-card"><h2><span class="ui-status ${STATE_CLASS[s.overall]}">${s.overall === 'ok' ? '正常' : s.overall === 'warn' ? '留意' : '異常'}</span> ${esc(s.summary)}</h2>
         <p class="ui-small ui-muted">檢查時間：${esc(new Date(s.checkedAt).toLocaleString('zh-TW'))}</p></section>
-      <div class="mg-cards">${cards}</div>`;
+      <div class="mg-cards">${cards}</div>
+      <section class="ui-card ui-stack"><h2>上線完整檢查</h2>
+        <p class="ui-small ui-muted">部署後檢查資料庫、備份、還原演練、資料一致性等是否都通過（約 10～30 秒）。</p>
+        <button class="ui-btn" type="button" data-mg-readiness>執行上線檢查</button>${readinessView()}</section>`;
+  }
+
+  // 依權限顯示分頁：人員（帳號管理）、訓練計畫（教學管理）、系統狀態（系統管理）、
+  // 備份還原（教學／系統管理）、稽核紀錄（可看稽核者，含唯讀稽核）。伺服器端仍各自檢查。
+  const TAB_RULES = [
+    ['people', '人員', ['user.manage']],
+    ['plans', '訓練計畫', ['education.cross_group.manage']],
+    ['status', '系統狀態', ['system.manage']],
+    ['backup', '備份還原', ['system.manage', 'education.cross_group.manage']],
+    ['audit', '稽核紀錄', ['audit.view']],
+  ];
+  const can = needed => needed.some(p => state.permissions.has(p));
+  const allowedTabs = () => TAB_RULES.filter(([, , needed]) => can(needed)).map(([key, label]) => [key, label]);
+
+  function readinessView() {
+    const r = state.readiness;
+    if (!r) return '';
+    if (r.error) return `<p class="ui-small">${esc(r.error)}</p>`;
+    const rows = (r.checks || []).map(c => `<li>${c.ok ? '✅' : (c.required ? '❌' : '⚠️')} ${esc(c.label)}${c.detail ? `：<span class="ui-muted">${esc(c.detail)}</span>` : ''}</li>`).join('');
+    return `<p><span class="ui-status ${r.ready ? 'ui-status-done' : 'ui-status-late'}">${r.ready ? '可正式使用（PRODUCTION READY）' : '有項目未通過（BLOCKED）'}</span></p><ul class="ui-small">${rows}</ul>`;
+  }
+
+  // ---------- 備份還原 ----------
+  function backupView() {
+    return `<section class="ui-card ui-stack"><h2>下載完整備份</h2>
+        <p class="ui-small">把資料庫內容打包成 ZIP 下載保存。每天另有 MEGA 自動備份（見「系統狀態」）。</p>
+        <a class="ui-btn ui-btn-primary" href="/api/maintenance/backup" data-mg-backup>下載備份 ZIP</a></section>
+      <form class="ui-card ui-stack" data-mg-restore>
+        <h2>從備份還原</h2>
+        <p class="ui-small">還原只會補回缺少的資料，不會清空或覆蓋現有資料。建議先按「先演練」看會補回哪些。</p>
+        <label class="ev-field">備份 ZIP<input name="file" type="file" accept=".zip,.json,.gz" required></label>
+        <div class="pr-tools"><button class="ui-btn" type="submit" data-mode="rehearsal">先演練（不會寫入）</button><button class="ui-btn ui-btn-primary" type="submit" data-mode="restore">正式還原</button></div>
+        <pre class="ui-small mg-report" data-mg-report hidden></pre>
+      </form>`;
+  }
+
+  // ---------- 稽核紀錄 ----------
+  function auditView() {
+    if (!state.audit) return '<div class="ui-card"><div class="ui-skel"></div></div>';
+    const rows = state.audit.map(e => `<tr><td>${esc(new Date(e.createdAt).toLocaleString('zh-TW'))}</td><td>${esc(e.action)}</td><td>${esc(e.actorUsername)}</td><td>${esc(e.group || '—')}</td><td>${esc([e.targetType, e.targetId].filter(Boolean).join(' · '))}</td></tr>`).join('');
+    return `<section class="ui-card ui-stack"><h2>最近 300 筆稽核紀錄</h2><p class="ui-small ui-muted">帳號異動、評核、還原等敏感操作都會留下紀錄，只能看、不能改。</p></section>
+      <div class="pr-scroll"><table class="pr-table"><thead><tr><th>時間</th><th>動作</th><th>操作者</th><th>組別</th><th>對象</th></tr></thead><tbody>${rows || '<tr><td colspan="5">沒有紀錄</td></tr>'}</tbody></table></div>`;
+  }
+
+  async function loadAudit() {
+    try { const data = await api('/api/audit/events?limit=300'); state.audit = (data && data.items) || []; render(); }
+    catch (error) { state.message = error.message; state.audit = []; render(); }
   }
 
   function render() {
-    const tabs = [['people', '人員'], ['plans', '訓練計畫'], ['status', '系統狀態']]
+    const tabs = allowedTabs()
       .map(([key, label]) => key === 'plans' ? `<a class="ui-btn" href="/plans">${label}</a>` : `<button class="ui-btn${state.tab === key ? ' ui-btn-primary' : ''}" type="button" data-mg-tab="${key}" aria-pressed="${state.tab === key}">${label}</button>`).join('');
     main.innerHTML = `<div class="ui-stack">
         <section class="ui-card ui-stack"><h1>系統管理</h1><div class="pr-tools" role="tablist">${tabs}</div>${state.message ? `<p class="ui-small" role="status">${esc(state.message)}</p>` : ''}</section>
-        ${state.tab === 'status' ? statusView() : peopleView()}
-        <p class="ui-small ui-muted">需要舊版的進階功能（公告、題庫、備份還原、稽核紀錄）？<a href="/system?admin=1&workspace=people">開啟舊版管理頁</a></p>
+        ${state.tab === 'status' ? statusView() : state.tab === 'backup' ? backupView() : state.tab === 'audit' ? auditView() : peopleView()}
       </div>`;
     if (window.UiShell) window.UiShell.setPlace({crumbs: [['首頁', '/'], ['系統管理']]});
   }
@@ -211,7 +260,7 @@
       state.tab = tab.dataset.mgTab;
       state.message = '';
       history.replaceState(null, '', `/manage?tab=${state.tab}`);
-      if (state.tab === 'status') loadStatus(); else render();
+      if (state.tab === 'status') loadStatus(); else if (state.tab === 'audit') loadAudit(); else if (state.tab === 'people' && !state.people.length) loadPeople(); else render();
       return;
     }
     const edit = event.target.closest('[data-mg-edit]');
@@ -232,6 +281,22 @@
       catch (error) { window.alert(error.message); }
       return;
     }
+    const readiness = event.target.closest('[data-mg-readiness]');
+    if (readiness) {
+      readiness.disabled = true;
+      readiness.textContent = '檢查中…';
+      try { state.readiness = await api('/api/production-readiness'); } catch (error) { state.readiness = {error: error.message}; }
+      render();
+      return;
+    }
+    const backup = event.target.closest('[data-mg-backup]');
+    if (backup) {
+      // 下載是一般網頁跳轉，先做敏感操作驗證，伺服器端仍會再檢查。
+      event.preventDefault();
+      if (typeof window.ensureSensitiveElevation69 === 'function' && !(await window.ensureSensitiveElevation69())) return;
+      window.location.href = '/api/maintenance/backup';
+      return;
+    }
     const mail = event.target.closest('[data-mg-test-email]');
     if (mail) {
       mail.disabled = true;
@@ -241,6 +306,36 @@
     }
   });
 
-  loadPeople();
-  if (state.tab === 'status') loadStatus();
+  main.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-mg-restore]');
+    if (!form) return;
+    event.preventDefault();
+    const mode = (event.submitter && event.submitter.dataset.mode) || 'rehearsal';
+    if (mode === 'restore' && !window.confirm('正式還原只會補回缺少的資料，不會清空現有資料。確定繼續？')) return;
+    const data = new FormData();
+    data.append('file', form.elements.file.files[0]);
+    data.append('confirm', mode === 'restore' ? 'RESTORE' : 'REHEARSE');
+    const report = form.querySelector('[data-mg-report]');
+    report.hidden = false;
+    report.textContent = mode === 'restore' ? '還原中…' : '演練中…';
+    try {
+      const result = await api(mode === 'restore' ? '/api/maintenance/restore' : '/api/maintenance/restore/rehearsal', {method: 'POST', body: data});
+      const counts = mode === 'restore' ? result.restored : (result.report && result.report.totals);
+      report.textContent = `${mode === 'restore' ? '還原完成' : '演練結果（尚未寫入）'}：\n` + Object.entries(counts || {}).map(([k, v]) => `${k}：${typeof v === 'object' ? JSON.stringify(v) : v}`).join('\n');
+    } catch (error) { report.textContent = error.message; }
+  });
+
+  (async function start() {
+    try {
+      const profile = await api('/api/auth/profile');
+      if (!profile) return;
+      state.permissions = new Set((profile.user && profile.user.permissions) || []);
+    } catch (_error) { state.permissions = new Set(); }
+    const tabs = allowedTabs().filter(([key]) => key !== 'plans').map(([key]) => key);
+    if (!tabs.length) { main.innerHTML = '<div class="ui-card ui-empty"><h2>權限不足：此頁限管理者與稽核人員。</h2><a class="ui-btn" href="/">回首頁</a></div>'; return; }
+    if (!tabs.includes(state.tab)) state.tab = tabs[0];
+    if (state.tab === 'people') loadPeople(); else render();
+    if (state.tab === 'status') loadStatus();
+    if (state.tab === 'audit') loadAudit();
+  })();
 })();

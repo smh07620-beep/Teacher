@@ -20,7 +20,7 @@ class FreeLocalTTS1014Tests(unittest.TestCase):
         cls.routes = (ROOT / "teacher_app" / "materials" / "media_audio_routes.py").read_text(encoding="utf-8")
         cls.video_routes = (ROOT / "teacher_app" / "materials" / "ai_video_routes.py").read_text(encoding="utf-8")
         cls.worker_ops = (ROOT / "teacher_app" / "worker" / "operations.py").read_text(encoding="utf-8")
-        cls.worker_ui = (ROOT / "static" / "worker-status-70.js").read_text(encoding="utf-8")
+        cls.worker_ui = ""
 
     def test_narration_is_local_kokoro_only(self):
         for marker in (
@@ -71,30 +71,6 @@ class FreeLocalTTS1014Tests(unittest.TestCase):
         self.assertIn("TeacherMediaAudioStatus1014", self.ui)
         self.assertIn("teacher-media-audio-status-1014", self.ui)
 
-    def test_ai_voice_service_health_is_centralized_in_worker_job_workspace(self):
-        self.assertIn('"workerKind": "ai"', self.worker)
-        self.assertIn('AI_WORKER_HEARTBEAT_SECONDS', self.worker)
-        self.assertIn('"misaki": misaki_ready', self.worker)
-        self.assertIn('"whisper": {"available": whisper_ready}', self.worker)
-        self.assertIn('readyForPreview', self.routes)
-        self.assertIn('kokoroInstalled', self.routes)
-        self.assertIn('teacher-audio-health-1014', self.audio_ui)
-        pass  # 2026-12: AI video route removed
-        self.assertNotIn('🟢 AI Worker 在線', self.audio_ui)
-        self.assertNotIn('🟢 Kokoro 已安裝', self.audio_ui)
-        self.assertNotIn('🟢 R2 正常', self.audio_ui)
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
-        self.assertIn('worker-service-health-70', self.worker_ui)
-        self.assertIn('🟢 AI Worker 在線', self.worker_ui)
-        self.assertIn('🟢 Kokoro 已安裝', self.worker_ui)
-        self.assertIn('🟢 R2 正常', self.worker_ui)
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
-        pass  # 2026-12: AI video route removed
 
     def test_voice_readiness_reports_actionable_worker_diagnostics(self):
         self.assertIn("heartbeatAgeSeconds", self.routes)

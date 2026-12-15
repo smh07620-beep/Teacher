@@ -12,10 +12,6 @@ class SystemAdminFocus1014Tests(unittest.TestCase):
     def setUpClass(cls):
         cls.source = (ROOT / "static" / "system-admin-focus-1014.js").read_text(encoding="utf-8")
 
-    def test_asset_loads_after_worker_navigation_exists(self):
-        body = ASSET_MANIFEST["system"]["body"]
-        self.assertIn("/system-admin-focus-1014.js", body)
-        self.assertLess(body.index("/worker-status-70.js"), body.index("/system-admin-focus-1014.js"))
 
     def test_system_admin_focus_does_not_rebuild_canonical_navigation(self):
         self.assertIn("Structural system navigation is owned by workspace-shell-70.js", self.source)

@@ -102,7 +102,7 @@ class RouteTableTests(unittest.TestCase):
     def test_notification_links_are_unchanged(self):
         self.assertEqual(
             _href({"target": "worker"}),
-            "/system?admin=1&workspace=worker&persona=system&from=notification-center",
+            "/manage?tab=status",
         )
         self.assertEqual(
             _href({"target": "course-materials", "area": "internal", "group": "grpBio", "courseId": "c9"}),

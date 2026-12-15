@@ -37,7 +37,7 @@
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const can = (...names) => names.some(name => state.permissions.has(name));
   const isTeacher = () => can('course.manage', 'material.manage', 'question.manage', 'teacher.assessment.sign', 'evaluation.review', 'result.group.read');
-  const isAdmin = () => can('user.manage', 'system.manage');
+  const isAdmin = () => can('user.manage', 'system.manage', 'audit.view');
   const isPlanAdmin = () => can('education.cross_group.manage');
   const isPgyLearner = () => Boolean(state.user && state.user.pgyLearner);
 
@@ -61,6 +61,7 @@
       createCourse: legacy('course-materials', {area, group, action: 'create-course'}),
       manageCourses: legacy('course-materials', {area, group}),
       signing: '/evaluate',
+      announcements: '/announcements',
       progress: `/progress?area=${area}&group=${group}`,
       admin: '/manage',
       plans: '/plans'
@@ -76,6 +77,7 @@
     {words: ['建立課程', '新增課程', '開課', '上傳', '教材'], label: '在本組建立課程', go: d => d.createCourse, when: isTeacher},
     {words: ['管理課程', '編輯課程', '題庫', '出題', '考試'], label: '管理本組課程與教材', go: d => d.manageCourses, when: isTeacher},
     {words: ['評核', '簽章', 'dops', 'mini-cex', 'cex', '討論紀錄'], label: '評核簽章', go: d => d.signing, when: isTeacher},
+    {words: ['公告', '發公告', '通知大家'], label: '公告', go: d => d.announcements, when: () => can('announcement.manage', 'system.manage')},
     {words: ['學員進度', '輸出', '匯出', '列印', 'word', 'qp15', '考核表'], label: '學員進度與輸出', go: d => d.progress, when: isTeacher},
     {words: ['計畫表', '訓練計畫', '年度計畫'], label: '訓練計畫', go: d => d.plans, when: isPlanAdmin},
     {words: ['人員', '帳號管理', '系統', '備份', 'worker'], label: '系統管理', go: d => d.admin, when: isAdmin}
@@ -154,6 +156,7 @@
       <a href="${esc(d.manageCourses)}">${ICON.edit}管理本組課程與教材</a>
       <a href="${esc(d.signing)}">${ICON.check}評核簽章${review ? `<span class="ui-count">${review}</span>` : ''}</a>
       <a href="${esc(d.progress)}">${ICON.chart}學員進度與輸出</a>
+      ${can('announcement.manage', 'system.manage') ? `<a href="${esc(d.announcements)}">${ICON.chart}公告</a>` : ''}
       ${isAdmin() ? `<div class="ui-pop-sep"></div><a href="${esc(d.admin)}">${ICON.gear}系統管理</a>` : ''}${isPlanAdmin() ? `<a href="${esc(d.plans)}">${ICON.gear}訓練計畫</a>` : ''}`;
   }
 

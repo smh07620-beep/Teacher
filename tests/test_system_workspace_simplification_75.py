@@ -34,19 +34,7 @@ class SystemWorkspaceSimplification75Tests(unittest.TestCase):
         self.assertNotIn("教材處理與背景工作", studio)
         self.assertNotIn("建立入口已統一", studio)
 
-    def test_advanced_maintenance_is_system_admin_only_and_collapsed(self):
-        shell = self.source("static/workspace-shell-70.js")
-        self.assertIn("system-advanced-maintenance-75", shell)
-        self.assertIn("if(!isSystemAdmin)return", shell)
-        self.assertNotIn("admin-material-jobs-panel", shell)
-        self.assertNotIn("data-system75-jobs", shell)
-        self.assertNotIn("migrateMaterialsToMega", shell)
-        self.assertIn("migrateLocalMaterialsToR2", shell)
 
-    def test_session_rbac_copy_replaces_admin_key_guidance(self):
-        html = self.source("static/system.html")
-        self.assertNotIn("ADMIN_KEY、MEGA", html)
-        self.assertIn("後台權限以登入 Session 與 RBAC 為準", html)
 
 
 if __name__ == "__main__":

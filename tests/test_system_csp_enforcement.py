@@ -23,7 +23,6 @@ class SystemCspEnforcementTests(unittest.TestCase):
     def test_canonical_system_surfaces_have_no_inline_event_attributes(self):
         chosen = (
             "system.html",
-            "admin-announcements.js",
             "admin-ai-questions.js",
             "admin-course-material.js",
             "admin-doc-templates.js",

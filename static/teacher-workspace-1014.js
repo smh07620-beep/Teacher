@@ -258,7 +258,6 @@
   }
 
   function restoreCourseWorkspace() {
-    window.closeTeacherAnnouncementWorkspace?.();
     document.querySelectorAll('[data-teacher1014-hidden-by-media="1"]').forEach(node => {
       node.classList.remove('hidden');
       delete node.dataset.teacher1014HiddenByMedia;
@@ -448,23 +447,9 @@
     markTeacherNav('documents');
   }
 
-  async function waitForAnnouncementWorkspace() {
-    for (let attempt=0; attempt<80; attempt+=1) {
-      if (typeof window.openTeacherAnnouncementWorkspace === 'function') return true;
-      await new Promise(resolve => setTimeout(resolve, 25));
-    }
-    return false;
-  }
-
+  // 2026-12: 公告搬到新的公告頁（教師工具 → 公告）。
   async function openAnnouncements() {
-    state.mode = 'announcements';
-    restoreCourseWorkspace();
-    setTeacherModeParam('announcements');
-    await window.AppWorkspaceRoutes.show('course-materials', true);
-    if (await waitForAnnouncementWorkspace()) {
-      await window.openTeacherAnnouncementWorkspace();
-    }
-    markTeacherNav('announcements');
+    window.location.assign('/announcements');
   }
 
   // 評量頁上方分頁列：考試｜待批改(n)｜歷史紀錄｜教學分析。
@@ -589,8 +574,7 @@
       return;
     }
     if (state.mode === 'announcements' && workspace === 'course-materials') {
-      void waitForAnnouncementWorkspace().then(ready => ready && window.openTeacherAnnouncementWorkspace?.());
-      markTeacherNav('announcements');
+      window.location.assign('/announcements');
       return;
     }
     if (workspace !== 'course-materials') restoreCourseWorkspace();

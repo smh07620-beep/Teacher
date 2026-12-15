@@ -13,11 +13,6 @@ class TeacherWorkspace1014Tests(unittest.TestCase):
         cls.source = (ROOT / "static" / "teacher-workspace-1014.js").read_text(encoding="utf-8")
         cls.styles = (ROOT / "static" / "teacher-workspace-1014.css").read_text(encoding="utf-8")
 
-    def test_asset_is_loaded_after_workspace_shell(self):
-        body = ASSET_MANIFEST["system"]["body"]
-        self.assertIn("/teacher-workspace-1014.js", body)
-        self.assertLess(body.index("/workspace-shell-70.js"), body.index("/teacher-workspace-1014.js"))
-        self.assertIn("/teacher-workspace-1014.css", ASSET_MANIFEST["system"]["head"])
 
     def test_dual_role_persona_switch_requires_real_capabilities(self):
         self.assertIn("const canTeach = hasTeachingRole", self.source)

@@ -55,7 +55,8 @@ def _href(item: Mapping[str, Any]) -> str:
     resource_id = str(item.get("resourceId") or item.get("id") or "")
     course_id = str(item.get("courseId") or "")
     if target == "worker" or item.get("kind") in {"worker_offline", "operational_incident", "operational_recovery"}:
-        return workspace_url("worker", source="notification-center")
+        # 2026-12: Worker 狀態在系統管理 → 系統狀態。
+        return "/manage?tab=status"
     if target == "pgy-workflow":
         return f"/system?area=pgy&group={group or 'grpNew'}&module=assessment&from=notification-center"
     if item.get("examId"):

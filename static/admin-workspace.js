@@ -223,18 +223,17 @@
       window.location.assign('/manage?tab=people');
       return;
     }
-    if (name === 'system') {
-      await switchSection('system', true);
-      window.mountSystemAnnouncementCard?.();
-      await Promise.all([
-        Promise.resolve(window.renderAdminSystemStatus?.(force)),
-        Promise.resolve(window.renderAdminAnnouncements?.('system'))
-      ]);
-    }
   }
+
+  // 2026-12: 系統管理類工作區搬到 /manage（人員、系統狀態、備份還原、稽核紀錄）。
+  const MANAGE_TABS = {people:'people', system:'status', worker:'status', maintenance:'backup', audit:'audit'};
 
   async function switchWorkspace(name, force=false) {
     const requested = String(name || '');
+    if (MANAGE_TABS[requested]) {
+      window.location.assign(`/manage?tab=${MANAGE_TABS[requested]}`);
+      return true;
+    }
     const workspace = normalizeWorkspace(requested);
     if (isPageMode() && SYSTEM_WORKSPACES.has(workspace)) {
       const currentPersona = new URLSearchParams(window.location.search).get('persona') || '';

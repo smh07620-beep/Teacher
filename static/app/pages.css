@@ -143,3 +143,4 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 /* 帳號設定 */
 .ac-sign{width:100%;max-width:600px;aspect-ratio:3/1;border:1px dashed var(--ui-line);border-radius:var(--ui-r-lg);background:var(--ui-surface);touch-action:none}
 .ac-locked{color:var(--ui-muted)}
+.mg-report{white-space:pre-wrap;margin:0;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);padding:var(--ui-sp-3)}

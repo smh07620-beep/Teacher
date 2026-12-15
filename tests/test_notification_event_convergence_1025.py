@@ -61,8 +61,7 @@ class NotificationEventConvergence1025Tests(unittest.TestCase):
         self.assertEqual(item["persona"],"system")
         self.assertEqual(item["emailPolicy"],"once")
         self.assertIn("email",item["channels"])
-        self.assertIn("workspace=worker",item["href"])
-        self.assertIn("persona=system",item["href"])
+        self.assertEqual("/manage?tab=status",item["href"])
 
         with patch.object(events.service,"build_summary",return_value={"items":[]}), \
              patch.object(events.dashboard_service,"dashboard_summary",return_value={"pendingExams":[]}), \
@@ -144,7 +143,7 @@ class NotificationEventConvergence1025Tests(unittest.TestCase):
         self.assertEqual(incident["errorCode"],"R2_STORAGE")
         self.assertEqual(incident["generation"],1)
         self.assertEqual(incident["emailPolicy"],"once")
-        self.assertIn("workspace=worker",incident["href"])
+        self.assertEqual("/manage?tab=status",incident["href"])
         self.assertEqual(recovery["generation"],2)
         self.assertIn("已恢復",recovery["title"])
         self.assertNotEqual(incident["key"],recovery["key"])
