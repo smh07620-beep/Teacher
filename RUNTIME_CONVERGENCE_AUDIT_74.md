@@ -20,8 +20,7 @@ This audit distinguishes real duplicate implementations from intentionally separ
 | Item analytics | `static/assessment-advanced-74.js` | formerly embedded in `assessment-681.js` | Unique capability | Extract and keep one owner |
 | Teacher content creation | `static/teacher-content-studio-71.js` + `static/teacher-content-composer-72.js` | hidden legacy material executor | Orchestration vs executor | Keep one visible launcher; executor stays hidden |
 | Results / exports | `static/admin-results-data.js`, `static/admin-results-workspace.js`, `static/admin-results-export.js` | legacy fallback seams | Compatibility only | No second visible result workflow |
-| PGY clinical assessment form | `static/system-assessment.js` + canonical PGY APIs | `static/admin-pgy-assessments.js` | **Distinct** learner/clinical workflow vs administration; admin globals are owned only by the latter | Do not merge |
-| PGY workflow/signing | canonical PGY service/workflow + `static/pgy-workflow.js` | signing overlays | Distinct transition/UI layers | Keep |
+| PGY evaluation | `static/app/evaluate.js` + `teacher_app.pgy.course_steps` | none | Old form and signing workflow removed 2026-12-22 | Keep one owner |
 | External media | `external_media_68.py` + `static/external-material-681.js` | `static/admin-external-media.js` | Feature runtime vs admin adapter | Keep |
 | Atlas | `atlas_70.py` + `static/atlas-70.js` | DOCX import wizard | Browse/editor vs importer | Keep |
 | DOCX templates/results | document template backend + `static/admin-doc-templates.js` / results export | local DOCX fallback state in `system-admin.js` | Compatibility fallback still required | Keep until separately migrated/tested |

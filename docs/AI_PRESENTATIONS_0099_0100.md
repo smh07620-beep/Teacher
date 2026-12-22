@@ -11,7 +11,7 @@ Apply normal Teacher schema migrations before enabling the feature on Web or the
 
 ## Durable provider requirement
 
-Web and the dedicated AI Worker must point at the same durable provider. Configure `AI_PRESENTATION_STORAGE_BACKEND` to one of `r2`, `oci`, `gdrive`, or `mega`; `auto` selects the first configured shared provider in that order.
+Web and the dedicated AI Worker must point at the same durable provider. Configure `AI_PRESENTATION_STORAGE_BACKEND` to `r2` or `mega`; `auto` selects the first configured shared provider in that order.
 
 Local storage is fail-closed. It is only available when a single-host development environment explicitly sets:
 

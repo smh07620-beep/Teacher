@@ -177,10 +177,7 @@
     }
     if (name === 'word') await window.renderAdminDocTemplates?.();
     if (name === 'pgy') {
-      await Promise.allSettled([
-        Promise.resolve(window.renderAdminPgyTemplates?.()),
-        Promise.resolve(window.renderAdminPgyAssessments?.())
-      ]);
+      await window.renderAdminPgyTemplates?.();
     }
     if (name === 'results') await window.renderAdminTable?.();
   }

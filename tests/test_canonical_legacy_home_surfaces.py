@@ -445,11 +445,9 @@ class CanonicalLegacyHomeSurfaceTests(unittest.TestCase):
         self.assertEqual(body["examsPassed"], 1)
         self.assertEqual(body["examsPending"], 1)
         self.assertEqual(body["essayReviewsPending"], 1)
-        self.assertEqual(body["teacherAssessmentsCompleted"], 1)
         self.assertEqual(body["progressPercent"], 67)
         self.assertEqual([item["id"] for item in body["pendingExams"]], ["quiz2"])
         self.assertEqual(body["latestExam"]["id"], "pending")
-        self.assertEqual(body["latestAssessment"]["id"], "a1")
 
 
 if __name__ == "__main__":

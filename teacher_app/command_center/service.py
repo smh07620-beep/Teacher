@@ -22,34 +22,11 @@ from teacher_app.learning import access as learning_access
 from teacher_app.learning import assignment_service
 from teacher_app.learning import intervention_service
 from teacher_app.learning import reminders as learning_reminders
-from teacher_app.pgy import service as pgy_service
 from teacher_app.worker import repository as worker_repository
 
 
 LOGGER = logging.getLogger(__name__)
 
-
-ACTIONABLE_PGY = {
-    "student": {
-        "assigned": ("submit", "填寫並送出"),
-    },
-    "clinical_teacher": {
-        "submitted": ("teacher_sign", "教師簽核"),
-    },
-    "group_leader": {
-        "teacher_signed": ("group_countersign", "組長複核"),
-    },
-    "education_admin": {
-        "group_countersigned": ("finalize", "最終確認"),
-    },
-}
-
-STATUS_LABELS = {
-    "assigned": "待學員完成",
-    "submitted": "待教師簽核",
-    "teacher_signed": "待組長複核",
-    "group_countersigned": "待最終確認",
-}
 
 TEACHER_DUE_WINDOW = dt.timedelta(days=7)
 
@@ -764,45 +741,13 @@ def build_summary(
     learner_extra: dict[str, Any] = {}
     learner_items = _learner_action_items(user, current, learner_extra) if (learner_mode or _has_learner_persona(user, role)) else []
 
-    effective_pgy_role = "student" if learner_mode else role
-    actionable = ACTIONABLE_PGY.get(effective_pgy_role, {}) if profile["pgyLearner"] else {}
-    assignments = pgy_service.list_assignments(user) if actionable else []
-    pgy_items: list[dict[str, Any]] = []
-
-    for assignment in assignments:
-        status = str(assignment.get("status") or "")
-        action_spec = actionable.get(status)
-        if not action_spec:
-            continue
-        action, action_label = action_spec
-        due_at = str(assignment.get("dueAt") or "")
-        pgy_items.append(
-            {
-                "id": str(assignment.get("id") or ""),
-                "resourceId": str(assignment.get("id") or ""),
-                "persona": "learner" if learner_mode or effective_pgy_role == "student" else "teacher",
-                "domain": "pgy",
-                "kind": "assignment",
-                "title": str(assignment.get("title") or "PGY 訓練指派"),
-                "status": status,
-                "statusLabel": STATUS_LABELS.get(status, status),
-                "group": str(assignment.get("group") or ""),
-                "area": "pgy",
-                "dueAt": due_at,
-                "overdue": _is_overdue(due_at, current),
-                "action": action,
-                "actionLabel": action_label,
-                "target": "pgy-workflow",
-            }
-        )
-
     teacher_items = [] if learner_mode else _teacher_action_items(user, current)
     from teacher_app.notifications.events import _href
 
     for item in teacher_items:
         # 每種教學待辦直接到處理它的畫面（草稿回精靈、人工批改到批改頁）。
         item["href"] = _href(item)
-    items = [*learner_items, *pgy_items, *teacher_items]
+    items = [*learner_items, *teacher_items]
     items.sort(key=_task_sort_key)
     overdue = sum(1 for item in items if item.get("overdue"))
     learner_count = sum(1 for item in items if item.get("persona") == "learner")
@@ -822,7 +767,7 @@ def build_summary(
         "counts": {
             "total": len(items),
             "overdue": overdue,
-            "pgy": len(pgy_items) + sum(1 for item in teacher_items if item.get("kind") == "pgy"),
+            "pgy": sum(1 for item in teacher_items if item.get("kind") == "pgy"),
             "learner": learner_count,
             "teacher": len(teacher_items),
             **teacher_counts,

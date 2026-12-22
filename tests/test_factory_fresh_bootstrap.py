@@ -63,10 +63,6 @@ class FactoryFreshBootstrapTests(unittest.TestCase):
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 ).fetchall()
             }
-            signing_columns = {
-                row["name"]
-                for row in conn.execute("PRAGMA table_info(pgy_assignments)").fetchall()
-            }
             migration_versions = {
                 row["version"]
                 for row in conn.execute("SELECT version FROM schema_migrations").fetchall()
@@ -98,16 +94,12 @@ class FactoryFreshBootstrapTests(unittest.TestCase):
                 "courses",
                 "material_progress",
                 "announcements",
-                "pgy_assignments",
                 "doc_templates",
-                "pgy_assessments",
+                "pgy_assessment_templates",
             }.issubset(tables)
         )
-        self.assertTrue(
-            {"sign_mode", "teacher_signature", "group_signature", "final_confirmation"}.issubset(
-                signing_columns
-            )
-        )
+        # 舊版簽核流程已移除：新資料庫不再建立它的表（既有資料庫的表不動）。
+        self.assertTrue({"pgy_assignments", "pgy_assignment_audit", "pgy_assessments"}.isdisjoint(tables))
         self.assertIn("0066-additive-rbac-pgy-signing", migration_versions)
         self.assertTrue(
             {"v5.3.7-bio-quiz-migrated", "v5.4.0-exam-settings-migrated"}.issubset(

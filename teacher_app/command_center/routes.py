@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import g, jsonify, request
 
-from teacher_app.command_center import analytics, audience, competency, course_tracking, progress, service, teacher_learners
+from teacher_app.command_center import analytics, audience, competency, course_tracking, progress, service
 from teacher_app.common.errors import ApiError
 from teacher_app.notifications import events as notification_events
 
@@ -103,24 +103,6 @@ def register_training_command_center(owner):
         except ApiError as exc:
             return _error(exc)
 
-    @app.get("/api/training-command-center/teacher-learners")
-    def training_command_center_teacher_learners():
-        try:
-            return jsonify(
-                teacher_learners.build_teacher_learners(_current_user(owner))
-            )
-        except ApiError as exc:
-            return _error(exc)
-
-    @app.get("/api/training-command-center/teacher-competency")
-    def training_command_center_teacher_competency():
-        try:
-            return jsonify(
-                competency.build_teacher_competency_matrix(_current_user(owner))
-            )
-        except ApiError as exc:
-            return _error(exc)
-
     @app.get("/api/training-command-center/course-tracking")
     def training_command_center_course_tracking():
         try:
@@ -130,15 +112,6 @@ def register_training_command_center(owner):
                     _current_user(owner),
                     course_id=request.args.get("courseId", ""),
                 )
-            )
-        except ApiError as exc:
-            return _error(exc)
-
-    @app.get("/api/training-command-center/teacher-analytics")
-    def training_command_center_teacher_analytics():
-        try:
-            return jsonify(
-                analytics.build_teacher_analytics(_current_user(owner))
             )
         except ApiError as exc:
             return _error(exc)

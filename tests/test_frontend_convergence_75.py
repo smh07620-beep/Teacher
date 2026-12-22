@@ -64,7 +64,6 @@ class FrontendConvergence75Tests(unittest.TestCase):
             self.assertFalse(ROOT.joinpath("static", name).exists(), name)
         self.assertIn(".phase3-home", self.source("portal.css"))
         self.assertIn("#learning-start", self.source("learner.css"))
-        self.assertIn(".pgywf-shell", self.source("learner.css"))
 
     def test_api_client_is_the_only_fetch_assignment_owner(self):
         owners = []

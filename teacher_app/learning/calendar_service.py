@@ -72,7 +72,7 @@ def calendar_summary(user: Mapping[str, Any] | None, *, days: int = 90, now: dt.
     command = command_center_service.build_summary(user, now=current)
     for task in command.get("items") or []:
         if task.get("domain") == "pgy" and task.get("dueAt"):
-            item = _event(event_id=f"pgy-due:{task.get('id')}", domain="pgy", kind="pgy_due", title=f"{task.get('title') or 'PGY 訓練'} 截止", at=task.get("dueAt"), group=str(task.get("group") or ""), target="pgy-workflow", overdue=bool(task.get("overdue")))
+            item = _event(event_id=f"pgy-due:{task.get('id')}", domain="pgy", kind="pgy_due", title=f"{task.get('title') or 'PGY 訓練'} 截止", at=task.get("dueAt"), group=str(task.get("group") or ""), target="materials", overdue=bool(task.get("overdue")))
             if item: events.append(item)
 
     unique = {item["id"]: item for item in events}

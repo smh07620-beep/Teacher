@@ -13,7 +13,7 @@ from teacher_app.learning import assignment_service
 from teacher_app.learning import completion as completion_rules
 from teacher_app.learning import repository as learning_repository
 from teacher_app.learning import versioning
-from teacher_app.learning.progress_service import assessment_to_dict, record_to_dict
+from teacher_app.learning.progress_service import record_to_dict
 from teacher_app.materials import repository as material_repository
 from teacher_app.exams import remediation as exam_remediation
 from teacher_app.materials import companions as material_companions
@@ -64,10 +64,6 @@ def dashboard_summary(
             f"SELECT * FROM exam_records WHERE emp_id={ph} ORDER BY created_at DESC",
             (emp_id,),
         ).fetchall()
-        assessment_rows = conn.execute(
-            f"SELECT * FROM pgy_assessments WHERE emp_id={ph} ORDER BY created_at DESC",
-            (emp_id,),
-        ).fetchall()
 
     try:
         smart_progress_rows = learning_repository.list_progress_for_user(
@@ -77,10 +73,9 @@ def dashboard_summary(
         smart_progress_rows = []
 
     all_records = [record_to_dict(row) for row in record_rows]
-    assessments = [assessment_to_dict(row) for row in assessment_rows]
     display_name = requested_name
     if not display_name:
-        for row in list(progress_rows) + list(record_rows) + list(assessment_rows):
+        for row in list(progress_rows) + list(record_rows):
             candidate = str(dict(row).get("name", "") or "").strip()
             if candidate:
                 display_name = candidate[:100]
@@ -433,10 +428,8 @@ def dashboard_summary(
         "pendingExams": pending_exams,
         "pendingCourses": pending_courses,
         "essayReviewsPending": pending_review_count,
-        "teacherAssessmentsCompleted": len(assessments),
         "progressPercent": progress_percent,
         "latestExam": records[0] if records else None,
-        "latestAssessment": assessments[0] if assessments else None,
     }
 
 

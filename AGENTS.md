@@ -70,6 +70,11 @@ A role alone must never grant access to every learner in the system.
 
 ## Evaluation workflow
 
+> 2026-12-22：下方逐人指派／簽核狀態流程的舊程式已移除，由課程評核步驟（`teacher_app/pgy/course_steps.py`：
+> 學員送出 → 教師評核 → 學員確認，未達標另開一次重評）取代。教師的評核範圍是「自己組別的課程」。
+> 逐人指派資料已不存在，因此預設的臨床教師**不能**批改申論題考卷（維持安全規則第 6 條）；由組長批改。
+> 舊資料表保留不刪，不可在程式中 DROP。
+
 Use this state model unless existing data requires a compatible extension:
 
 `draft -> submitted -> teacher_signed -> leader_reviewed (when required) -> finalized`

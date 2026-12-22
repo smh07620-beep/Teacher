@@ -29,7 +29,7 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         if(location.pathname==='/') location.assign('/#pending-exams');
-        else location.assign(location.pathname==='/pgy'?'/system?area=pgy&group=grpPgyDocs&module=assessment&from=search':'/#pending-exams');
+        else location.assign('/#pending-exams');
         return;
       }
       if(query.includes('教材')||query.includes('課程')){

@@ -31,11 +31,6 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
             conn.execute("""CREATE TABLE user_accounts (
                 username TEXT PRIMARY KEY, emp_id TEXT NOT NULL, preferred_group TEXT NOT NULL DEFAULT 'grpBio'
             )""")
-            conn.execute("""CREATE TABLE pgy_assignments (
-                id TEXT PRIMARY KEY, learner_username TEXT NOT NULL, teacher_username TEXT NOT NULL,
-                group_key TEXT NOT NULL DEFAULT 'grpBio', training_area TEXT NOT NULL DEFAULT 'pgy',
-                status TEXT NOT NULL DEFAULT 'assigned'
-            )""")
             # GP-04 exercises the production submit path, including the
             # server-authoritative deadline guard introduced by migration 0093.
             # Keep this focused fixture schema-aligned instead of weakening
@@ -48,10 +43,6 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
             conn.execute(
                 "INSERT INTO user_accounts(username,emp_id,preferred_group) VALUES (?,?,?)",
                 ("student1", "S001", "grpBio"),
-            )
-            conn.execute(
-                "INSERT INTO pgy_assignments(id,learner_username,teacher_username,group_key,status) VALUES (?,?,?,?,?)",
-                ("assign1", "student1", "teacher1", "grpBio", "assigned"),
             )
         finally:
             conn.close()
@@ -156,7 +147,7 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
             "empId": "SPOOFED",
         }
 
-    def test_submit_review_and_result_use_server_authoritative_identity_and_assignment(self):
+    def test_submit_review_and_result_use_server_authoritative_identity_and_group(self):
         started, submitted = self._submit_essay()
         self.assertEqual(started["evaluatorName"], "考試設定教師")
         self.assertEqual(started["evaluatorTitle"], "醫檢師")
@@ -166,8 +157,8 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
             "username": "teacher1",
             "name": "王老師",
             "title": "資深醫檢師",
-            "role": "clinical_teacher",
-            "preferredGroup": "grpHema",
+            "role": "group_leader",
+            "preferredGroup": "grpBio",
         }
         reviewed = records.review_record(
             submitted["recordId"],
@@ -202,25 +193,18 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
         self.audit_mock.assert_called_once()
         audit_call = self.audit_mock.call_args.kwargs
         self.assertEqual(audit_call["action"], "exam.record.review")
-        self.assertEqual(audit_call["scope"]["kind"], "assigned_student")
+        self.assertEqual(audit_call["scope"]["kind"], "group")
         self.assertEqual(audit_call["scope"]["empId"], "S001")
 
-    def test_unassigned_clinical_teacher_cannot_review_or_spoof_scope(self):
+    def test_clinical_teacher_without_group_permission_cannot_review(self):
         _started, submitted = self._submit_essay()
-        reviewer_user = {
-            "username": "teacher2",
-            "name": "未指派教師",
-            "role": "clinical_teacher",
-            "preferredGroup": "grpBio",
-        }
-        with self.assertRaises(records.RecordError) as denied:
-            records.review_record(
-                submitted["recordId"],
-                self._review_payload(),
-                reviewer_user=reviewer_user,
-            )
-        self.assertEqual(denied.exception.status, 403)
-        self.assertIn("未指派", str(denied.exception))
+        for reviewer_user in (
+            {"username": "teacher2", "name": "別組教師", "role": "clinical_teacher", "preferredGroup": "grpHema"},
+            {"username": "teacher3", "name": "同組教師", "role": "clinical_teacher", "preferredGroup": "grpBio"},
+        ):
+            with self.subTest(reviewer=reviewer_user["username"]), self.assertRaises(records.RecordError) as denied:
+                records.review_record(submitted["recordId"], self._review_payload(), reviewer_user=reviewer_user)
+            self.assertEqual(denied.exception.status, 403)
 
     def test_group_leader_can_review_own_group_but_not_cross_group(self):
         _started, submitted = self._submit_essay()

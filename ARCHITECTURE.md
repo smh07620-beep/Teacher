@@ -27,7 +27,7 @@ Exam grading is server-authoritative. Learner payloads before submission do not 
 | Auth and session lifecycle | `teacher_app.auth.service`, `teacher_app.auth.repository`, `teacher_app.auth.routes` | Production routes are registered by `teacher_app.factory`; `teacher_app.legacy_host` preserves isolated compatibility delegates only. **Frozen / converged.** |
 | RBAC, canonical roles and scope | `teacher_app.common.auth`, `teacher_app.common.scope` | Legacy role aliases and old endpoint shapes may remain, but permission decisions stay canonical. **Frozen / converged.** |
 | Exam attempts and grading | `teacher_app.exams` | `exam_integrity.py` preserves legacy registration/exports only. **Frozen / converged.** |
-| PGY workflow and signing | `teacher_app.pgy.service`, `repository`, `workflow`, `signing`, `signing_facade` | Root PGY modules keep HTTP/schema-registration compatibility only. **Converged runtime dispatch.** |
+| PGY evaluation (discussion / DOPS / mini-CEX) | `teacher_app.pgy.course_steps`, `record_photos`, `course_record_export`; Word templates in `teacher_app.pgy.assessments` | The pre-2026-12 assignment/signing workflow was removed on 2026-12-22. Its tables (`pgy_assignments`, `pgy_assignment_audit`, `pgy_assessments`) are kept and still backed up, never dropped. |
 | Materials catalog and metadata | `teacher_app.materials.service`, `repository`, `catalog` | Legacy `/api/slides*` routes delegate to canonical services. **Converged read/data ownership.** |
 | Courses and teaching plans | `teacher_app.courses.service` plus repositories | Canonical repositories own course SQL and the service owns course workflow rules; historical URLs remain stable without restoring root data-access ownership. **Converged data/rule ownership.** |
 | Course Wizard bundle/follow-up | `teacher_app.courses.bundle`, `teacher_app.courses.bundle_routes`, `teacher_app.courses.bundle_followup`, `teacher_app.courses.bundle_followup_routes` | Root `course_bundle_72.py` / `course_bundle_followup_73.py` are compatibility aliases only; 0072/0073 DDL is owned by `teacher_app.maintenance.migrations`. |
@@ -75,8 +75,8 @@ Explicit admin deletion is strict: provider cleanup failures must surface throug
 | Assessment blueprint snapshots / item analytics | `static/assessment-advanced-74.js` |
 | People / system status | `static/admin-people.js`, `static/admin-system.js` |
 | Teaching announcements / system notices | `static/admin-announcements.js`, `static/teacher-workspace-1014.js`; scoped persistence in `teacher_app.maintenance.announcement_*` |
-| PGY clinical assessment form / submission / learner history | `static/system-assessment.js` |
-| PGY assessment administration / templates / admin record list | `static/admin-pgy-assessments.js` |
+| PGY evaluation | `static/app/evaluate.js` |
+| PGY evaluation Word templates | `static/admin-pgy-assessments.js` |
 | Document templates | `static/admin-doc-templates.js` |
 | External media | `static/admin-external-media.js` |
 | Learner exam/result compatibility | `static/learner-exam-controls.js`, `static/learner-result-chart.js` |
@@ -103,7 +103,7 @@ The final frontend target is one normal user-facing runtime owner per responsibi
 The following root modules are intentionally retained compatibility seams. They are not production composition owners, and new business/data/provider logic must not be added to them:
 
 - Import/module aliases: `app.py`, `schema_migrations.py`, `pgy_frontend.py`, `external_media_68.py`, `question_bank_68.py`, `course_bundle_72.py`, `course_bundle_followup_73.py`, `atlas_70.py`, `backup_restore.py`, `rbac_681.py`, `upload_hardening.py`, `legacy_office_69.py`.
-- Thin registration/export adapters: `health_65.py`, `free_worker_67.py`, `exam_integrity.py`, `pgy_workflow.py`, `pgy_signing_66.py`, `smart_learning_67.py`, `multi_role_66.py`, `admin_elevation_68.py`, `sensitive_elevation_69.py`, `production_hardening.py`, `ai_privacy.py`.
+- Thin registration/export adapters: `health_65.py`, `free_worker_67.py`, `exam_integrity.py`, `smart_learning_67.py`, `multi_role_66.py`, `admin_elevation_68.py`, `sensitive_elevation_69.py`, `production_hardening.py`, `ai_privacy.py`.
 - Historical/internal root helper: `media_processing_67.py` contains only worker capability metadata helpers. It has no production registration or executor caller; `material_worker.py` remains the sole worker executable.
 - Package-level historical helpers under `teacher_app.compatibility`: `__init__.py` is namespace documentation, `legacy_app.py` preserves the old `load_legacy_app()` helper by returning canonical `pgy_app.app`, and `legacy_routes.py` documents retired/root route compatibility. None is imported by `teacher_app.factory` or owns production routes/business logic.
 - `pgy_app.py` is not a compatibility adapter: it is the intentionally thin WSGI entrypoint. `material_worker.py` is likewise not a compatibility adapter: it is the single local/hospital worker executable.

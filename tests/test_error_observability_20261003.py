@@ -50,7 +50,6 @@ class ErrorObservability20261003Tests(unittest.TestCase):
             ("operational trend projection failed", incidents_source),
             ("operational metrics sample failed", reminders),
             ("PGY template temp cleanup failed", pgy),
-            ("PGY EPA reference import failed", pgy),
             ("PGY template delete failed", pgy),
             ("material category label lookup failed", materials),
             ("scope resource lookup failed", scope_filter),

@@ -25,7 +25,7 @@ class RootMirrorPolicyTests(unittest.TestCase):
             "teacher_app.auth.service",
             "teacher_app.common.auth",
             "teacher_app.exams",
-            "teacher_app.pgy.service",
+            "teacher_app.pgy.course_steps",
             "teacher_app.materials.service",
             "teacher_app.courses.service",
             "teacher_app.assessments.service",
@@ -60,8 +60,6 @@ class RootMirrorPolicyTests(unittest.TestCase):
             "media_processing_67.py",
             "multi_role_66.py",
             "pgy_frontend.py",
-            "pgy_signing_66.py",
-            "pgy_workflow.py",
             "production_hardening.py",
             "question_bank_68.py",
             "rbac_681.py",
@@ -96,40 +94,6 @@ class RootMirrorPolicyTests(unittest.TestCase):
         self.assertIn("return register_legacy_exam_routes(base)", source)
         self.assertNotIn("@app.", source)
 
-    def test_pgy_controller_is_thin_canonical_service_adapter(self):
-        adapter = (ROOT / "pgy_workflow.py").read_text(encoding="utf-8")
-        source = (ROOT / "teacher_app" / "pgy" / "routes_legacy.py").read_text(encoding="utf-8")
-        self.assertIn("teacher_app.pgy", adapter)
-        self.assertNotIn("@app.", adapter)
-        self.assertIn("from teacher_app.pgy import repository as pgy_repo", source)
-        self.assertIn("from teacher_app.pgy import service as pgy_service", source)
-        self.assertIn("pgy_repo.init_schema(conn, kind)", source)
-        for call in (
-            "workflow_meta",
-            "list_assignment_candidates",
-            "list_assignments",
-            "get_assignment",
-            "create_assignment",
-            "update_assignment",
-            "submit_assignment",
-            "teacher_sign_assignment",
-            "group_countersign_assignment",
-            "finalize_assignment",
-            "reopen_assignment",
-            "cancel_assignment",
-            "list_audit",
-        ):
-            self.assertIn(f"pgy_service.{call}", source)
-        for legacy_sql in (
-            "CREATE TABLE IF NOT EXISTS pgy_assignments",
-            "INSERT INTO pgy_assignments",
-            "UPDATE pgy_assignments SET",
-            "SELECT username,display_name,emp_id,role,preferred_group,active FROM user_accounts",
-        ):
-            self.assertNotIn(legacy_sql, source)
-        self.assertIn("_assignment_dict = pgy_repo.assignment_dict", source)
-        self.assertIn("pgy_repo.write_audit", source)
-        self.assertIn("def _legacy_error_body", source)
 
     def test_redundant_pgy_atomic_patch_layer_is_retired(self):
         self.assertFalse((ROOT / "pgy_atomic.py").exists())
