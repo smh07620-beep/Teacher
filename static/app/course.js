@@ -28,7 +28,8 @@
     if (step.action === 'write' && state === 'next') {
       extra = `<form class="cs-pgy-form" data-pgy-discussion>
           <label class="ui-small" for="cs-discussion">討論內容與心得（日期與教學項目會自動帶入）</label>
-          <textarea id="cs-discussion" name="text" rows="6" maxlength="8000" required minlength="10"></textarea>
+          <textarea id="cs-discussion" name="text" rows="6" maxlength="8000" required minlength="10">${esc(step.draft || '')}</textarea>
+          <span class="ui-small ui-muted" data-pgy-draft aria-live="polite">${step.draft ? '已帶出上次還沒送出的內容' : '打字時會自動暫存，還沒送出前老師看不到'}</span>
           <button class="ui-btn ui-btn-primary" type="submit">送給臨床教師</button>
         </form>`;
     } else if (step.recordId && (step.score !== null && step.score !== undefined) && (step.action === 'confirm' || step.done || step.failed)) {
@@ -49,12 +50,38 @@
       </li>`;
   }
 
-  async function post(url, body) {
-    const response = await fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  async function post(url, body, options) {
+    const response = await fetch(url, {...options, method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || '送出失敗，請再試一次');
     return data;
   }
+
+  // 討論紀錄自動暫存：停下來 2 秒存一次；離開頁面前再補存最後一次。
+  let draftTimer = 0;
+  let draftPending = null;
+  async function saveDraft(leaving) {
+    clearTimeout(draftTimer);
+    if (draftPending === null) return;
+    const text = draftPending;
+    draftPending = null;
+    const note = main.querySelector('[data-pgy-draft]');
+    try {
+      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion-draft`, {text}, {keepalive: Boolean(leaving)});
+      if (note && draftPending === null) note.textContent = '已自動暫存（還沒送出）';
+    } catch (error) {
+      if (draftPending === null) draftPending = text;
+      if (note) note.textContent = '暫存失敗，請先不要關閉頁面；繼續打字會再試一次';
+    }
+  }
+  main.addEventListener('input', event => {
+    if (!event.target.closest('[data-pgy-discussion]')) return;
+    draftPending = event.target.value;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 2000);
+  });
+  window.addEventListener('pagehide', () => saveDraft(true));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(true); });
 
   main.addEventListener('submit', async event => {
     const form = event.target.closest('[data-pgy-discussion]');
@@ -62,11 +89,14 @@
     event.preventDefault();
     const button = form.querySelector('button');
     button.disabled = true;
+    clearTimeout(draftTimer);
+    draftPending = null;
     try {
       await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion`, {text: form.elements.text.value});
       load();
     } catch (error) {
       button.disabled = false;
+      draftPending = form.elements.text.value;
       window.alert(error.message);
     }
   });

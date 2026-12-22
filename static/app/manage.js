@@ -322,6 +322,8 @@
       const result = await api(mode === 'restore' ? '/api/maintenance/restore' : '/api/maintenance/restore/rehearsal', {method: 'POST', body: data});
       const counts = mode === 'restore' ? result.restored : (result.report && result.report.totals);
       report.textContent = `${mode === 'restore' ? '還原完成' : '演練結果（尚未寫入）'}：\n` + Object.entries(counts || {}).map(([k, v]) => `${k}：${typeof v === 'object' ? JSON.stringify(v) : v}`).join('\n');
+      const failed = Object.entries((mode === 'restore' && result.failedRows) || {});
+      if (failed.length) report.textContent += '\n\n注意，有資料沒有還原成功：\n' + failed.map(([k, v]) => `${k}：${v} 筆`).join('\n');
     } catch (error) { report.textContent = error.message; }
   });
 

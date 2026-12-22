@@ -44,6 +44,9 @@ jobs:
       - name: Full Teacher regression and integration suite
         id: full_regression
         shell: bash
+        env:
+          # Backup/restore must be exercised on the same engine as production.
+          TEACHER_TEST_POSTGRES_URL: postgresql://postgres:postgres@127.0.0.1:5432/teacher_ci
         run: |
           set -o pipefail
           # pytest runs both unittest.TestCase classes and plain pytest-style test

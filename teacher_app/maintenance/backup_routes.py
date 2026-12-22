@@ -187,7 +187,8 @@ def register_backup_restore(owner, *, connection_factory=_DEFAULT_CONNECTION_FAC
             return jsonify({"error": "還原前請輸入 RESTORE 確認。"}), 400
         try:
             payload = _read_backup_upload()
-            restored = maintenance_backup.restore_backup(payload, connection_factory)
+            failures: dict[str, int] = {}
+            restored = maintenance_backup.restore_backup(payload, connection_factory, failures=failures)
             audit.record_event(
                 actor=user,
                 action="backup.restore",
@@ -197,11 +198,13 @@ def register_backup_restore(owner, *, connection_factory=_DEFAULT_CONNECTION_FAC
                     "format": payload.get("format", ""),
                     "backupCreatedAt": payload.get("createdAt", ""),
                     "restored": restored,
+                    "failedRows": failures,
                 },
             )
             return jsonify({
                 "ok": True,
                 "restored": restored,
+                "failedRows": failures,
                 "backupCreatedAt": payload.get("createdAt", ""),
             })
         except Exception as exc:

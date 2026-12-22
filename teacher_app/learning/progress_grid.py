@@ -81,10 +81,11 @@ def _cell(learner: Mapping[str, Any], course: Mapping[str, Any]) -> dict | None:
         status = "done"
     elif any(s.get("failed") for s in steps):
         status = "failed"
-    elif data.get("late"):
-        status = "late"
     elif stuck and stuck.get("waiting"):
+        # 球在老師手上：狀態維持「等老師評核」，逾期另外標示。
         status = "waiting"
+    elif data.get("overdue"):
+        status = "late"
     elif data["doneCount"]:
         status = "doing"
     else:
@@ -92,7 +93,8 @@ def _cell(learner: Mapping[str, Any], course: Mapping[str, Any]) -> dict | None:
     scores = [f"{s['title']} {s['score']} 分" for s in steps if s.get("score") not in (None, "") and s.get("done")]
     return {
         "status": status,
-        "label": STATUS_LABEL[status],
+        "label": STATUS_LABEL[status] + ("（已逾期）" if data.get("overdue") and status != "late" else ""),
+        "overdue": bool(data.get("overdue")),
         "doneCount": data["doneCount"],
         "total": len(steps),
         "stuckAt": (stuck or {}).get("title") or "",
@@ -125,7 +127,7 @@ def grid(user: Mapping[str, Any], area: str, group: str) -> dict:
             "cells": cells,
             "done": sum(1 for c in visible if c["status"] == "done"),
             "total": len(visible),
-            "problem": any(c["status"] in ("late", "failed") for c in visible),
+            "problem": any(c["overdue"] or c["status"] in ("late", "failed") for c in visible),
         })
     rows.sort(key=lambda r: (not r["problem"], r["empId"] or r["name"]))
     return {

@@ -3,12 +3,13 @@
 順序：讀教材 → 考試 → ③ 討論紀錄（學員寫、臨床教師回饋與給分）
 → ④ 實作評核（DOPS／mini-CEX，臨床教師逐項 1～5 分）→ ⑤ 學員「我已閱讀，確認」。
 
-* 80 分及格（評核以平均分 / 5 × 100 換算）。
+* 80 分及格（評核以平均分 / 5 × 100 換算）；關鍵項目（身分確認、安全類）低於 3 分一律不通過。
 * 未達標：臨床教師按「安排重評」→ 產生新一次紀錄；舊紀錄保留（superseded）並一起輸出。
 * 品管醫檢師、主任、副主任不在網站上簽，這裡不做他們的步驟。
 
 API
   POST /api/pgy/course/<course_id>/discussion        學員送出討論內容與心得
+  POST /api/pgy/course/<course_id>/discussion-draft  學員打字時自動暫存（未送出）
   GET  /api/pgy/course-records/pending                臨床教師待評核清單
   POST /api/pgy/course-records/<id>/evaluate          臨床教師評核（討論：score；實作：ratings）
   POST /api/pgy/course-records/<id>/confirm           學員確認（學員簽章）
@@ -35,6 +36,12 @@ RATING_ITEMS = {
     "dops": ["操作前準備與身分確認", "技術步驟與熟練度", "安全與感染管制", "檢體／設備品質管理", "溝通與專業態度", "整體操作能力"],
     "mini_cex": ["臨床任務與準備", "專業知識與判斷", "溝通與說明", "病人安全與專業態度", "整體臨床能力"],
 }
+# 關鍵項目：總分達標也不能低於 3 分（病人身分確認、安全與感染管制）。
+CRITICAL_ITEMS = {
+    "dops": ("操作前準備與身分確認", "安全與感染管制"),
+    "mini_cex": ("病人安全與專業態度",),
+}
+CRITICAL_MIN_RATING = 3
 RATING_HINTS = {1: "明顯不足，需重新學習", 2: "需要大量協助", 3: "需要部分提醒", 4: "可獨立完成", 5: "熟練，可指導他人"}
 # 教學管理者與系統管理者不能代替臨床教師評核（AGENTS.md）。
 TEACHER_ROLES = ("clinical_teacher", "group_leader")
@@ -75,6 +82,14 @@ def ensure_schema() -> None:
                 confirmed_at TEXT NOT NULL DEFAULT ''
             )
         """)
+        # 學員還沒送出的討論紀錄。放伺服器端：同仁多用無痕視窗，瀏覽器關掉就清空。
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pgy_discussion_drafts (
+                course_id TEXT NOT NULL, learner_username TEXT NOT NULL,
+                draft_text TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL,
+                PRIMARY KEY (course_id, learner_username)
+            )
+        """)
     _ready.add(_db_key())
 
 
@@ -105,6 +120,28 @@ def _row(record: Mapping[str, Any] | None) -> dict | None:
         "evaluatedAt": data.get("evaluated_at") or "",
         "confirmedAt": data.get("confirmed_at") or "",
     }
+
+
+def critical_failures(kind: str, ratings: Any) -> list[str]:
+    """Critical items rated below the minimum; any one of them fails the evaluation."""
+    critical = CRITICAL_ITEMS.get(kind, ())
+    return [
+        str(r.get("item"))
+        for r in ratings or []
+        if isinstance(r, Mapping) and r.get("item") in critical and int(r.get("rating") or 0) < CRITICAL_MIN_RATING
+    ]
+
+
+def fail_reason(record: Mapping[str, Any]) -> str:
+    """Plain wording for why an evaluated record did not pass ('' when it passed)."""
+    if record.get("passed"):
+        return ""
+    if int(record.get("score") or 0) < PASSING_SCORE:
+        return f"{record.get('score')} 分，未達 {PASSING_SCORE} 分"
+    items = critical_failures(str(record.get("kind") or ""), record.get("ratings"))
+    if items:
+        return f"{record.get('score')} 分，但關鍵項目「{'、'.join(items)}」低於 {CRITICAL_MIN_RATING} 分"
+    return f"{record.get('score')} 分，未達標"
 
 
 def _username(user: Mapping[str, Any] | None) -> str:
@@ -162,7 +199,9 @@ def learner_steps(course: Mapping[str, Any], learner: str, *, exam_passed: bool)
             state.update(done=False, waiting=True, detail="前面的步驟完成後才會開始")
         elif record is None:
             if step == "discussion":
-                state.update(done=False, action="write", detail="寫下這次的討論內容與心得，送給臨床教師回饋")
+                # 重評時 history 有舊紀錄：請學員重寫，並帶出還沒送出的草稿。
+                state.update(done=False, action="write", draft=discussion_draft(str(course["id"]), learner),
+                             detail="請依老師回饋重寫討論內容與心得" if history else "寫下這次的討論內容與心得，送給臨床教師回饋")
             else:
                 # 考試通過後自動進入臨床教師的待評核清單。
                 state.update(done=False, waiting=True, detail="等臨床教師實作評核")
@@ -172,11 +211,11 @@ def learner_steps(course: Mapping[str, Any], learner: str, *, exam_passed: bool)
             if record["passed"]:
                 state.update(done=False, action="confirm", detail=f"{record['score']} 分・請確認評核結果")
             else:
-                state.update(done=False, waiting=True, failed=True, detail=f"{record['score']} 分，未達 {PASSING_SCORE} 分・等臨床教師安排重評")
+                state.update(done=False, waiting=True, failed=True, detail=f"{fail_reason(record)}・等臨床教師安排重評")
         elif record["status"] == "confirmed":
             state.update(done=bool(record["passed"]), detail=f"{record['score']} 分・已確認")
             if not record["passed"]:
-                state.update(waiting=True, failed=True, detail=f"{record['score']} 分，未達 {PASSING_SCORE} 分・等臨床教師安排重評")
+                state.update(waiting=True, failed=True, detail=f"{fail_reason(record)}・等臨床教師安排重評")
         else:
             state.update(done=False, waiting=True, detail="處理中")
         earlier_done = bool(state.get("done"))
@@ -242,8 +281,46 @@ def submit_discussion(user, course_id: str, text: str) -> dict:
             return {"ok": True, "id": record["id"]}
         if record:
             raise StepError("這次討論紀錄已評核，如需重寫請臨床教師安排重評。", 409)
-        new_id = _insert(conn, kind, course_id=course_id, learner=learner, step="discussion", attempt=1, status="waiting_teacher", text=text[:8000])
+        new_id = _insert(conn, kind, course_id=course_id, learner=learner, step="discussion",
+                         attempt=max((r["attempt"] for r in records if r["kind"] == "discussion"), default=0) + 1,
+                         status="waiting_teacher", text=text[:8000])
+        conn.execute(f"DELETE FROM pgy_discussion_drafts WHERE course_id={ph} AND learner_username={ph}", (course_id, learner))
+    _audit(user, "pgy.course_record.discussion_submit", new_id, course, {"learner": learner})
     return {"ok": True, "id": new_id}
+
+
+def discussion_draft(course_id: str, learner: str) -> str:
+    ensure_schema()
+    with common_db.read_connection() as (conn, kind):
+        ph = common_db.placeholder(kind)
+        row = common_db.fetch_one(
+            conn,
+            f"SELECT draft_text FROM pgy_discussion_drafts WHERE course_id={ph} AND learner_username={ph}",
+            (course_id, learner),
+        )
+    return str((row or {}).get("draft_text") or "")
+
+
+def save_discussion_draft(user, course_id: str, text: str) -> dict:
+    """Autosave of the learner's own unsent text; it never creates a record."""
+    from teacher_app.learning import access as learning_access
+
+    course = _course(course_id)
+    if "discussion" not in (course.get("pgySteps") or []):
+        raise StepError("這門課沒有討論紀錄步驟。")
+    if not learning_access.student_may_see_course(user, course_id, learner_view=True):
+        raise StepError("這門課沒有指派給你。", 403)
+    learner = _username(user)
+    if current(records_for(course_id, learner), "discussion"):
+        raise StepError("這次討論紀錄已送出。", 409)
+    with common_db.transaction() as (conn, kind):
+        ph = common_db.placeholder(kind)
+        conn.execute(
+            f"INSERT INTO pgy_discussion_drafts(course_id,learner_username,draft_text,updated_at) VALUES({ph},{ph},{ph},{ph}) "
+            "ON CONFLICT (course_id,learner_username) DO UPDATE SET draft_text=excluded.draft_text,updated_at=excluded.updated_at",
+            (course_id, learner, str(text or "")[:8000], _now()),
+        )
+    return {"ok": True}
 
 
 def _learner_account(username: str) -> dict:
@@ -297,7 +374,8 @@ def pending_for_teacher(user) -> list[dict]:
                         "courseId": cid, "courseTitle": course.get("title") or "", "group": course.get("group"),
                         "learner": username, "learnerName": learner.get("name") or username, "empId": learner.get("empId") or "",
                         "kind": step["kind"], "label": step["title"], "needs": needs, "record": record,
-                        "items": RATING_ITEMS[step["kind"]],
+                        "items": RATING_ITEMS[step["kind"]], "criticalItems": list(CRITICAL_ITEMS.get(step["kind"], ())),
+                        "failReason": fail_reason(record) if needs == "reassess" else "",
                     })
     return items
 
@@ -334,7 +412,8 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
             raise StepError("請填 0～100 分。")
         if not feedback:
             raise StepError("請填寫意見回饋。")
-    passed = final >= PASSING_SCORE
+    critical = critical_failures(step, clean_ratings)
+    passed = final >= PASSING_SCORE and not critical
     record = _get(record_id) if record_id else current(records_for(course_id, learner), step)
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
@@ -354,8 +433,9 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
             (json.dumps(clean_ratings, ensure_ascii=False), final, int(passed), feedback,
              _username(user), str(user.get("name") or _username(user)), _now(), record_id),
         )
-    _audit(user, "pgy.course_record.evaluate", record_id, course, {"learner": learner, "kind": step, "score": round(final), "passed": passed})
-    return {"ok": True, "id": record_id, "score": round(final), "passed": passed}
+    _audit(user, "pgy.course_record.evaluate", record_id, course, {"learner": learner, "kind": step, "score": round(final), "passed": passed, "criticalFailed": critical})
+    return {"ok": True, "id": record_id, "score": round(final), "passed": passed,
+            "failReason": fail_reason({"kind": step, "score": round(final), "passed": passed, "ratings": clean_ratings})}
 
 
 def confirm(user, record_id: str) -> dict:
@@ -410,8 +490,12 @@ def register_course_step_routes(app):
     def discussion(user, course_id):
         return submit_discussion(user, str(course_id), (request.get_json(silent=True) or {}).get("text", ""))
 
+    def discussion_draft_save(user, course_id):
+        return save_discussion_draft(user, str(course_id), (request.get_json(silent=True) or {}).get("text", ""))
+
     def pending(user):
-        return {"items": pending_for_teacher(user), "ratingHints": RATING_HINTS, "passingScore": PASSING_SCORE}
+        return {"items": pending_for_teacher(user), "ratingHints": RATING_HINTS, "passingScore": PASSING_SCORE,
+                "criticalMin": CRITICAL_MIN_RATING}
 
     def do_evaluate(user):
         body = request.get_json(silent=True) or {}
@@ -426,6 +510,7 @@ def register_course_step_routes(app):
         return reassess(user, str(record_id))
 
     app.add_url_rule("/api/pgy/course/<course_id>/discussion", view_func=guarded(discussion), methods=["POST"])
+    app.add_url_rule("/api/pgy/course/<course_id>/discussion-draft", view_func=guarded(discussion_draft_save), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/pending", view_func=guarded(pending), methods=["GET"])
     app.add_url_rule("/api/pgy/course-records/evaluate", view_func=guarded(do_evaluate), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/<record_id>/confirm", view_func=guarded(do_confirm), methods=["POST"])
