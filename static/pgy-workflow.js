@@ -1,4 +1,5 @@
-/* Teacher 6.2 · Phase 3 PGY assignment / signature workflow UI */
+/* 舊版 PGY 指派／簽核（2026-12-22 起只查閱與收尾，不能新增）。
+ * 新流程：課程頁 course.js → 評核簽章 evaluate.js。系統狀態「舊版 PGY 評核」為 0 筆時可整支移除。 */
 (function () {
   'use strict';
 
@@ -171,11 +172,13 @@
     const section = document.createElement('section');
     section.id = 'pgy-workflow-center';
     section.className = 'pgywf-shell';
+    // 新的評核一律從課程設定並在「評核簽章」完成；這裡只在有舊紀錄時出現，供查閱與收尾。
+    section.hidden = true;
     section.innerHTML = `
       <div class="pgywf-toolbar">
         <div>
           <p class="edu-kicker">PGY ASSIGNMENT WORKFLOW</p>
-          <h3 class="font-black text-lg text-slate-900 mt-1">📌 PGY 指派與簽核待辦</h3>
+          <h3 class="font-black text-lg text-slate-900 mt-1">📌 舊版 PGY 簽核紀錄</h3>
           <p id="pgywf-role-hint" class="text-xs text-slate-500 mt-1"></p>
         </div>
         <div class="pgywf-actions">
@@ -184,7 +187,6 @@
         </div>
       </div>
       <div id="pgywf-status" class="mt-3"></div>
-      <div id="pgywf-admin-create" class="mt-4"></div>
       <div id="pgywf-filterbar" class="mt-4"></div>
       <div id="pgywf-list" class="pgywf-grid mt-3"><div class="pgywf-loading">讀取 PGY 指派中…</div></div>
       <div id="pgywf-audit" class="pgywf-hidden mt-4"></div>
@@ -363,90 +365,6 @@
     });
   }
 
-  async function loadCandidatesAndCourses() {
-    if (!hasRole('education_admin')) return;
-    const groupKey = byId('pgywf-create-group')?.value || state.group;
-    try {
-      const [candidates, courses] = await Promise.all([
-        api(`/api/pgy/assignment-candidates?group=${encodeURIComponent(groupKey)}`),
-        api(`/api/courses?area=pgy&group=${encodeURIComponent(groupKey)}`)
-      ]);
-      const studentSelect = byId('pgywf-create-student');
-      const teacherSelect = byId('pgywf-create-teacher');
-      const courseSelect = byId('pgywf-create-course');
-      if (studentSelect) studentSelect.innerHTML = '<option value="">選擇學員</option>' + (candidates.students || []).map((item) => `<option value="${esc(item.username)}">${esc(item.name)}（${esc(item.empId)}）</option>`).join('');
-      if (teacherSelect) teacherSelect.innerHTML = '<option value="">選擇臨床教師</option>' + (candidates.teachers || []).map((item) => `<option value="${esc(item.username)}">${esc(item.name)}（${esc(item.empId)}）</option>`).join('');
-      if (courseSelect) courseSelect.innerHTML = '<option value="">未指定課程</option>' + (Array.isArray(courses) ? courses : []).map((item) => `<option value="${esc(item.id)}">${esc(item.title)}</option>`).join('');
-    } catch (error) {
-      showStatus(error.message, true);
-    }
-  }
-
-  function renderCreateForm() {
-    const box = byId('pgywf-admin-create');
-    if (!box) return;
-    if (!hasRole('education_admin')) {
-      box.innerHTML = '';
-      return;
-    }
-    const groups = Object.entries(C.groups || {}).filter(([key]) => key !== 'grpPgyDocs');
-    box.innerHTML = `
-      <details class="pgywf-admin-box" id="pgywf-create-details">
-        <summary class="cursor-pointer font-black text-indigo-950">➕ 建立 PGY 學員／臨床教師指派</summary>
-        <div class="pgywf-form mt-3">
-          <div class="pgywf-form-grid">
-            <label class="text-xs font-bold">組別<select id="pgywf-create-group" class="pgywf-input mt-1">${groups.map(([key, value]) => `<option value="${esc(key)}" ${key === state.group ? 'selected' : ''}>${esc(value.name || value.label || key)}</option>`).join('')}</select></label>
-            <label class="text-xs font-bold">課程<select id="pgywf-create-course" class="pgywf-input mt-1"><option value="">未指定課程</option></select></label>
-            <label class="text-xs font-bold">學員<select id="pgywf-create-student" class="pgywf-input mt-1"><option value="">選擇學員</option></select></label>
-            <label class="text-xs font-bold">臨床教師<select id="pgywf-create-teacher" class="pgywf-input mt-1"><option value="">選擇臨床教師</option></select></label>
-            <label class="text-xs font-bold">期限<input id="pgywf-create-due" type="datetime-local" class="pgywf-input mt-1"></label>
-            <label class="text-xs font-bold">簽核模式<select id="pgywf-create-sign-mode" class="pgywf-input mt-1"><option value="single">單層簽核</option><option value="dual">雙層簽核</option></select></label>
-            <label class="text-xs font-bold">指派標題<input id="pgywf-create-title" class="pgywf-input mt-1" placeholder="可留白，使用課程名稱"></label>
-          </div>
-          <label class="text-xs font-bold">任務說明<textarea id="pgywf-create-instructions" rows="3" class="pgywf-input mt-1" placeholder="需完成的教材、技能、案例或佐證"></textarea></label>
-          <div><button id="pgywf-create-submit" class="pgywf-btn primary">建立指派</button></div>
-        </div>
-      </details>`;
-    byId('pgywf-create-group').addEventListener('change', (event) => {
-      state.group = event.target.value;
-      loadCandidatesAndCourses();
-    });
-    byId('pgywf-create-submit').addEventListener('click', createAssignment);
-    loadCandidatesAndCourses();
-  }
-
-  async function createAssignment() {
-    const payload = {
-      area: 'pgy',
-      group: byId('pgywf-create-group')?.value || state.group,
-      courseId: byId('pgywf-create-course')?.value || '',
-      learnerUsername: byId('pgywf-create-student')?.value || '',
-      teacherUsername: byId('pgywf-create-teacher')?.value || '',
-      dueAt: byId('pgywf-create-due')?.value || '',
-      signMode: byId('pgywf-create-sign-mode')?.value || 'single',
-      title: byId('pgywf-create-title')?.value || '',
-      instructions: byId('pgywf-create-instructions')?.value || ''
-    };
-    if (!payload.learnerUsername || !payload.teacherUsername) {
-      showStatus('請選擇學員與臨床教師。', true);
-      return;
-    }
-    try {
-      await api('/api/pgy/assignments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      showStatus('✅ PGY 指派已建立。');
-      state.group = payload.group;
-      await loadAssignments();
-      const details = byId('pgywf-create-details');
-      if (details) details.open = false;
-    } catch (error) {
-      showStatus(error.message, true);
-    }
-  }
-
   function getStudentEditor(assignmentId) {
     const editor = document.querySelector(`[data-pgywf-editor="${CSS.escape(assignmentId)}"]`);
     if (!editor) return null;
@@ -538,6 +456,8 @@
     if (hasRole('education_admin') && state.group) params.set('group', state.group);
     const result = await api(`/api/pgy/assignments${params.toString() ? `?${params}` : ''}`);
     state.assignments = Array.isArray(result) ? result : [];
+    const section = byId('pgy-workflow-center');
+    if (section) section.hidden = !state.assignments.length;
     renderFilters();
     renderAssignments();
   }
@@ -608,7 +528,6 @@
       }
       const auditButton = byId('pgywf-audit-btn');
       if (auditButton) auditButton.classList.toggle('pgywf-hidden', !canAudit());
-      renderCreateForm();
       await loadAssignments();
       if (['system_admin', 'auditor'].includes(role()) && canAudit()) await loadAudit();
     } catch (error) {

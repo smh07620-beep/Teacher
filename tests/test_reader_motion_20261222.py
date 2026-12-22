@@ -97,7 +97,9 @@ class MotionApiTests(unittest.TestCase):
                 "training_area": "internal", "course_id": "", "folder": "deck", "page_count": 2, "date_added": NOW, "storage_filename": "a.pptx",
                 "storage_backend": "local", "storage_key": "", "slides_prefix": "", "storage_meta": json.dumps({"slideFormat": "png"}),
                 "material_type": "standard", "atlas_meta": "{}", "active": True, "audience_scope": "group_only"})
-        slides = Path(self.app.config["STORAGE_PATHS"].uploaded_slides_dir) / "deck"
+        # 儲存路徑在行程內只算一次，這裡明確指定到本測試的資料夾。
+        self.app.config["STORAGE_PATHS"] = self.app.config["STORAGE_PATHS"].with_runtime_overrides(uploaded_slides_dir=f"{folder}/slides")
+        slides = Path(folder) / "slides" / "deck"
         slides.mkdir(parents=True)
         (slides / "slide-01.png").write_bytes(png(bullets()))  # 第 2 頁缺檔：不能讓整份失敗
 

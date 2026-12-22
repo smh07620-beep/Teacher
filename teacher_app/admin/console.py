@@ -100,6 +100,20 @@ def _storage_light() -> dict:
     return {"key": "storage", "label": "教材存放位置", "state": "ok", "detail": detail}
 
 
+def _old_pgy_light() -> dict:
+    """舊版評核還有沒有資料：0 筆才可以把舊程式整支移除。"""
+    counts = {}
+    for table, label in (("pgy_assignments", "舊簽核流程"), ("pgy_assessments", "舊評核表")):
+        try:
+            with common_db.read_connection() as (conn, _kind):
+                counts[label] = int((common_db.fetch_one(conn, f"SELECT COUNT(*) AS n FROM {table}") or {}).get("n") or 0)
+        except Exception:
+            counts[label] = 0
+    text = "、".join(f"{label} {n} 筆" for label, n in counts.items())
+    note = "舊紀錄會保留，仍可查閱與輸出。" if any(counts.values()) else "沒有舊資料，舊版程式可以移除。"
+    return {"key": "old-pgy", "label": "舊版 PGY 評核", "state": "ok", "detail": f"{text}。{note}"}
+
+
 def status() -> dict:
     from teacher_app.admin import health_overview
     from teacher_app.maintenance import health as maintenance_health
@@ -128,6 +142,7 @@ def status() -> dict:
             pass
     lights.append({"key": "mega", "label": "MEGA 備份", "state": mega_state, "detail": mega_detail})
     lights.append(_storage_light())
+    lights.append(_old_pgy_light())
     worst = "bad" if any(l.get("state") == "bad" for l in lights) else ("warn" if any(l.get("state") == "warn" for l in lights) else "ok")
     summary = {"ok": "一切正常。", "warn": "有項目需要留意，請看下方黃色卡片的說明。", "bad": "有服務異常，請先處理紅色卡片。"}[worst]
     return {"overall": worst, "summary": summary, "lights": lights, "checkedAt": overview.get("checkedAt"), "smtpReady": smtp_ready}

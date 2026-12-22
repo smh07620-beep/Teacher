@@ -5,9 +5,6 @@ psycopg[binary,pool]>=3.2,<4.0
 boto3>=1.35,<2.0
 requests>=2.32,<3.0
 
-google-auth>=2.35,<3.0
-google-api-python-client>=2.150,<3.0
-
 Pillow>=10.4,<12.0
 
 # Optional error reporting; inactive unless SENTRY_DSN is set (teacher_app/maintenance/error_reporting.py)
