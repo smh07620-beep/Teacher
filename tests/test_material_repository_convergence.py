@@ -131,7 +131,7 @@ class MaterialRepositoryConvergenceTests(unittest.TestCase):
 
     def test_repository_has_no_provider_credentials_or_storage_clients(self):
         for forbidden in (
-            "R2_SECRET_ACCESS_KEY", "OCI_SECRET_ACCESS_KEY", "MEGA_PASSWORD",
+            "R2_SECRET_ACCESS_KEY", "MEGA_PASSWORD",
             "GDRIVE_CLIENT_SECRET", "boto3", "googleapiclient",
         ):
             self.assertNotIn(forbidden, self.repo)

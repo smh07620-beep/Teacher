@@ -45,7 +45,7 @@ Generated PowerPoint core properties and writable speaker notes receive only all
 
 ## Publication
 
-Publishing is a separate operational action after teacher approval. The linked formal material must match the same group/area and already have a durable R2/OCI/Google Drive/MEGA location. The presentation artifact must also have a valid shared provider key, SHA-256, positive byte size, and the PPTX MIME type. Publication writes a deterministic receipt key so replaying the same presentation/material request is idempotent.
+Publishing is a separate operational action after teacher approval. The linked formal material must match the same group/area and already have a durable R2/MEGA location. The presentation artifact must also have a valid shared provider key, SHA-256, positive byte size, and the PPTX MIME type. Publication writes a deterministic receipt key so replaying the same presentation/material request is idempotent.
 
 ## Dependency boundary
 

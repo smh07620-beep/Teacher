@@ -19,7 +19,7 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
         self.assertNotIn("install_storage_pagination_hardening", self.entrypoint)
         self.assertNotIn("storage_pagination_hardening", self.entrypoint)
 
-    def test_r2_and_oci_use_canonical_bounded_storage_primitives(self):
+    def test_r2_uses_canonical_bounded_storage_primitives(self):
         self.assertIn("from teacher_app.materials import storage as material_storage", self.web_storage)
         self.assertIn("material_storage.delete_prefix(", self.web_storage)
         for marker in (
@@ -27,14 +27,12 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
             "NextContinuationToken",
             "StoragePaginationError",
             "def delete_prefix(",
-            "def bucket_usage_bytes(",
         ):
             self.assertIn(marker, self.storage)
 
     def test_canonical_storage_module_has_no_provider_credentials(self):
         for forbidden in (
             "R2_SECRET_ACCESS_KEY",
-            "OCI_SECRET_ACCESS_KEY",
             "MEGA_PASSWORD",
             "boto3.client",
         ):
@@ -43,7 +41,6 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
     def test_live_provider_credentials_clients_and_mega_session_owner_moved_out_of_app(self):
         for marker in (
             'os.environ.get("R2_SECRET_ACCESS_KEY"',
-            'os.environ.get("OCI_SECRET_ACCESS_KEY"',
             'os.environ.get("MEGA_PASSWORD"',
             "boto3.client(",
             '_MEGA_AUTH_CACHE = {"ok": False, "at": 0.0}',
@@ -53,7 +50,6 @@ class StorageMaterialHotPathConvergenceTests(unittest.TestCase):
             self.assertNotIn(marker, self.app)
         for delegate in (
             "providers.r2_client(",
-            "providers.oci_client(",
             "providers.mega_login_if_needed(",
         ):
             self.assertIn(delegate, self.web_storage)

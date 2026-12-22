@@ -784,7 +784,6 @@ class CanonicalQuestionRuntimeBuilderTests(unittest.TestCase):
         for forbidden in (
             "legacy_host",
             "R2_SECRET_ACCESS_KEY",
-            "OCI_SECRET_ACCESS_KEY",
             "GDRIVE_CLIENT_SECRET",
             "MEGA_PASSWORD",
             "@app.",

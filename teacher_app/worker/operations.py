@@ -475,9 +475,7 @@ def operational_incident_candidates(
     burst_threshold = _int_env("MATERIAL_INCIDENT_ERROR_BURST_COUNT", 3, 2, 10)
     burst_codes = {
         "R2_STORAGE",
-        "GDRIVE_STORAGE",
         "MEGA_STORAGE",
-        "OCI_STORAGE",
         "STORAGE_PROVIDER",
         "FFMPEG_CONVERSION",
         "LIBREOFFICE_CONVERSION",

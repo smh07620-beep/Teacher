@@ -10,7 +10,7 @@
       const res = await fetch(`/api/storage-status${force?'?refresh=1':''}`, {});
       const d = await res.json().catch(()=>({}));
       if (!res.ok) throw new Error(d.error || '無法讀取儲存狀態');
-      const active = d.activeBackend === 'mega' ? '🟣 MEGA 教材庫' : (d.activeBackend === 'oci' ? '🔴 Oracle（舊）' : (d.activeBackend === 'gdrive' ? '🟢 Google Drive（舊）' : (d.activeBackend === 'r2' ? '☁️ Cloudflare R2（舊）' : (d.activeBackend === 'local' ? '💾 本機儲存' : '❌ 設定錯誤'))));
+      const active = d.activeBackend === 'mega' ? '🟣 MEGA 教材庫' : (d.activeBackend === 'r2' ? '☁️ Cloudflare R2' : (d.activeBackend === 'local' ? '💾 本機儲存' : '❌ 設定錯誤'));
       const counts = d.materials || {};
       let cloudState='';
       if(d.megaConfigured){
@@ -18,11 +18,10 @@
         const used=sp.usedGb==null?'?':sp.usedGb;
         const total=sp.totalGb==null?'?':sp.totalGb;
         cloudState = `　<span class="text-fuchsia-700">✅ MEGA 已連線・帳號 ${used}/${total} GB・網站硬上限 ${d.megaFreeLimitGb||18} GB${d.megaFreeOnly?'・免費模式':''}</span>`;
-      } else if(d.activeBackend==='oci') cloudState='　<span class="text-red-700">Oracle 舊後端仍可讀取</span>';
-      else if(d.activeBackend==='r2') cloudState='　<span class="text-cyan-700">R2 舊後端已啟用</span>';
+      } else if(d.activeBackend==='r2') cloudState='　<span class="text-cyan-700">✅ R2 已啟用</span>';
       else cloudState='　<span class="text-amber-700">⚠️ 請在 Render 設定 MEGA_EMAIL / MEGA_PASSWORD</span>';
       const fallbackState=d.failoverOnFull?(d.fallbackReady?`<div class="text-emerald-700 mt-1">↪ 容量滿載備援：${escapeHtml(d.fallbackBackend||'')} 已就緒</div>`:`<div class="text-amber-700 mt-1">↪ 已要求容量滿載備援，但備援尚未完成設定</div>`):'';
-      box.innerHTML = `<b>目前教材儲存：</b>${active}　<span class="text-slate-400">｜</span> MEGA ${counts.mega||0} 份、Oracle ${counts.oci||0} 份、R2 ${counts.r2||0} 份、本機 ${counts.local||0} 份` + cloudState + fallbackState +
+      box.innerHTML = `<b>目前教材儲存：</b>${active}　<span class="text-slate-400">｜</span> MEGA ${counts.mega||0} 份、R2 ${counts.r2||0} 份、本機 ${counts.local||0} 份` + cloudState + fallbackState +
         (d.error ? `<div class="text-rose-600 mt-1">${escapeHtml(d.error)}</div>` : '');
     } catch (err) {
       box.innerHTML = `<span class="text-rose-600">❌ ${escapeHtml(err.message)}</span>`;

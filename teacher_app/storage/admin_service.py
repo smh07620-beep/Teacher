@@ -53,8 +53,6 @@ class StorageAdminRuntime:
     fallback_backend_ready: Callable[[], Any]
     mega_is_configured: Callable[[], bool]
     mega_storage_space: Callable[[], dict]
-    oci_is_configured: Callable[[], bool]
-    oci_bucket_usage_bytes: Callable[[], int]
     r2_is_configured: Callable[[], bool]
     upload_material_tree_to_r2: Callable[..., tuple[str, str]]
     r2_delete_prefix: Callable[[str], None]
@@ -64,8 +62,6 @@ class StorageAdminRuntime:
     failover_on_full: bool = False
     free_only_mode: bool = True
     mega_free_limit_gb: float = 18.0
-    oci_free_limit_gb: float = 19.5
-    oci_presign_seconds: int = 3600
     r2_presign_seconds: int = 3600
     cache_seconds: int = 30
     status_cache: MutableMapping[str, Any] | None = None
@@ -90,12 +86,6 @@ def build_canonical_runtime(
     def fallback_backend_ready():
         # The Google Drive capacity fallback was retired (2026-12).
         return ""
-
-    def oci_bucket_usage_bytes():
-        return material_storage.bucket_usage_bytes(
-            providers.oci_client(),
-            providers.OCI_BUCKET_NAME,
-        )
 
     def upload_material_tree_to_r2(material_id, source_path, slides_dir, page_count):
         if r2_record_object is None:
@@ -165,8 +155,6 @@ def build_canonical_runtime(
         fallback_backend_ready=fallback_backend_ready,
         mega_is_configured=storage.mega_is_configured,
         mega_storage_space=storage._mega_storage_space,
-        oci_is_configured=providers.oci_is_configured,
-        oci_bucket_usage_bytes=oci_bucket_usage_bytes,
         r2_is_configured=providers.r2_is_configured,
         upload_material_tree_to_r2=upload_material_tree_to_r2,
         r2_delete_prefix=r2_delete_prefix,
@@ -176,8 +164,6 @@ def build_canonical_runtime(
         failover_on_full=_env_true("STORAGE_FAILOVER_ON_FULL", False),
         free_only_mode=storage.free_only,
         mega_free_limit_gb=providers.MEGA_STORAGE_LIMIT_GB,
-        oci_free_limit_gb=providers.OCI_FREE_LIMIT_GB,
-        oci_presign_seconds=providers.OCI_PRESIGN_SECONDS,
         r2_presign_seconds=providers.R2_PRESIGN_SECONDS,
         cache_seconds=_cache_seconds(),
         status_cache=_STATUS_CACHE,
@@ -228,17 +214,6 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
             if not error:
                 error = mega_status_error
 
-    oci_used = None
-    if backend == "oci" and runtime.oci_is_configured():
-        try:
-            oci_used = round(runtime.oci_bucket_usage_bytes() / 1024**3, 3)
-        except Exception as exc:
-            LOGGER.warning(
-                "storage status failed backend=oci action=usage error_type=%s",
-                type(exc).__name__,
-            )
-            if not error:
-                error = str(exc)
 
     data = {
         "configuredMode": runtime.configured_mode,
@@ -251,20 +226,15 @@ def storage_status(runtime: StorageAdminRuntime, *, force: bool = False) -> dict
         "megaFreeLimitGb": runtime.mega_free_limit_gb,
         "megaSpace": mega_space_info,
         "megaError": mega_status_error,
-        "ociConfigured": runtime.oci_is_configured(),
-        "ociFreeOnly": runtime.free_only_mode,
-        "ociFreeLimitGb": runtime.oci_free_limit_gb,
-        "ociUsedGb": oci_used,
         "r2Configured": runtime.r2_is_configured(),
-        "presignSeconds": runtime.oci_presign_seconds if backend == "oci" else runtime.r2_presign_seconds,
+        "presignSeconds": runtime.r2_presign_seconds,
         "materials": {
             "mega": sum(1 for item in materials if item.get("storageBackend") == "mega"),
-            "oci": sum(1 for item in materials if item.get("storageBackend") == "oci"),
             "r2": sum(1 for item in materials if item.get("storageBackend") == "r2"),
             "local": sum(
                 1
                 for item in materials
-                if item.get("storageBackend") not in {"mega", "oci", "r2"}
+                if item.get("storageBackend") not in {"mega", "r2"}
             ),
         },
         "error": error,

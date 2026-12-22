@@ -126,12 +126,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(file_id, filename, inline=True)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 讀取失敗：{exc}"}), 502
-        if backend == "oci":
-            prefix = entry.get("slidesPrefix") or f"materials/{entry['id']}/slides"
-            try:
-                return redirect(runtime.oci_presigned_get(f"{prefix}/{filename}", download_name=filename, inline=True), code=302)
-            except Exception as exc:
-                return jsonify({"error": f"Oracle Object Storage 讀取失敗：{exc}"}), 502
         if backend == "r2":
             prefix = entry.get("slidesPrefix") or f"materials/{entry['id']}/slides"
             try:
@@ -159,12 +153,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(entry.get("storageKey", ""), entry["filename"], inline=False)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 下載失敗：{exc}", "retryable": True}), mega_web_status(exc)
-        if backend == "oci":
-            key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
-            try:
-                return redirect(runtime.oci_presigned_get(key, download_name=entry["filename"], inline=False), code=302)
-            except Exception as exc:
-                return jsonify({"error": f"Oracle Object Storage 下載連結產生失敗：{exc}"}), 502
         if backend == "r2":
             key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
             try:
@@ -278,12 +266,6 @@ def register_material_delivery_routes(owner, *, paths, storage_runtime=None, mat
                 return runtime.mega_send_file(entry.get("storageKey", ""), entry["filename"], inline=True)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 檢視失敗：{exc}", "retryable": True}), mega_web_status(exc)
-        if backend == "oci":
-            key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
-            try:
-                return redirect(runtime.oci_presigned_get(key, download_name=entry["filename"], inline=True), code=302)
-            except Exception as exc:
-                return jsonify({"error": f"Oracle Object Storage 檢視連結產生失敗：{exc}"}), 502
         if backend == "r2":
             key = entry.get("storageKey") or f"materials/{entry['id']}/{entry.get('storageFilename','source')}"
             try:

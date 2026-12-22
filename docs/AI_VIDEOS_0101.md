@@ -80,7 +80,7 @@ If Microsoft PowerPoint is expired or intentionally not used on the Worker, set 
 ## Deployment
 
 1. Deploy Web and AI Worker from the same `main` revision and keep migrations applied through `0105`.
-2. Keep `AI_VIDEO_STORAGE_BACKEND=auto` (or the same shared R2/OCI/Google Drive/MEGA provider used by PowerPoint). Local storage remains development-only.
+2. Keep `AI_VIDEO_STORAGE_BACKEND=auto` (or the same shared R2/MEGA provider used by PowerPoint). Local storage remains development-only.
 3. Run `setup_teacher_worker.ps1 -InstallOptionalTools` on the trusted Windows Worker so FFmpeg, LibreOffice, PyMuPDF, Kokoro, and the existing scheduled tasks are ready.
 4. Verify AI Worker startup reports `powerpoint-com`, `libreoffice-headless`, and `text-fallback` candidate states without exposing local paths.
 5. Verify `/api/ai-videos/status` reports `video-phase6-v1` plus the Worker-resolved renderer policy.

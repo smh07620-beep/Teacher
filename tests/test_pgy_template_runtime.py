@@ -165,11 +165,10 @@ class PgyTemplateRuntimeTests(unittest.TestCase):
         self.assertTrue(key.startswith("/teacher-root/pgy-assessment-templates/mini_cex-"))
         self.assertEqual(len(adapter.mega_uploads), 1)
 
-    def test_oci_and_r2_store_and_send_use_provider_owned_clients(self):
+    def test_r2_store_and_send_use_provider_owned_clients(self):
         app = Flask(__name__)
         source = self._valid_docx()
         cases = (
-            ("oci", "OCI_BUCKET_NAME", "oci_client", "OCI_PRESIGN_SECONDS"),
             ("r2", "R2_BUCKET_NAME", "r2_client", "R2_PRESIGN_SECONDS"),
         )
         for backend, bucket_name, client_name, expires_name in cases:
@@ -318,8 +317,8 @@ class PgyAssessmentRouteOwnershipTests(unittest.TestCase):
         save.assert_called_once()
 
     def test_delete_storage_failure_keeps_metadata_row(self):
-        failure = StorageDeletionError("oci", "object", RuntimeError("delete failed"))
-        row = {"storage_backend": "oci", "storage_key": "pgy/key", "filename": "EPA.pdf"}
+        failure = StorageDeletionError("r2", "object", RuntimeError("delete failed"))
+        row = {"storage_backend": "r2", "storage_key": "pgy/key", "filename": "EPA.pdf"}
         self.runtime.delete = mock.Mock(side_effect=failure)
         with mock.patch.object(assessment_routes.assessments, "get_template", return_value=row), mock.patch.object(
             assessment_routes.assessments, "delete_template"

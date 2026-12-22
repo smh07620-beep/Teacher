@@ -8,7 +8,6 @@ import uuid
 from pathlib import Path
 from typing import Callable
 
-from teacher_app.materials import storage as material_storage
 from teacher_app.materials import templates
 from teacher_app.storage import providers
 from teacher_app.storage.service import DeleteOutcome, DeleteRequest, delete_best_effort, delete_strict
@@ -68,20 +67,6 @@ class DocumentTemplateRuntime:
     def active_backend(self) -> str:
         return self.storage.active_backend()
 
-    def _oci_free_guard(self, extra_bytes: int) -> None:
-        if not bool(getattr(self.storage, "free_only", True)):
-            return
-        used = material_storage.bucket_usage_bytes(
-            providers.oci_client(),
-            providers.OCI_BUCKET_NAME,
-        )
-        limit = int(providers.OCI_FREE_LIMIT_GB * 1024**3)
-        if used + int(extra_bytes or 0) > limit:
-            raise RuntimeError(
-                f"免費模式已鎖定：Oracle 教材空間約 {used/1024**3:.2f}GB，"
-                f"新增此檔會超過網站設定的 {providers.OCI_FREE_LIMIT_GB:.1f}GB 上限。請先刪除舊教材。"
-            )
-
     def store(self, local_path: Path, group_key: str, storage_filename: str) -> tuple[str, str]:
         local_path = Path(local_path)
         backend = self.active_backend()
@@ -93,16 +78,6 @@ class DocumentTemplateRuntime:
                 local_path,
                 folder,
                 f"word-template-{group_key}-{uuid.uuid4().hex[:8]}.docx",
-            )
-            return backend, key
-        if backend == "oci":
-            self._oci_free_guard(local_path.stat().st_size)
-            key = f"doc_templates/{group_key}/{uuid.uuid4().hex}.docx"
-            providers.oci_client().upload_file(
-                str(local_path),
-                providers.OCI_BUCKET_NAME,
-                key,
-                ExtraArgs={"ContentType": DOCX_CONTENT_TYPE},
             )
             return backend, key
         if backend == "r2":
@@ -127,8 +102,6 @@ class DocumentTemplateRuntime:
         backend = str(backend or "local").lower()
         if backend == "mega":
             return self.storage.mega_is_configured()
-        if backend == "oci":
-            return providers.oci_is_configured()
         if backend == "r2":
             return providers.r2_is_configured()
         return True
@@ -140,8 +113,6 @@ class DocumentTemplateRuntime:
         filename = str(data.get("filename") or "download")
         if backend == "mega":
             return self.web.mega_send_file(key, filename, inline=inline)
-        if backend == "oci":
-            return self.web.oci_presigned_get(key, download_name=filename, inline=inline)
         if backend == "r2":
             return self.web.r2_presigned_get(key, download_name=filename, inline=inline)
         path = Path(self.paths.doc_templates_dir) / str(data.get("storage_filename") or "")

@@ -56,13 +56,13 @@ class VideoStorage:
             or os.environ.get("AI_PRESENTATION_STORAGE_BACKEND")
             or "auto"
         ).strip().lower()
-        if requested not in {"auto", "r2", "oci", "mega", "local"}:
-            raise RuntimeError("AI_VIDEO_STORAGE_BACKEND 必須是 auto、r2、oci、mega 或 local。")
+        if requested not in {"auto", "r2", "mega", "local"}:
+            raise RuntimeError("AI_VIDEO_STORAGE_BACKEND 必須是 auto、r2、mega 或 local。")
         return requested
 
     def backend(self) -> str:
         requested = self.requested_backend()
-        checks = {"r2": providers.r2_is_configured, "oci": providers.oci_is_configured, "mega": self.storage.mega_is_configured}
+        checks = {"r2": providers.r2_is_configured, "mega": self.storage.mega_is_configured}
         if requested in checks:
             if requested == "mega" and _fallback_to_r2() and checks["r2"]():
                 return "r2"
@@ -71,11 +71,11 @@ class VideoStorage:
         if requested == "local":
             if not _local_allowed(): raise RuntimeError("AI 影片本機儲存預設停用；單機開發請明確設定 AI_VIDEO_ALLOW_LOCAL_STORAGE=true。")
             return "local"
-        if requested != "auto": raise RuntimeError("AI_VIDEO_STORAGE_BACKEND 必須是 auto、r2、oci、mega 或 local。")
-        for name in ("r2", "oci", "mega"):
+        if requested != "auto": raise RuntimeError("AI_VIDEO_STORAGE_BACKEND 必須是 auto、r2、mega 或 local。")
+        for name in ("r2", "mega"):
             if checks[name](): return name
         if _local_allowed(): return "local"
-        raise RuntimeError("AI 影片需要 Web 與 AI Worker 共用的 R2、OCI 或 MEGA。")
+        raise RuntimeError("AI 影片需要 Web 與 AI Worker 共用的 R2 或 MEGA。")
 
     def capability(self) -> dict[str, Any]:
         try:
@@ -111,8 +111,8 @@ class VideoStorage:
         filename = Path(str(filename or "presentation.mp4")).name[:120]
         if not filename.lower().endswith(".mp4"): filename = Path(filename).stem + ".mp4"
         backend, size, digest = self.backend(), int(path.stat().st_size), sha256_file(path)
-        if backend in {"r2", "oci"}:
-            key = f"ai-videos/artifacts/{job_id}/{filename}"; client = providers.r2_client() if backend == "r2" else providers.oci_client(); bucket = providers.R2_BUCKET_NAME if backend == "r2" else providers.OCI_BUCKET_NAME
+        if backend == "r2":
+            key = f"ai-videos/artifacts/{job_id}/{filename}"; client = providers.r2_client(); bucket = providers.R2_BUCKET_NAME
             client.upload_file(str(path), bucket, key, ExtraArgs={"ContentType": MP4_MIME})
             if backend == "r2": r2_ledger.record_object(key, size, is_staging=False)
         elif backend == "mega":
@@ -126,7 +126,6 @@ class VideoStorage:
         if not key: raise RuntimeError("AI 影片儲存位置缺少 provider key。")
         web = WebStorageRuntime(self.paths_provider(), storage_adapter=self.storage)
         if backend == "r2": return web.r2_presigned_get(key, download_name=download_name, inline=True)
-        if backend == "oci": return web.oci_presigned_get(key, download_name=download_name, inline=True)
         if backend == "mega": return web.mega_send_file(key, download_name, inline=True)
         if backend == "local" and _local_allowed(): return self._local_root() / key
         raise RuntimeError("正式環境不允許讀取 AI 影片本機 artifact。")

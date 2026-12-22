@@ -191,13 +191,6 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `MEGA_SESSION_CACHE_SECONDS` | `1800` | `teacher_app/storage/providers.py` |  | yes |
 | `MEGA_STORAGE_LIMIT_GB` | `18.0` | `teacher_app/storage/providers.py` |  | yes |
 | `MEGA_WEB_READ_TIMEOUT_SECONDS` | `120` | `teacher_app/storage/providers.py` |  | yes |
-| `OCI_ACCESS_KEY_ID` |  | `teacher_app/storage/providers.py` |  |  |
-| `OCI_BUCKET_NAME` | `smh-teaching-materials` | `teacher_app/storage/providers.py` |  |  |
-| `OCI_FREE_LIMIT_GB` | `19.5` | `teacher_app/storage/providers.py` |  |  |
-| `OCI_NAMESPACE` |  | `teacher_app/storage/providers.py` |  |  |
-| `OCI_PRESIGN_SECONDS` | `3600` | `teacher_app/storage/providers.py` |  |  |
-| `OCI_REGION` |  | `teacher_app/storage/providers.py` |  |  |
-| `OCI_SECRET_ACCESS_KEY` |  | `teacher_app/storage/providers.py` |  |  |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `OLLAMA_ENABLED` | `False` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |
 | `OLLAMA_MODEL` | `qwen3:4b` | `teacher_app/assessments/free_ai_fallback.py` | yes |  |

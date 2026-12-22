@@ -45,25 +45,11 @@ _RULES = (
         "確認 R2 bucket、憑證與網路；已安全接收的 staging 檔不要重複上傳。",
     ),
     (
-        "GDRIVE_STORAGE",
-        "storage",
-        ("google drive", "gdrive"),
-        "Google Drive 儲存失敗",
-        "確認 Google Drive 憑證/權限與共享目錄，再重新處理既有工作。",
-    ),
-    (
         "MEGA_STORAGE",
         "storage",
         ("mega", "megacmd"),
         "MEGA 儲存失敗",
         "確認 MEGAcmd 登入與寫入權限，再重新處理既有工作。",
-    ),
-    (
-        "OCI_STORAGE",
-        "storage",
-        ("oracle cloud", "oci ", "object storage"),
-        "OCI Object Storage 儲存失敗",
-        "確認 OCI bucket、namespace、憑證與網路，再重新處理既有工作。",
     ),
     (
         "STORAGE_PROVIDER",

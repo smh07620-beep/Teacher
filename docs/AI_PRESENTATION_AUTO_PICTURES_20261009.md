@@ -29,7 +29,7 @@
 
 - 預設開啟。環境變數 `AI_PRESENTATION_AUTO_PICTURES=false` 可整個關閉。
 - 單次工作可在 request 傳 `autoPictures: false`。
-- 圖片只在 R2／OCI 儲存可用時保存；使用 Google Drive／MEGA 時會略過配圖，投影片照常產生。
+- 圖片只在 R2 儲存可用時保存；使用 MEGA 時會略過配圖，投影片照常產生。
 
 ## 保存與清理
 

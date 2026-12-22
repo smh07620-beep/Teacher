@@ -73,12 +73,6 @@ class _Base:
     def mega_is_configured(self):
         return False
 
-    def oci_is_configured(self):
-        return False
-
-    def gdrive_is_configured(self):
-        return False
-
     def r2_is_configured(self):
         return False
 
@@ -214,7 +208,6 @@ class DocTemplateRouteTests(unittest.TestCase):
     def test_remote_download_configuration_errors_preserve_503_shapes(self):
         messages = {
             "mega": "MEGA 尚未設定完成，無法讀取 Word 範本",
-            "oci": "Oracle Object Storage 尚未設定完成，無法讀取 Word 範本",
             "r2": "Cloudflare R2 尚未設定完成，無法讀取 Word 範本",
         }
         for backend, message in messages.items():
@@ -252,7 +245,7 @@ class DocTemplateRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "ledger callback"):
             runtime.store(source, "grpBio", "grpBio.docx")
 
-    def test_mega_oci_and_r2_store_use_canonical_provider_owners(self):
+    def test_mega_and_r2_store_use_canonical_provider_owners(self):
         source = self.paths.tmp_dir / "remote.docx"
         source.write_bytes(_docx_bytes())
 
@@ -298,7 +291,6 @@ class DocTemplateRouteTests(unittest.TestCase):
                 return self.backend
 
         for backend, client_name, bucket_name in (
-            ("oci", "oci_client", "OCI_BUCKET_NAME"),
             ("r2", "r2_client", "R2_BUCKET_NAME"),
         ):
             with self.subTest(backend=backend):

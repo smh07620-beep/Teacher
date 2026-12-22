@@ -308,7 +308,6 @@ class WorkerMaterialStorageAdapter:
                 unavailable_message="MATERIAL_STORAGE_BACKEND=mega，但 MEGA_EMAIL / MEGA_PASSWORD 未設定，或本機找不到官方 MEGAcmd。",
                 partial_configuration_message="MEGA 已設定但官方 MEGAcmd 指令不可用或帳密不完整；不會自動改用其他儲存區。",
             ),
-            "oci": StorageProviderAdapter(name="oci", is_configured=providers.oci_is_configured),
             "r2": StorageProviderAdapter(name="r2", is_configured=providers.r2_is_configured),
         }
         try:

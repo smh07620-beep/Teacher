@@ -92,12 +92,12 @@ def storage_counts() -> dict[str, int]:
 
 
 def _storage_light() -> dict:
-    names = {"r2": "R2", "mega": "MEGA", "gdrive": "Google Drive", "oci": "Oracle 雲端", "local": "主機本地"}
+    names = {"r2": "R2", "mega": "MEGA", "local": "主機本地"}
     counts = storage_counts()
     text = "、".join(f"{names.get(k, k)} {n} 份" for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) or "沒有教材"
-    legacy = sum(n for k, n in counts.items() if k in ("gdrive", "oci"))
-    detail = f"教材存放位置：{text}。" + ("仍有教材放在 Google Drive／Oracle 雲端，搬到 R2 前不能停用這兩種。" if legacy else "")
-    return {"key": "storage", "label": "教材存放位置", "state": "ok", "detail": detail}
+    unknown = [k for k in counts if k not in names]
+    detail = f"教材存放位置：{text}。" + (f"有教材放在已停用的位置（{'、'.join(unknown)}），請重新上傳。" if unknown else "")
+    return {"key": "storage", "label": "教材存放位置", "state": "warn" if unknown else "ok", "detail": detail}
 
 
 def _old_pgy_light() -> dict:
