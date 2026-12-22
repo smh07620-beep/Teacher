@@ -256,6 +256,11 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
         from teacher_app.pgy import course_steps
 
         exam_passed = all(s["done"] for s in steps)
+        from teacher_app.pgy import record_photos
+
+        # 進度大表一次算很多人，不需要相片。
+        own = [] if bulk.active() else [r["id"] for r in course_steps.records_for(course_id, str(user.get("username") or "")) if r["evaluatedAt"]]
+        photos = record_photos.for_records(own)
         for extra in course_steps.learner_steps(course, str(user.get("username") or ""), exam_passed=exam_passed):
             record = extra.get("record") or {}
             steps.append({
@@ -272,6 +277,7 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
                 "teacherFeedback": record.get("teacherFeedback") or "",
                 "teacherName": record.get("teacherName") or "",
                 "ratings": record.get("ratings") or [],
+                "photos": record_photos.urls(photos.get(record.get("id") or "", [])),
                 "score": record.get("score") if record else None,
                 "history": [{"score": h["score"], "attempt": h["attempt"], "evaluatedAt": h["evaluatedAt"]} for h in extra.get("history", [])],
             })

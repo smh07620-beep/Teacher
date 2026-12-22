@@ -93,6 +93,12 @@ def published_r2_materials() -> list[dict[str, Any]]:
     return out
 
 
+def evaluation_photos() -> list[dict[str, Any]]:
+    from teacher_app.pgy import record_photos
+
+    return record_photos.backup_items()
+
+
 def _already_copied() -> dict[str, str]:
     with common_db.read_connection() as (conn, _kind):
         rows = common_db.fetch_all(conn, "SELECT material_id, storage_key FROM mega_backup_files")
@@ -140,7 +146,7 @@ def run_backup(*, mega: MegaCmd | None = None, build_db: Callable[[], bytes] | N
             for name in old[:-KEEP_DB_COPIES]:
                 mega.rm(f"{ROOT}/db/{name}")
 
-            todo = list(materials if materials is not None else published_r2_materials())
+            todo = list(materials if materials is not None else [*published_r2_materials(), *evaluation_photos()])
             done = _already_copied()
             result["total"] = len(todo)
             for item in todo:
