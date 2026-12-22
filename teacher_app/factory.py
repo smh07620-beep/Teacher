@@ -124,6 +124,8 @@ def _register_production(app: Flask) -> Flask:
 
     app = register_page_routes(app, static_dir=app.static_folder, current_user=current_user)
     app = register_material_delivery_routes(app, paths=app.config["STORAGE_PATHS"])
+    from teacher_app.materials.reader_motion import register_reader_motion_routes
+    app = register_reader_motion_routes(app)
     app = register_material_catalog_routes(app, paths=app.config["STORAGE_PATHS"])
     app = register_material_impact_routes(app)
     app = register_material_job_routes(

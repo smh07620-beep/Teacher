@@ -32,6 +32,13 @@
     for(var i=0;i<list.length;i++){ if(Number(list[i].page)===page) return list[i]; }
     return null;
   }
+  // 告訴動畫播放器（reader-motion.js）目前講到這一頁的幾成。
+  function emitProgress(page, startMs, endMs, done){
+    if(!audio || typeof window.dispatchEvent!=='function' || typeof CustomEvent!=='function') return;
+    var span=Math.max(1, Number(endMs)-Number(startMs));
+    var ratio=Math.max(0, Math.min(1, (audio.currentTime*1000-Number(startMs))/span));
+    window.dispatchEvent(new CustomEvent('teacher:narration-progress',{detail:{materialId:sourceId, page:page, ratio:ratio, done:!!done, playing:!audio.paused && !audio.muted}}));
+  }
   function reachedEnd(currentSeconds, endMs){ return currentSeconds*1000 >= Number(endMs)-30; }
   function stop(){
     flushHeard(true);
@@ -74,6 +81,16 @@
       var target=pageAt(Math.round(audio.currentTime*1000));
       if(target>=0 && target!==shown){ autoPage=target; window.goToSlidePage(target); }
       else autoPage=shown;
+    }
+  }
+  function emitTimeline(){
+    if(!audio || !following) return;
+    var list=timeline(), now=audio.currentTime*1000;
+    for(var i=list.length-1;i>=0;i--){
+      if(Number(list[i].startMs)>now) continue;
+      var end=i+1<list.length ? Number(list[i+1].startMs) : (audio.duration||0)*1000;
+      if(viewerIndex()===Number(list[i].page)) emitProgress(Number(list[i].page), list[i].startMs, end, audio.ended);
+      return;
     }
   }
   var followBtn=null;
@@ -181,7 +198,10 @@
     capEl.style.cssText='position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:2147482999;max-width:min(86vw,900px);'
       +'background:rgba(15,23,42,.82);color:#fff;border-radius:10px;padding:6px 14px;font-size:18px;line-height:1.5;'
       +'text-align:center;white-space:pre-line;pointer-events:none;display:none';
-    document.body.appendChild(capEl);
+    // 放進閱讀區：全螢幕時也看得到，且不會蓋到下方按鈕。
+    var area=slideReaderOpen() && document.getElementById('slide-viewer-stage');
+    if(area){ capEl.style.position='absolute'; capEl.style.bottom='14px'; capEl.style.width='max-content'; area.appendChild(capEl); }
+    else document.body.appendChild(capEl);
     return capEl;
   }
   function paintCaption(){
@@ -192,8 +212,19 @@
     if(hit){ el.textContent=hit.text; el.style.display='block'; } else { el.style.display='none'; }
   }
   function loadCaptions(narration){
-    if(!narration || narration.kind!=='teacher' || !narration.id) return;
+    if(!narration || !narration.id) return;
     var token=narration.id;
+    if(isSegmented(narration)){
+      // AI 語音：字幕取自核准講稿，依每頁講解時間分配。
+      fetch('/api/materials/'+encodeURIComponent(sourceId)+'/narration-captions',{credentials:'same-origin'})
+        .then(function(r){ return r.ok?r.json():null; })
+        .then(function(data){
+          if(!data || !Array.isArray(data.cues) || !data.cues.length || !current || current.id!==token) return;
+          cues=data.cues; if(bar) addCaptionButton();
+        }).catch(function(){});
+      return;
+    }
+    if(narration.kind!=='teacher') return;
     fetch('/api/materials/'+encodeURIComponent(narration.id)+'/subtitles/approved',{credentials:'same-origin',cache:'no-store'})
       .then(function(r){ return r.ok?r.json():{}; })
       .then(function(data){
@@ -243,7 +274,57 @@
         try{ audio.pause(); }catch(e){}
         paint(btn);
       }
+      var seg=segmentForPage(current.segments, segPage);
+      if(seg && shown===segPage && Number(seg.endMs)>Number(seg.startMs)) emitProgress(segPage, seg.startMs, seg.endMs, segDone);
+      paintCaption();
     }, 100);
+  }
+
+  function slideReaderOpen(){
+    var modal=document.getElementById('slide-viewer-modal');
+    return !!modal && !modal.classList.contains('hidden');
+  }
+  // 看投影片時播放列排在頁尾上方自成一列，不蓋住「標記完成」「下一份教材」。
+  function dockBar(){
+    var foot=slideReaderOpen() && document.getElementById('reader-foot');
+    if(!foot || !foot.parentNode){ document.body.appendChild(bar); return; }
+    bar.style.position='static'; bar.style.maxWidth='100%'; bar.style.borderRadius='0';
+    bar.style.boxShadow='none'; bar.style.justifyContent='center'; bar.style.flexShrink='0'; bar.style.gap='2px 14px';
+    foot.parentNode.insertBefore(bar, foot);
+  }
+
+  // 播放控制：暫停／繼續、倒退 10 秒、速度。
+  var RATES=[1,1.25,1.5,0.75];
+  function addPlaybackButtons(mainBtn){
+    function make(label){
+      var b=document.createElement('button'); b.type='button';
+      b.style.cssText='background:transparent;color:inherit;border:0;cursor:pointer;font-weight:700;min-height:32px';
+      b.setAttribute('aria-label', label); bar.appendChild(b); return b;
+    }
+    var pause=make('暫停或繼續旁白'), back=make('倒退 10 秒'), rate=make('播放速度'), player=audio;
+    back.textContent='⏪ 10秒'; rate.textContent='1 倍';
+    function paintPause(){ pause.textContent=player.paused?'▶ 繼續':'⏸ 暫停'; pause.disabled=segMode && segDone && player.paused; }
+    pause.addEventListener('click', function(){
+      if(!audio) return;
+      if(!audio.paused){ audio.pause(); return; }
+      if(getMuted()){ setMuted(false); audio.muted=false; }
+      audio.play().catch(function(){});
+    });
+    back.addEventListener('click', function(){
+      if(!audio) return;
+      var floor=0, seg=segMode?segmentForPage(current.segments, segPage):null;
+      if(seg){ floor=Number(seg.startMs)/1000; stopAt=Number(seg.endMs); segDone=false; }
+      audio.currentTime=Math.max(floor, audio.currentTime-10);
+      if(!getMuted()) audio.play().catch(function(){});
+      paint(mainBtn);
+    });
+    rate.addEventListener('click', function(){
+      if(!audio) return;
+      var next=RATES[(RATES.indexOf(audio.playbackRate)+1)%RATES.length];
+      audio.playbackRate=next; rate.textContent=next+' 倍';
+    });
+    ['play','pause','ended'].forEach(function(name){ player.addEventListener(name, paintPause); });
+    paintPause();
   }
 
   function start(narration, materialId){
@@ -254,7 +335,7 @@
     audio=new Audio(narration.viewUrl); audio.preload='auto'; audio.muted=getMuted();
     bar=document.createElement('div');
     bar.setAttribute('data-narration-bar','1');
-    bar.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;gap:6px;align-items:center;background:#1e1b4b;color:#fff;border-radius:999px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3)';
+    bar.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483000;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 32px);background:#1e1b4b;color:#fff;border-radius:999px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3)';
     var btn=document.createElement('button'); btn.type='button';
     btn.style.cssText='background:transparent;color:inherit;border:0;cursor:pointer;font-weight:700';
     btn.addEventListener('click', function(){
@@ -290,13 +371,14 @@
       });
       bar.appendChild(followBtn); refreshFollowButton();
     }
-    document.body.appendChild(bar); paint(btn);
+    dockBar(); paint(btn);
     segMode=isSegmented(narration);
-    if(segMode){ startSegments(btn); paint(btn); }
+    addPlaybackButtons(btn);
+    if(segMode){ startSegments(btn); paint(btn); loadCaptions(narration); }
     else audio.play().catch(function(){ paint(btn); });
     // 檢視視窗關閉後自動停止並移除控制列
     if(narration.kind==='teacher'){
-      syncTimer=setInterval(function(){ syncPages(); paintCaption(); }, 250);
+      syncTimer=setInterval(function(){ syncPages(); paintCaption(); emitTimeline(); }, 250);
       loadCaptions(narration);
     }
   }

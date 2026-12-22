@@ -54,7 +54,7 @@ DEFAULT_TABLES = (
 EXCLUDED_TABLES = frozenset({
     "admin_elevations", "password_reset_tokens", "app_meta",
     "ai_question_jobs", "course_bundle_followups", "course_bundle_requests",
-    "material_search_status", "material_worker_heartbeats",
+    "material_motion_layouts", "material_search_status", "material_worker_heartbeats",
     "mega_backup_files", "mega_backup_runs",
     "operational_forecast_predictions", "operational_incident_events", "operational_metric_snapshots",
     "r2_upload_reservations", "traffic_alerts", "traffic_usage",
