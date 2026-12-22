@@ -107,7 +107,9 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 .cs-step .cs-body{flex:1;min-width:0}
 /* 評核簽章（/evaluate） */
 .ev-layout{display:grid;gap:var(--ui-sp-4)}
-@media (min-width:900px){.ev-layout{grid-template-columns:300px minmax(0,1fr)}}
+@media (min-width:900px){.ev-layout{grid-template-columns:260px minmax(0,1fr);align-items:start}.ev-layout>aside{grid-column:2}}
+@media (min-width:1200px){.ev-layout{grid-template-columns:260px minmax(0,1fr) 300px}.ev-layout>aside{grid-column:3}}
+.ev-notes{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:var(--ui-sp-2);overflow-wrap:anywhere}
 .ev-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--ui-sp-2)}
 .ev-item{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;font:inherit;padding:12px var(--ui-sp-3);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:var(--ui-r-lg);cursor:pointer;min-height:48px}
 .ev-item[aria-current="true"]{border-color:var(--ui-primary);box-shadow:0 0 0 2px var(--ui-primary)}

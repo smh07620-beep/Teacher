@@ -89,7 +89,7 @@ def exam_unlock_state(user: Mapping[str, Any], course_id: str) -> dict[str, Any]
     }
 
 
-def learner_bundle(user: Mapping[str, Any], course_id: str) -> dict[str, Any]:
+def learner_bundle(user: Mapping[str, Any], course_id: str, *, include_checkpoints: bool = True) -> dict[str, Any]:
     """Everything the course page needs in one response (progress, gate, exams)."""
     from teacher_app.assessments import repository as assessment_repository
 
@@ -131,7 +131,7 @@ def learner_bundle(user: Mapping[str, Any], course_id: str) -> dict[str, Any]:
     try:
         from teacher_app.checkpoints import service as checkpoint_service
 
-        for item in info["materials"]:
+        for item in info["materials"] if include_checkpoints else []:
             if not learning_access.can_access_learning_item(user, item):
                 continue
             # An empty list is meaningful: the reader then skips its own request.

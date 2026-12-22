@@ -2,6 +2,7 @@
 
 GET /api/progress/grid?area=pgy&group=grpBio          格狀資料
 GET /api/progress/grid.csv?area=pgy&group=grpBio      同一份資料輸出（Excel 可直接開）
+POST /api/progress/remind {courseId, username}        提醒卡住的那一方（學員或評核老師）
 GET /api/progress/learner?username=...&area=pgy       個人訓練護照（教師檢視）
 
 權限：教學管理者可看所有組別；組長、臨床教師只看自己組別（server 端檢查）。
@@ -15,8 +16,9 @@ from typing import Any, Mapping
 
 from flask import Response, jsonify, request
 
-from teacher_app.common import scope
+from teacher_app.common import bulk, scope
 from teacher_app.common.auth import has_permission
+from teacher_app.learning import reminders as learning_reminders
 
 STATUS_ORDER = ("late", "failed", "waiting", "doing", "new", "done")
 STATUS_LABEL = {
@@ -43,23 +45,10 @@ def allowed_group(user: Mapping[str, Any], group: str) -> str:
     raise GridError("權限不足：此頁限教師、組長與教學管理者。", 403)
 
 
-def _learners(area: str, group: str) -> list[dict]:
-    from teacher_app.auth import repository as auth_repository
-    from teacher_app.auth import service as auth_service
-    from teacher_app.common import db as common_db
+def _learners() -> list[dict]:
+    from teacher_app.pgy.course_steps import active_accounts
 
-    with common_db.read_connection() as (conn, _kind):
-        rows = common_db.fetch_all(conn, "SELECT username FROM user_accounts")
-    out = []
-    for row in rows:
-        account = auth_repository.find_user(str(row.get("username") or ""))
-        if not account:
-            continue
-        user = auth_service.public_user(account, include_roles=True)
-        if user.get("disabled") or user.get("active") is False:
-            continue
-        out.append(user)
-    return out
+    return [user for user in active_accounts() if user.get("active") is not False and not user.get("disabled")]
 
 
 def _cell(learner: Mapping[str, Any], course: Mapping[str, Any]) -> dict | None:
@@ -99,26 +88,37 @@ def _cell(learner: Mapping[str, Any], course: Mapping[str, Any]) -> dict | None:
         "total": len(steps),
         "stuckAt": (stuck or {}).get("title") or "",
         "stuckDetail": (stuck or {}).get("detail") or "",
+        "stuckKind": (stuck or {}).get("kind") or "",
+        "stuckWaiting": bool((stuck or {}).get("waiting")),
         "scores": scores,
     }
 
 
 def grid(user: Mapping[str, Any], area: str, group: str) -> dict:
+    with bulk.bulk_reads():
+        return _grid(user, area, group)
+
+
+def _grid(user: Mapping[str, Any], area: str, group: str) -> dict:
     from teacher_app.courses import repository as course_repository
     from teacher_app.learning.page_routes import GROUP_LABELS
 
     area = "pgy" if area == "pgy" else "internal"
     group = allowed_group(user, group)
     courses = [c for c in course_repository.list_courses(area, group, False) if c.get("active", True)]
+    reminded = learning_reminders.last_sent([str(c["id"]) for c in courses])
     courses.sort(key=lambda c: (str(c.get("section") or "~"), int(c.get("sortOrder") or 0), str(c.get("title") or "")))
     rows = []
-    for learner in _learners(area, group):
+    for learner in _learners():
         if learner.get("username") == user.get("username"):
             continue
         cells = {str(c["id"]): _cell(learner, c) for c in courses}
         if not any(cells.values()):
             continue
         visible = [c for c in cells.values() if c]
+        for course_id, value in cells.items():
+            if value:
+                value["remindedAt"] = reminded.get((course_id, str(learner.get("username") or "")), "")
         rows.append({
             "username": learner.get("username"),
             "name": learner.get("name") or learner.get("username"),
@@ -137,6 +137,7 @@ def grid(user: Mapping[str, Any], area: str, group: str) -> dict:
         "courses": [{"id": str(c["id"]), "title": c.get("title") or "", "section": c.get("section") or "", "endDate": c.get("endDate") or ""} for c in courses],
         "rows": rows,
         "statusLabels": STATUS_LABEL,
+        "canRemind": learning_reminders.may_remind(user),
         "canSwitchGroup": has_permission(user, "student.view_all"),
         "groups": [{"id": key, "label": label} for key, label in GROUP_LABELS.items()],
     }
@@ -206,6 +207,11 @@ def register_progress_grid_routes(app):
     def learner_json(user):
         return jsonify(learner_passport(user, str(request.args.get("username") or "")))
 
+    def remind(user):
+        body = request.get_json(silent=True) or {}
+        return jsonify(learning_reminders.remind(user, str(body.get("courseId") or ""), str(body.get("username") or "")))
+
+    app.add_url_rule("/api/progress/remind", view_func=guarded(remind, "progress_remind"), methods=["POST"])
     app.add_url_rule("/api/progress/grid", view_func=guarded(grid_json, "progress_grid_json"), methods=["GET"])
     app.add_url_rule("/api/progress/grid.csv", view_func=guarded(grid_file, "progress_grid_csv"), methods=["GET"])
     app.add_url_rule("/api/progress/learner", view_func=guarded(learner_json, "progress_learner_passport"), methods=["GET"])

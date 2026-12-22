@@ -20,6 +20,9 @@
     return `<td><button type="button" class="ui-status ${STATUS_CLASS[value.status] || ''}" data-pr-cell="${esc(row.username)}|${esc(course.id)}">${esc(value.label)}</button></td>`;
   }
 
+  // 球在老師手上（討論紀錄／實作評核等評分或安排重評）時提醒老師，其他情況提醒學員。
+  const toTeacher = value => value.stuckWaiting && ['discussion', 'dops', 'mini_cex'].includes(value.stuckKind);
+
   function detailPanel() {
     const d = state.detail;
     if (!d) return '';
@@ -32,7 +35,9 @@
         <p>${esc(value.label)}・完成 ${value.doneCount}/${value.total} 步</p>
         ${value.status !== 'done' && value.stuckAt ? `<p class="ui-small">卡在：<b>${esc(value.stuckAt)}</b>${value.stuckDetail ? `（${esc(value.stuckDetail)}）` : ''}</p>` : ''}
         ${value.scores.length ? `<p class="ui-small">${value.scores.map(esc).join('・')}</p>` : ''}
-        ${value.status === 'waiting' ? '<a class="ui-btn" href="/evaluate">去評核簽章</a>' : ''}
+        <div class="pr-tools">${value.stuckWaiting && toTeacher(value) ? '<a class="ui-btn" href="/evaluate">去評核簽章</a>' : ''}
+        ${state.data.canRemind && value.status !== 'done' ? `<button class="ui-btn ui-btn-primary" type="button" data-pr-remind>${toTeacher(value) ? '提醒評核老師' : '提醒學員'}</button>` : ''}
+        <span class="ui-small ui-muted" role="status">${esc(d.message || (value.remindedAt ? `上次提醒：${new Date(value.remindedAt).toLocaleDateString('zh-TW')}` : ''))}</span></div>
       </section>`;
   }
 
@@ -112,6 +117,19 @@
       const [username, courseId] = cellButton.dataset.prCell.split('|');
       state.detail = {username, courseId};
       render();
+      return;
+    }
+    const remind = event.target.closest('[data-pr-remind]');
+    if (remind) {
+      const d = state.detail;
+      remind.disabled = true;
+      try {
+        const response = await fetch('/api/progress/remind', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username: d.username, courseId: d.courseId})});
+        const result = await response.json().catch(() => ({}));
+        d.message = response.ok ? result.message : (result.error || '提醒沒有送出，請再試一次');
+        if (response.ok) state.data.rows.find(r => r.username === d.username).cells[d.courseId].remindedAt = new Date().toISOString();
+      } catch (error) { d.message = '網路不穩，提醒沒有送出，請再試一次'; }
+      if (state.detail === d) render();
       return;
     }
     if (event.target.closest('[data-pr-close]')) { state.passport = null; render(); return; }

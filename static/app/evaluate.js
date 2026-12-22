@@ -9,7 +9,7 @@
 
   const main = document.getElementById('main');
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-  const state = {items: [], hints: {}, passing: 80, criticalMin: 3, current: 0, message: ''};
+  const state = {items: [], hints: {}, passing: 80, criticalMin: 3, current: 0, message: '', context: {}};
   const key = item => `${item.courseId}|${item.learner}|${item.kind}`;
 
   function listCard(item, index) {
@@ -57,9 +57,39 @@
         <div class="ev-layout">
           <nav aria-label="待評核清單"><ul class="ev-list">${state.items.map(listCard).join('')}</ul></nav>
           <div>${form(item)}</div>
+          ${item ? `<aside class="ui-card ui-stack" aria-label="學員參考資料" data-ev-context>${contextPanel(item)}</aside>` : ''}
         </div>
       </div>`;
     if (window.UiShell) window.UiShell.setPlace({crumbs: [['首頁', '/'], ['評核簽章']]});
+    if (item) loadContext(item);
+  }
+
+  // 右側參考資料：考試答錯的題目、歷次評核。同一位學員同一門課只讀一次。
+  const contextKey = item => `${item.courseId}|${item.learner}`;
+  function contextPanel(item) {
+    const data = state.context[contextKey(item)];
+    if (!data) return '<h3>學員參考資料</h3><div class="ui-skel"></div>';
+    if (data.error) return `<h3>學員參考資料</h3><p class="ui-small ui-muted">${esc(data.error)}</p>`;
+    const exams = data.exams.map(x => `<li>${esc(x.date)}　${esc(x.title)}：<b>${esc(x.score)} 分</b></li>`).join('');
+    const wrong = data.wrong.map(x => `<li><b>${esc(x.question)}</b><br>學員答：${esc(x.answer)}${x.correct ? `<br>正確：${esc(x.correct)}` : ''}</li>`).join('');
+    const past = data.history.map(x => `<li>${esc(x.date)}　${esc(x.label)} 第 ${esc(x.attempt)} 次：<b>${esc(x.score)} 分</b>${x.passed ? '' : `（${esc(x.failReason)}）`}${x.feedback ? `<br>回饋：${esc(x.feedback)}` : ''}</li>`).join('');
+    return `<h3>考試答錯的題目${data.wrongTotal ? `（${data.wrongTotal} 題）` : ''}</h3>
+      ${wrong ? `<ol class="ev-notes ui-small">${wrong}</ol>` : `<p class="ui-small ui-muted">${exams ? '沒有答錯的題目' : '這門課沒有考試紀錄'}</p>`}
+      ${exams ? `<h3>考試成績</h3><ul class="ev-notes ui-small">${exams}</ul>` : ''}
+      <h3>歷次評核</h3>${past ? `<ul class="ev-notes ui-small">${past}</ul>` : '<p class="ui-small ui-muted">這是第一次評核</p>'}`;
+  }
+  async function loadContext(item) {
+    const id = contextKey(item);
+    if (state.context[id]) return;
+    try {
+      const response = await fetch(`/api/pgy/course-records/context?courseId=${encodeURIComponent(item.courseId)}&learner=${encodeURIComponent(item.learner)}`, {credentials: 'same-origin'});
+      const data = await response.json();
+      state.context[id] = response.ok ? data : {error: data.error || '讀取失敗'};
+    } catch (error) { state.context[id] = {error: '參考資料讀取失敗，不影響評核'}; }
+    // 只更新右側，老師正在填的評分不能被重畫。
+    const box = main.querySelector('[data-ev-context]');
+    const shown = state.items[state.current];
+    if (box && shown && contextKey(shown) === id) box.innerHTML = contextPanel(shown);
   }
 
   function updateTotal(formEl) {
@@ -130,6 +160,7 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { main.innerHTML = `<div class="ui-card ui-empty"><h2>${esc(data.error || '無法開啟')}</h2><a class="ui-btn" href="/">回首頁</a></div>`; return; }
       state.items = data.items || [];
+      state.context = {};
       state.hints = data.ratingHints || {};
       state.passing = data.passingScore || 80;
       state.criticalMin = data.criticalMin || 3;

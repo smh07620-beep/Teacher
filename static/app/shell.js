@@ -94,10 +94,7 @@
 
   function todoHref(item) {
     if (item.href) return item.href;
-    if (item.persona === 'teacher') {
-      if (item.kind === 'review' || item.kind === 'pgy') return destinations().signing;
-      return destinations().progress;
-    }
+    if (item.persona === 'teacher') return item.domain === 'pgy' ? destinations().signing : destinations().progress;
     if (item.courseId) return `/c/${encodeURIComponent(item.courseId)}`;
     if (item.target === 'pgy-workflow') return '/system?area=pgy&group=grpNew&module=assessment&from=todo';
     const module = item.target === 'exam' ? 'exam' : 'materials';
@@ -112,6 +109,7 @@
     if (item.overdue) return ['late', '逾期'];
     if (item.persona === 'teacher') return ['wait', '待你處理'];
     if (item.status === 'remediation') return ['late', '未通過'];
+    if (item.domain === 'pgy') return ['doing', '輪到你'];
     return ['doing', item.kind === 'exam' ? '考試' : '教材'];
   }
 
@@ -150,7 +148,7 @@
     const d = destinations();
     const area = state.area || 'internal';
     const group = state.group || (state.user && state.user.preferredGroup) || 'grpBio';
-    const review = Number(state.counts.review || 0) + Number(state.counts.pgy || 0);
+    const review = Number(state.counts.pgy || 0);
     return `<div class="ui-pop-head">教師工具・<span class="ui-area-tag" data-area="${esc(area)}">${esc(AREAS[area] || '院內')}</span> ${esc(GROUPS[group] || '')}</div>
       <a href="${esc(d.createCourse)}">${ICON.plus}在本組建立課程</a>
       <a href="${esc(d.manageCourses)}">${ICON.edit}管理本組課程與教材</a>

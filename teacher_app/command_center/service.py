@@ -21,6 +21,7 @@ from teacher_app.exams import records as exam_records
 from teacher_app.learning import access as learning_access
 from teacher_app.learning import assignment_service
 from teacher_app.learning import intervention_service
+from teacher_app.learning import reminders as learning_reminders
 from teacher_app.pgy import service as pgy_service
 from teacher_app.worker import repository as worker_repository
 
@@ -76,6 +77,8 @@ def _is_overdue(value: Any, now: dt.datetime) -> bool:
 def _task_sort_key(item: Mapping[str, Any]):
     priority = {
         "review": 0,
+        "pgy": 0,
+        "pgy_step": 2,
         "material_failure": 1,
         "intervention": 2,
         "retraining": 3,
@@ -88,6 +91,7 @@ def _task_sort_key(item: Mapping[str, Any]):
     due = _parse_datetime(item.get("dueAt"))
     return (
         0 if item.get("overdue") else 1,
+        0 if item.get("reminded") else 1,
         0 if item.get("interventionId") else 1,
         priority,
         due or dt.datetime.max.replace(tzinfo=dt.timezone.utc),
@@ -344,6 +348,90 @@ def _learner_action_items(user: Mapping[str, Any], current: dt.datetime, sink: d
             if not item.get("actionLabel"):
                 item["actionLabel"] = "優先完成逾期項目"
 
+    pgy_items = _learner_pgy_items(user)
+    pgy_courses = {item["courseId"] for item in pgy_items}
+    # 已經輪到 PGY 步驟就不再顯示同一門課的「開始閱讀」。
+    values = [item for item in values if not (item["kind"] == "course" and item["courseId"] in pgy_courses)] + pgy_items
+    try:
+        reminded = learning_reminders.recent_for_learner(str(user.get("username") or ""))
+    except Exception as exc:
+        LOGGER.warning("command center reminder projection failed error_type=%s", type(exc).__name__)
+        reminded = {}
+    for item in values:
+        sender = reminded.get(str(item.get("courseId") or ""))
+        if sender:
+            item["reminded"] = True
+            item["detail"] = f"{sender}提醒你完成・{item.get('detail') or ''}".rstrip("・")
+    return values
+
+
+def _learner_pgy_items(user: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """考試之後輪到學員做的事：填討論紀錄、確認評核結果。"""
+    from teacher_app.pgy import course_steps
+
+    try:
+        steps = course_steps.learner_todos(user)
+    except Exception as exc:
+        LOGGER.warning("command center pgy step projection failed error_type=%s", type(exc).__name__)
+        return []
+    return [{
+        "id": step["recordId"] or f"{step['courseId']}:{step['action']}",
+        "resourceId": step["recordId"] or f"{step['courseId']}:{step['action']}",
+        "courseId": step["courseId"],
+        "persona": "learner",
+        "domain": "pgy",
+        "kind": "pgy_step",
+        "title": step["title"],
+        "status": step["action"],
+        "statusLabel": step["stepTitle"],
+        "group": step["group"],
+        "area": step["area"],
+        "dueAt": step["dueAt"],
+        "overdue": step["overdue"],
+        "detail": step["detail"],
+        "action": "course",
+        "actionLabel": "填討論紀錄" if step["action"] == "write" else "確認評核結果",
+        "target": "course",
+    } for step in steps]
+
+
+def _teacher_pgy_items(user: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """討論紀錄與實作評核等臨床教師處理（/evaluate 的同一份清單）。"""
+    from teacher_app.pgy import course_steps
+
+    if not course_steps._is_teacher(user):
+        return []
+    try:
+        pending = course_steps.pending_for_teacher(user)
+        reminded = learning_reminders.recent_for_evaluators() if pending else set()
+    except Exception as exc:
+        LOGGER.warning("command center pgy evaluation projection failed error_type=%s", type(exc).__name__)
+        return []
+    values = []
+    for item in pending:
+        record = item.get("record") or {}
+        key = str(record.get("id") or f"{item['courseId']}:{item['learner']}:{item['kind']}")
+        nudge = (item["courseId"], item["learner"]) in reminded
+        values.append({
+            "id": key,
+            "resourceId": key,
+            "courseId": item["courseId"],
+            "persona": "teacher",
+            "domain": "pgy",
+            "kind": "pgy",
+            "title": f"{item['learnerName']}・{item['label']}",
+            "status": item["needs"],
+            "statusLabel": "待安排重評" if item["needs"] == "reassess" else "待評核",
+            "group": str(item.get("group") or ""),
+            "area": "pgy",
+            "dueAt": "",
+            "overdue": False,
+            "reminded": nudge,
+            "detail": ("有人提醒你處理・" if nudge else "") + str(item.get("courseTitle") or ""),
+            "action": "evaluate",
+            "actionLabel": "安排重評" if item["needs"] == "reassess" else "去評核",
+            "target": "evaluate",
+        })
     return values
 
 
@@ -640,6 +728,7 @@ def _teacher_action_items(user: Mapping[str, Any], current: dt.datetime) -> list
         return []
     values = []
     values.extend(_teacher_review_items(user))
+    values.extend(_teacher_pgy_items(user))
     values.extend(_teacher_material_failure_items(user))
     values.extend(_teacher_intervention_items(user))
     values.extend(_teacher_due_items(user, current))
@@ -708,6 +797,11 @@ def build_summary(
         )
 
     teacher_items = [] if learner_mode else _teacher_action_items(user, current)
+    from teacher_app.notifications.events import _href
+
+    for item in teacher_items:
+        # 每種教學待辦直接到處理它的畫面（草稿回精靈、人工批改到批改頁）。
+        item["href"] = _href(item)
     items = [*learner_items, *pgy_items, *teacher_items]
     items.sort(key=_task_sort_key)
     overdue = sum(1 for item in items if item.get("overdue"))
@@ -728,7 +822,7 @@ def build_summary(
         "counts": {
             "total": len(items),
             "overdue": overdue,
-            "pgy": len(pgy_items),
+            "pgy": len(pgy_items) + sum(1 for item in teacher_items if item.get("kind") == "pgy"),
             "learner": learner_count,
             "teacher": len(teacher_items),
             **teacher_counts,

@@ -15,6 +15,7 @@ import threading
 import time
 from pathlib import Path
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 from teacher_app.common import scope
 
@@ -130,6 +131,7 @@ def material_row_to_dict(row_or_legacy_base, legacy_row=None) -> dict:
     return r
 
 
+@bulk.memo
 def list_uploaded_materials(legacy_base=None, include_inactive: bool = False, *, fresh: bool = False) -> list[dict]:
     """Read uploaded materials; legacy_base is accepted but never consulted."""
     if isinstance(legacy_base, bool) and include_inactive is False:

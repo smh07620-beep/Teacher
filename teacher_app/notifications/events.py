@@ -23,7 +23,7 @@ from teacher_app.exams import windows as exam_windows
 LOGGER = logging.getLogger(__name__)
 
 
-EMAIL_ONCE_KINDS = {"retraining", "review", "material_failure", "worker_offline", "operational_incident", "operational_recovery"}
+EMAIL_ONCE_KINDS = {"retraining", "review", "pgy", "pgy_step", "material_failure", "worker_offline", "operational_incident", "operational_recovery"}
 EMAIL_DUE_KINDS = {"course", "exam", "due"}
 
 
@@ -57,6 +57,10 @@ def _href(item: Mapping[str, Any]) -> str:
     if target == "worker" or item.get("kind") in {"worker_offline", "operational_incident", "operational_recovery"}:
         # 2026-12: Worker 狀態在系統管理 → 系統狀態。
         return "/manage?tab=status"
+    if target == "evaluate":
+        return "/evaluate"
+    if target == "course":
+        return f"/c/{course_id}"
     if target == "pgy-workflow":
         return f"/system?area=pgy&group={group or 'grpNew'}&module=assessment&from=notification-center"
     if item.get("examId"):
@@ -100,6 +104,8 @@ def _badge(kind: str, overdue: bool, status: str) -> str:
         "exam": "補強再測" if status == "remediation" else "考核",
         "retraining": "重新訓練",
         "review": "待批改",
+        "pgy": "待評核",
+        "pgy_step": "PGY 課程",
         "material_failure": "教材需處理",
         "due": "即將到期",
         "draft": "草稿",
