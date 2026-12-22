@@ -46,7 +46,7 @@
           <div class="min-w-0">
             <span class="font-bold text-sm text-slate-800">${escapeHtml(group.label)}</span>
             ${group.exists
-              ? `<span class="text-xs text-emerald-700 ml-2">✅ 已設定：${escapeHtml(group.filename)}（${escapeHtml(group.uploadedAt)}）</span><span class="text-xs text-slate-400 ml-2">${group.storageBackend === 'mega' ? '🟣 MEGA' : (group.storageBackend === 'oci' ? '🔴 Oracle' : (group.storageBackend === 'gdrive' ? '🟢 Google Drive' : (group.storageBackend === 'r2' ? '☁️ R2' : '💾 本機')))}</span>`
+              ? `<span class="text-xs text-emerald-700 ml-2">✅ 已設定：${escapeHtml(group.filename)}（${escapeHtml(group.uploadedAt)}）</span><span class="text-xs text-slate-400 ml-2">${group.storageBackend === 'mega' ? '🟣 MEGA' : (group.storageBackend === 'r2' ? '☁️ R2' : '💾 本機')}</span>`
               : '<span class="text-xs text-slate-400 ml-2">尚未上傳範本</span>'}
           </div>
           <div class="flex gap-2 shrink-0">

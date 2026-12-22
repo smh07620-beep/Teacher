@@ -351,49 +351,6 @@ class SyncMaterialRuntimeComposer:
             self.storage._mega_cleanup(folder)
             raise
 
-    def _oci_free_guard(self, extra_bytes: int) -> None:
-        if not self.storage.free_only:
-            return
-        used = material_storage.bucket_usage_bytes(
-            providers.oci_client(), providers.OCI_BUCKET_NAME
-        )
-        limit = int(providers.OCI_FREE_LIMIT_GB * 1024**3)
-        if used + int(extra_bytes or 0) > limit:
-            raise RuntimeError(
-                f"免費模式已鎖定：Oracle 教材空間約 {used/1024**3:.2f}GB，"
-                f"新增此檔會超過網站設定的 {providers.OCI_FREE_LIMIT_GB:.1f}GB 上限。請先刪除舊教材。"
-            )
-
-    def upload_material_tree_to_oci(self, material_id, source_path, slides_dir, page_count):
-        source_path = Path(source_path)
-        slides_dir = Path(slides_dir)
-        slides = [
-            self.storage._slide_local_path(slides_dir, index)
-            for index in range(1, int(page_count or 0) + 1)
-        ]
-        self._oci_free_guard(
-            source_path.stat().st_size
-            + sum(path.stat().st_size for path in slides if path.exists())
-        )
-        client = providers.oci_client()
-        source_key = f"materials/{material_id}/source{source_path.suffix.lower()}"
-        slides_prefix = f"materials/{material_id}/slides"
-        client.upload_file(
-            str(source_path),
-            providers.OCI_BUCKET_NAME,
-            source_key,
-            ExtraArgs={"ContentType": self.storage._content_type(source_path)},
-        )
-        for slide in slides:
-            if slide.exists():
-                client.upload_file(
-                    str(slide),
-                    providers.OCI_BUCKET_NAME,
-                    f"{slides_prefix}/{slide.name}",
-                    ExtraArgs={"ContentType": self.storage._content_type(slide)},
-                )
-        return source_key, slides_prefix
-
     def _r2_put_file(self, path: Path, key: str) -> None:
         if self.r2_record_object is None:
             raise RuntimeError("R2 使用量 ledger callback 尚未注入。")
@@ -449,7 +406,6 @@ class SyncMaterialRuntimeComposer:
             slide_format=self.storage.slide_format,
             upload_material_preview_to_mega=self.upload_material_preview_to_mega,
             upload_material_tree_to_mega=self.upload_material_tree_to_mega,
-            upload_material_tree_to_oci=self.upload_material_tree_to_oci,
             upload_material_tree_to_r2=self.upload_material_tree_to_r2,
             mega_failover_ready=self.mega_failover_ready,
             is_mega_capacity_full_error=is_mega_capacity_full_error,

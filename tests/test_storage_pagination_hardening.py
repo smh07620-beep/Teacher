@@ -2,7 +2,6 @@ import unittest
 
 from teacher_app.materials.storage import (
     StoragePaginationError,
-    bucket_usage_bytes,
     delete_prefix,
     iter_s3_pages,
 )
@@ -117,21 +116,6 @@ class StoragePaginationHardeningTests(unittest.TestCase):
 
         self.assertEqual(recorded, ["materials/1/a", "materials/1/b"])
         self.assertEqual(len(client.deleted), 2)
-
-    def test_bucket_usage_uses_the_same_guarded_pagination(self):
-        client = FakeClient([
-            {
-                "Contents": [{"Key": "a", "Size": 7}],
-                "IsTruncated": True,
-                "NextContinuationToken": "page-2",
-            },
-            {
-                "Contents": [{"Key": "b", "Size": 11}],
-                "IsTruncated": False,
-            },
-        ])
-
-        self.assertEqual(bucket_usage_bytes(client, "oci-bucket"), 18)
 
 
 if __name__ == "__main__":

@@ -227,11 +227,6 @@ def material_source_to_temp(
             if not file_id:
                 raise RuntimeError("此教材缺少 MEGA 原始檔 ID。")
             web_storage_factory(paths).mega_download_file(str(file_id), source)
-        elif backend == "oci":
-            if not providers.oci_is_configured():
-                raise RuntimeError("此教材位於 Oracle Object Storage，但目前伺服器未設定 OCI 金鑰。")
-            key = entry.get("storageKey") or f"materials/{entry['id']}/source{extension}"
-            providers.oci_client().download_file(providers.OCI_BUCKET_NAME, str(key), str(source))
         elif backend == "r2":
             if not providers.r2_is_configured():
                 raise RuntimeError("此教材位於 R2，但目前伺服器未設定 R2 金鑰。")

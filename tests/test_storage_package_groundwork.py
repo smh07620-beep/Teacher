@@ -54,26 +54,24 @@ class StoragePackageGroundworkTests(unittest.TestCase):
 
     def test_explicit_backend_requires_configured_transition_adapter(self):
         providers = {
-            "oci": adapter(
-                "oci",
+            "r2": adapter(
+                "r2",
                 configured=False,
-                message="OCI credentials are incomplete",
+                message="R2 credentials are incomplete",
             )
         }
         with self.assertRaisesRegex(StorageConfigurationError, "credentials are incomplete"):
-            select_backend("oci", providers)
+            select_backend("r2", providers)
 
-        providers["oci"] = adapter("oci", configured=True)
-        self.assertEqual(select_backend("oci", providers), "oci")
+        providers["r2"] = adapter("r2", configured=True)
+        self.assertEqual(select_backend("r2", providers), "r2")
 
     def test_auto_selection_matches_current_provider_order(self):
         providers = {
             "mega": adapter("mega", configured=False),
-            "oci": adapter("oci", configured=True),
-            "oci": adapter("oci", configured=True),
             "r2": adapter("r2", configured=True),
         }
-        self.assertEqual(select_backend("auto", providers), "oci")
+        self.assertEqual(select_backend("auto", providers), "r2")
 
     def test_auto_can_fail_closed_on_partial_primary_configuration(self):
         providers = {
@@ -85,7 +83,7 @@ class StoragePackageGroundworkTests(unittest.TestCase):
                 message="explicit MEGA is unavailable",
                 partial_message="MEGA settings are present but unusable",
             ),
-            "oci": adapter("oci", configured=True),
+            "r2": adapter("r2", configured=True),
         }
         with self.assertRaisesRegex(StorageConfigurationError, "MEGA settings"):
             select_backend("auto", providers)
@@ -93,8 +91,6 @@ class StoragePackageGroundworkTests(unittest.TestCase):
     def test_auto_falls_back_to_local_without_creating_a_local_provider(self):
         providers = {
             "mega": adapter("mega", configured=False),
-            "oci": adapter("oci", configured=False),
-            "oci": adapter("oci", configured=False),
             "r2": adapter("r2", configured=False),
         }
         self.assertEqual(select_backend("auto", providers), "local")
@@ -133,29 +129,29 @@ class StoragePackageGroundworkTests(unittest.TestCase):
 
     def test_best_effort_delete_reports_failure_without_raising(self):
         providers = {
-            "oci": adapter(
-                "oci",
+            "r2": adapter(
+                "r2",
                 configured=True,
                 delete_material=lambda _payload: (_ for _ in ()).throw(RuntimeError("boom")),
             )
         }
         with patch("teacher_app.storage.service.LOGGER.warning") as warning:
             result = delete_best_effort(
-                DeleteRequest("oci", "material", {"materialFolderId": "folder-1"}),
+                DeleteRequest("r2", "material", {"materialFolderId": "folder-1"}),
                 providers,
             )
         self.assertFalse(result.deleted)
         self.assertIsInstance(result.error, StorageDeletionError)
         rendered = "\n".join(str(call) for call in warning.call_args_list)
         self.assertIn("storage best-effort delete failed", rendered)
-        self.assertIn("oci", rendered)
+        self.assertIn("r2", rendered)
         self.assertIn("material", rendered)
         self.assertIn("StorageDeletionError", rendered)
         self.assertNotIn("boom", rendered)
 
     def test_missing_delete_handler_is_explicit_in_strict_and_bounded_in_best_effort(self):
-        providers = {"oci": adapter("oci", configured=True)}
-        request = DeleteRequest("oci", "object", "key")
+        providers = {"r2": adapter("r2", configured=True)}
+        request = DeleteRequest("r2", "object", "key")
         with self.assertRaises(StorageDeletionUnsupportedError):
             delete_strict(request, providers)
         result = delete_best_effort(request, providers)
@@ -174,7 +170,6 @@ class StoragePackageGroundworkTests(unittest.TestCase):
             "subprocess",
             "MEGA_PASSWORD",
             "R2_SECRET_ACCESS_KEY",
-            "OCI_SECRET_ACCESS_KEY",
             "mega-login",
             "mega-whoami",
         ):
@@ -185,7 +180,6 @@ class StoragePackageGroundworkTests(unittest.TestCase):
         provider_source = ROOT.joinpath("teacher_app/storage/providers.py").read_text(encoding="utf-8")
         for marker in (
             'os.environ.get("R2_SECRET_ACCESS_KEY"',
-            'os.environ.get("OCI_SECRET_ACCESS_KEY"',
             'os.environ.get("MEGA_PASSWORD"',
             "boto3.client(",
             '_MEGA_AUTH_CACHE = {"ok": False, "at": 0.0}',

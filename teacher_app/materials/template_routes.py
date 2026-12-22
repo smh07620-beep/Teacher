@@ -177,10 +177,6 @@ def register_doc_template_routes(
                 return runtime.send(row, inline=True)
             except Exception as exc:
                 return jsonify({"error": f"MEGA 讀取 Word 範本失敗：{exc}"}), 502
-        if backend == "oci":
-            if not runtime.configured("oci"):
-                return jsonify({"error": "Oracle Object Storage 尚未設定完成，無法讀取 Word 範本"}), 503
-            return redirect(runtime.send(row, inline=True))
         if backend == "r2":
             if not runtime.configured("r2"):
                 return jsonify({"error": "Cloudflare R2 尚未設定完成，無法讀取 Word 範本"}), 503

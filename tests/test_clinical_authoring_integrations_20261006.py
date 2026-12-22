@@ -49,7 +49,7 @@ class ClinicalAuthoringIntegration20261006Tests(unittest.TestCase):
         self.assertIn('"sourceWarnings": source_warnings', self.script_runtime)
         self.assertIn("所選教材都沒有可用的文字來源", self.script_runtime)
         self.assertIn("部分來源未能讀取", self.ai_material)
-        self.assertIn("backendRank = {r2:0,oci:1,gdrive:2,mega:3,local:4}", self.ai_material)
+        self.assertIn("backendRank = {r2:0,mega:1,local:2}", self.ai_material)
 
 
 if __name__ == "__main__":

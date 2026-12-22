@@ -209,7 +209,7 @@
   function primarySourceId() {
     if (authoringSourceIds[0]) return authoringSourceIds[0];
     const selected = selectedReferenceIds();
-    const backendRank = {r2:0,oci:1,gdrive:2,mega:3,local:4};
+    const backendRank = {r2:0,mega:1,local:2};
     selected.sort((a,b)=>{
       const left=materials.find(item=>String(item.id||'')===String(a))||{};
       const right=materials.find(item=>String(item.id||'')===String(b))||{};

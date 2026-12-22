@@ -217,16 +217,6 @@ class WebStorageRuntime:
             )
         return client.generate_presigned_url("get_object", Params=params, ExpiresIn=expires)
 
-    def oci_presigned_get(self, key: str, *, download_name=None, inline=True) -> str:
-        return self._presigned_get(
-            providers.oci_client(),
-            providers.OCI_BUCKET_NAME,
-            key,
-            str(download_name or ""),
-            inline=inline,
-            expires=providers.OCI_PRESIGN_SECONDS,
-        )
-
     def r2_presigned_get(self, key: str, *, download_name=None, inline=True) -> str:
         return self._presigned_get(
             providers.r2_client(),
@@ -242,14 +232,6 @@ class WebStorageRuntime:
             str(value),
             is_configured=self.storage.mega_is_configured,
             run=self.storage._mega_run,
-        )
-
-    @staticmethod
-    def _oci_delete_prefix(prefix) -> None:
-        material_storage.delete_prefix(
-            providers.oci_client(),
-            providers.OCI_BUCKET_NAME,
-            str(prefix),
         )
 
     @staticmethod
@@ -271,9 +253,6 @@ class WebStorageRuntime:
         return build_delete_adapters(
             mega_is_configured=self.storage.mega_is_configured,
             mega_delete_object=self._mega_delete_object,
-            oci_is_configured=providers.oci_is_configured,
-            oci_delete_object=lambda value: providers.oci_delete_object(str(value)),
-            oci_delete_prefix=self._oci_delete_prefix,
             r2_is_configured=providers.r2_is_configured,
             r2_delete_object=lambda value: providers.r2_delete_object(str(value)),
             r2_delete_prefix=self._r2_delete_prefix,

@@ -51,8 +51,6 @@ def _runtime(paths: StoragePaths, **overrides):
         fallback_backend_ready=lambda: "",
         mega_is_configured=lambda: False,
         mega_storage_space=lambda: {"used": 0, "total": 0},
-        oci_is_configured=lambda: False,
-        oci_bucket_usage_bytes=lambda: 0,
         r2_is_configured=lambda: False,
         upload_material_tree_to_r2=lambda *args, **kwargs: ("key", "slides"),
         r2_delete_prefix=lambda prefix: None,
@@ -61,8 +59,6 @@ def _runtime(paths: StoragePaths, **overrides):
         failover_on_full=False,
         free_only_mode=True,
         mega_free_limit_gb=18.0,
-        oci_free_limit_gb=19.5,
-        oci_presign_seconds=1800,
         r2_presign_seconds=3600,
         cache_seconds=30,
         status_cache={"at": 0.0, "data": None},
@@ -135,7 +131,7 @@ class StorageAdminRoutesTests(unittest.TestCase):
         self.assertEqual(refreshed["configuredMode"], "auto")
         self.assertEqual(refreshed["activeBackend"], "r2")
         self.assertNotIn("gdriveConnected", refreshed)
-        self.assertEqual(refreshed["materials"], {"mega": 0, "oci": 0, "r2": 2, "local": 1})
+        self.assertEqual(refreshed["materials"], {"mega": 0, "r2": 2, "local": 1})
         self.assertEqual(refreshed["error"], "")
         self.assertEqual(refreshed["cachedSeconds"], 30)
 

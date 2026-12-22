@@ -17,9 +17,6 @@ def build_delete_adapters(
     *,
     mega_is_configured: Callable[[], bool],
     mega_delete_object: Callable[[object], None],
-    oci_is_configured: Callable[[], bool],
-    oci_delete_object: Callable[[object], None],
-    oci_delete_prefix: Callable[[object], None] | None = None,
     r2_is_configured: Callable[[], bool],
     r2_delete_object: Callable[[object], None],
     r2_delete_prefix: Callable[[object], None] | None = None,
@@ -34,12 +31,6 @@ def build_delete_adapters(
             name="mega",
             is_configured=mega_is_configured,
             delete_object=mega_delete_object,
-        ),
-        "oci": StorageProviderAdapter(
-            name="oci",
-            is_configured=oci_is_configured,
-            delete_object=oci_delete_object,
-            delete_prefix=oci_delete_prefix,
         ),
         "r2": StorageProviderAdapter(
             name="r2",

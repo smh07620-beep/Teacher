@@ -36,19 +36,6 @@ R2_PRESIGN_SECONDS = max(
     min(604800, int(os.environ.get("R2_PRESIGN_SECONDS", "3600"))),
 )
 
-OCI_NAMESPACE = os.environ.get("OCI_NAMESPACE", "").strip()
-OCI_REGION = os.environ.get("OCI_REGION", "").strip()
-OCI_ACCESS_KEY_ID = os.environ.get("OCI_ACCESS_KEY_ID", "").strip()
-OCI_SECRET_ACCESS_KEY = os.environ.get("OCI_SECRET_ACCESS_KEY", "").strip()
-OCI_BUCKET_NAME = os.environ.get("OCI_BUCKET_NAME", "smh-teaching-materials").strip()
-OCI_PRESIGN_SECONDS = max(
-    60,
-    min(604800, int(os.environ.get("OCI_PRESIGN_SECONDS", "3600"))),
-)
-OCI_FREE_LIMIT_GB = max(
-    1.0,
-    min(20.0, float(os.environ.get("OCI_FREE_LIMIT_GB", "19.5"))),
-)
 
 MEGA_EMAIL = os.environ.get("MEGA_EMAIL", "").strip()
 MEGA_PASSWORD = os.environ.get("MEGA_PASSWORD", "").strip()
@@ -146,64 +133,6 @@ def r2_delete_object(key: str, **client_overrides) -> None:
         return
     bucket_name = client_overrides.get("bucket_name", R2_BUCKET_NAME)
     r2_client(**client_overrides).delete_object(Bucket=bucket_name, Key=str(key))
-
-
-def oci_is_configured(
-    *,
-    namespace: str = OCI_NAMESPACE,
-    region: str = OCI_REGION,
-    access_key_id: str = OCI_ACCESS_KEY_ID,
-    secret_access_key: str = OCI_SECRET_ACCESS_KEY,
-    bucket_name: str = OCI_BUCKET_NAME,
-) -> bool:
-    return bool(
-        namespace
-        and region
-        and access_key_id
-        and secret_access_key
-        and bucket_name
-        and boto3 is not None
-    )
-
-
-def oci_client(
-    *,
-    namespace: str = OCI_NAMESPACE,
-    region: str = OCI_REGION,
-    access_key_id: str = OCI_ACCESS_KEY_ID,
-    secret_access_key: str = OCI_SECRET_ACCESS_KEY,
-    bucket_name: str = OCI_BUCKET_NAME,
-):
-    if not oci_is_configured(
-        namespace=namespace,
-        region=region,
-        access_key_id=access_key_id,
-        secret_access_key=secret_access_key,
-        bucket_name=bucket_name,
-    ):
-        raise RuntimeError("Oracle Object Storage 尚未完成設定。")
-    endpoint = (
-        f"https://{namespace}.compat.objectstorage.{region}.oci.customer-oci.com"
-    )
-    return boto3.client(
-        service_name="s3",
-        endpoint_url=endpoint,
-        aws_access_key_id=access_key_id,
-        aws_secret_access_key=secret_access_key,
-        region_name=region,
-        config=(
-            BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"})
-            if BotoConfig
-            else None
-        ),
-    )
-
-
-def oci_delete_object(key: str, **client_overrides) -> None:
-    if not key:
-        return
-    bucket_name = client_overrides.get("bucket_name", OCI_BUCKET_NAME)
-    oci_client(**client_overrides).delete_object(Bucket=bucket_name, Key=str(key))
 
 
 def mega_credentials_present(

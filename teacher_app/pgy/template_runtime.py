@@ -73,30 +73,6 @@ class PgyTemplateRuntime:
             pymupdf=pymupdf,
         )
 
-    def _oci_free_guard(self, extra_bytes: int) -> None:
-        if not bool(getattr(self.storage, "free_only", True)):
-            return
-        client = providers.oci_client()
-        used = 0
-        token = None
-        while True:
-            params = {"Bucket": providers.OCI_BUCKET_NAME}
-            if token:
-                params["ContinuationToken"] = token
-            result = client.list_objects_v2(**params)
-            used += sum(int(item.get("Size", 0) or 0) for item in result.get("Contents", []))
-            if not result.get("IsTruncated"):
-                break
-            token = result.get("NextContinuationToken")
-            if not token:
-                break
-        limit = int(providers.OCI_FREE_LIMIT_GB * 1024**3)
-        if used + int(extra_bytes or 0) > limit:
-            raise RuntimeError(
-                f"免費模式已鎖定：Oracle 教材空間約 {used/1024**3:.2f}GB，"
-                f"新增此檔會超過網站設定的 {providers.OCI_FREE_LIMIT_GB:.1f}GB 上限。請先刪除舊教材。"
-            )
-
     def _store_with_backend(self, backend: str, local_path: Path, template_type: str, filename: str) -> str:
         local_path = Path(local_path)
         suffix = local_path.suffix.lower()
@@ -113,15 +89,6 @@ class PgyTemplateRuntime:
                 f"{template_type}-{uuid.uuid4().hex[:8]}{suffix}",
             )
         key = f"pgy_assessment_templates/{template_type}/{uuid.uuid4().hex}{suffix}"
-        if backend == "oci":
-            self._oci_free_guard(local_path.stat().st_size)
-            providers.oci_client().upload_file(
-                str(local_path),
-                providers.OCI_BUCKET_NAME,
-                key,
-                ExtraArgs={"ContentType": _content_type(filename)},
-            )
-            return key
         if backend == "r2":
             providers.r2_client().upload_file(
                 str(local_path),
@@ -153,8 +120,6 @@ class PgyTemplateRuntime:
                 is_configured=self.storage.mega_is_configured,
                 run=self.storage._mega_run,
             ),
-            oci_is_configured=providers.oci_is_configured,
-            oci_delete_object=lambda key: providers.oci_delete_object(str(key)),
             r2_is_configured=providers.r2_is_configured,
             r2_delete_object=lambda key: providers.r2_delete_object(str(key)),
             local_delete_object=lambda path: Path(path).unlink(missing_ok=True),
@@ -251,8 +216,6 @@ class PgyTemplateRuntime:
         key = str(data.get("storage_key") or "")
         if backend == "r2":
             return providers.r2_client().get_object(Bucket=providers.R2_BUCKET_NAME, Key=key)["Body"].read()
-        if backend == "oci":
-            return providers.oci_client().get_object(Bucket=providers.OCI_BUCKET_NAME, Key=key)["Body"].read()
         if backend == "mega":
             root = Path(self.paths.tmp_dir) / f"pgy-template-bytes-{uuid.uuid4().hex[:10]}"
             root.mkdir(parents=True, exist_ok=True)
@@ -271,16 +234,6 @@ class PgyTemplateRuntime:
         filename = str(data.get("filename") or "download")
         if backend == "mega":
             return self._send_mega(key, filename, inline=inline)
-        if backend == "oci":
-            url = self._presigned_get(
-                providers.oci_client(),
-                providers.OCI_BUCKET_NAME,
-                key,
-                filename,
-                inline=inline,
-                expires=providers.OCI_PRESIGN_SECONDS,
-            )
-            return redirect(url, code=302)
         if backend == "r2":
             url = self._presigned_get(
                 providers.r2_client(),

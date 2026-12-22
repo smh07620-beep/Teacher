@@ -373,7 +373,7 @@ def purge_material_storage(material_id: str, *, paths, storage_runtime=None) -> 
         request = canonical_storage.DeleteRequest(
             backend, "object", meta.get("folderId") or meta.get("materialFolderId") or entry.get("storageKey", "")
         )
-    elif backend in {"oci", "r2"}:
+    elif backend == "r2":
         request = canonical_storage.DeleteRequest(backend, "prefix", f"materials/{entry['id']}/")
     else:
         request = canonical_storage.DeleteRequest("local", "material", entry)
@@ -440,7 +440,7 @@ def delete_material(
             "object",
             meta.get("folderId") or meta.get("materialFolderId") or entry.get("storageKey", ""),
         )
-    elif backend in {"oci", "r2"}:
+    elif backend == "r2":
         request = canonical_storage.DeleteRequest(backend, "prefix", f"materials/{entry['id']}/")
     else:
         request = canonical_storage.DeleteRequest("local", "material", entry)
@@ -462,7 +462,6 @@ def delete_material(
         cause = exc.cause if isinstance(exc, canonical_storage.StorageDeletionError) else exc
         failures = {
             "mega": ("MEGA_DELETE_FAILED", "MEGA 教材刪除失敗"),
-            "oci": ("OCI_DELETE_FAILED", "Oracle Object Storage 教材刪除失敗"),
             "r2": ("R2_DELETE_FAILED", "R2 教材刪除失敗"),
             "local": ("LOCAL_DELETE_FAILED", "本機教材刪除失敗"),
         }

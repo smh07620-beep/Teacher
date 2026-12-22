@@ -40,14 +40,6 @@ _RUNBOOKS = {
             "先恢復 provider，再對既有 Job 重試；避免建立重複教材。",
         ],
     },
-    "GDRIVE_STORAGE": {
-        "title": "Google Drive 儲存異常",
-        "steps": [
-            "確認 refresh token、client 設定與目標 folder 權限。",
-            "確認 Worker 能列出並寫入既有目標資料夾。",
-            "修復憑證或權限後重試既有 Job。",
-        ],
-    },
     "MEGA_STORAGE": {
         "title": "MEGA 儲存異常",
         "steps": [
@@ -55,14 +47,6 @@ _RUNBOOKS = {
             "執行 mega-whoami，確認 MEGAcmd Server/session 已啟動。",
             "確認目標教材根目錄可建立、上傳與刪除 probe。",
             "恢復 MEGA 後重試既有 Job；R2 staging 不需重傳。",
-        ],
-    },
-    "OCI_STORAGE": {
-        "title": "OCI Object Storage 異常",
-        "steps": [
-            "確認 bucket、namespace、endpoint 與認證設定。",
-            "確認 Worker 到 OCI 的 HTTPS 連線與寫入權限。",
-            "修復後重試既有 Job。",
         ],
     },
     "FFMPEG_CONVERSION": {

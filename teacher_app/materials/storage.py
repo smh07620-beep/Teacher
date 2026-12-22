@@ -61,14 +61,6 @@ def iter_s3_pages(
     )
 
 
-def bucket_usage_bytes(client: Any, bucket: str) -> int:
-    """Return total object bytes using bounded pagination."""
-    total = 0
-    for response in iter_s3_pages(client, bucket):
-        total += sum(int(item.get("Size", 0) or 0) for item in response.get("Contents", []))
-    return total
-
-
 def delete_prefix(
     client: Any,
     bucket: str,
