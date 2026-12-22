@@ -98,13 +98,13 @@
     const learners = Array.isArray(matrix?.learners) ? matrix.learners : [];
     const types = Array.isArray(matrix?.assessmentTypes) ? matrix.assessmentTypes : [];
     title.textContent = '🧭 PGY 能力矩陣／訓練進度';
-    summaryLine.textContent = `指派完成 ${Number(summary.assignmentCompletionPercent || 0).toFixed(0)}%`;
-    status.textContent = '依正式 PGY 指派與評量工具彙整；不另產生能力分數或臨床勝任結論。';
+    summaryLine.textContent = `課程完成 ${Number(summary.assignmentCompletionPercent || 0).toFixed(0)}%`;
+    status.textContent = '依指派的 PGY 課程與評核紀錄彙整；完整內容請看「我的訓練護照」。';
     stats.innerHTML = [
       card('PGY 學員', Number(summary.learners || 0)),
-      card('指派完成率', Number(summary.assignmentCompletionPercent || 0).toFixed(1), '%'),
-      card('逾期指派', Number(summary.assignmentsOverdue || 0)),
-      card('評量平均', numberOrDash(summary.averageAssessmentScore), '/5')
+      card('課程完成率', Number(summary.assignmentCompletionPercent || 0).toFixed(1), '%'),
+      card('逾期課程', Number(summary.assignmentsOverdue || 0)),
+      card('評核平均', numberOrDash(summary.averageAssessmentScore), '分')
     ].join('');
     if (!learners.length) {
       table.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white px-3 py-3 text-xs text-slate-400 text-center">尚無 PGY 能力矩陣資料。</div>';

@@ -84,28 +84,6 @@ def record_to_dict(row: Mapping[str, Any] | Any) -> dict[str, Any]:
     return data
 
 
-def assessment_to_dict(row: Mapping[str, Any] | Any) -> dict[str, Any]:
-    data = dict(row)
-    raw = data.pop("details", "{}") or "{}"
-    if isinstance(raw, str):
-        try:
-            raw = json.loads(raw)
-        except Exception:
-            raw = {}
-    data["details"] = raw if isinstance(raw, dict) else {}
-    data["assessmentType"] = data.pop("assessment_type", "")
-    data["group"] = scope.normalize_group(
-        data.pop("group_key", scope.DEFAULT_GROUP)
-    )
-    data["empId"] = data.pop("emp_id", "")
-    data["evaluatorName"] = data.pop("evaluator_name", "")
-    data["evaluatorTitle"] = data.pop("evaluator_title", "")
-    data["assessmentDate"] = data.pop("assessment_date", "")
-    data["overallScore"] = float(data.pop("overall_score", 0) or 0)
-    data["createdAt"] = data.pop("created_at", "")
-    return data
-
-
 def mark_material_complete(user: Mapping[str, Any], material_id: str) -> str:
     emp_id = user["empId"]
     name = user["name"]
@@ -345,7 +323,6 @@ def my_progress(
 
 __all__ = [
     "ProgressError",
-    "assessment_to_dict",
     "mark_material_complete",
     "my_progress",
     "record_to_dict",

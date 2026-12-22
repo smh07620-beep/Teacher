@@ -259,19 +259,17 @@ def _register_production(app: Flask) -> Flask:
 
 
 def _register_canonical_blueprints(app: Flask) -> Flask:
-    """Mount canonical auth/exam/PGY routes with production request bindings."""
+    """Mount canonical auth/exam routes with production request bindings."""
     # Import route modules so their decorators have populated each blueprint.
     from teacher_app.auth import bp as auth_bp
     from teacher_app.auth import routes as _auth_routes  # noqa: F401
     from teacher_app.exams import bp as exams_bp
     from teacher_app.exams import routes as _exam_routes  # noqa: F401
-    from teacher_app.pgy.routes import bp as pgy_bp
     from teacher_app.common.request_context import register_request_context
 
     register_request_context(app)
     app.register_blueprint(auth_bp)
     app.register_blueprint(exams_bp)
-    app.register_blueprint(pgy_bp)
     return app
 
 

@@ -77,23 +77,6 @@ def _reviewer_identity(reviewer_user: Mapping[str, Any] | None) -> tuple[str, st
     return reviewer, reviewer_title
 
 
-def _username(value: Any) -> str:
-    return str(value or "").strip().lower()[:100]
-
-
-def _table_exists(conn, kind: str, table: str) -> bool:
-    if kind == "postgres":
-        return bool(conn.execute(
-            "SELECT 1 FROM information_schema.tables "
-            "WHERE table_schema=current_schema() AND table_name=%s",
-            (table,),
-        ).fetchone())
-    return bool(conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
-        (table,),
-    ).fetchone())
-
-
 def _review_scope(conn, kind: str, reviewer_user: Mapping[str, Any], record: Mapping[str, Any]) -> str:
     """Resolve the authoritative scope that permits this review, or fail closed."""
     roles = set(user_roles(reviewer_user))
@@ -102,43 +85,15 @@ def _review_scope(conn, kind: str, reviewer_user: Mapping[str, Any], record: Map
         reviewer_user.get("preferredGroup") or reviewer_user.get("preferred_group")
     )
 
-    # A group leader's authority is strictly bounded to the authenticated
-    # account's own group. Browser-supplied record/group fields are irrelevant.
-    if "group_leader" in roles and target_group == reviewer_group:
-        return "group"
-
-    if "clinical_teacher" not in roles:
-        raise RecordError("此帳號不在這筆考核紀錄的批改範圍內", 403)
-
-    # A clinical teacher may receive group-level access only through an actual
-    # server permission. The default clinical_teacher role does not have it.
-    if has_permission(reviewer_user, "student.view_group") and target_group == reviewer_group:
-        return "group_permission"
-
-    teacher_username = _username(reviewer_user.get("username"))
-    target_emp_id = str(record.get("empId") or record.get("emp_id") or "").strip()[:100]
-    if not teacher_username or not target_emp_id:
-        raise RecordError("無法確認此考核紀錄的教師指派範圍", 403)
-    if not _table_exists(conn, kind, "user_accounts") or not _table_exists(conn, kind, "pgy_assignments"):
-        raise RecordError("無法確認此考核紀錄的教師指派範圍", 403)
-
-    ph = common_db.placeholder(kind)
-    learner = conn.execute(
-        f"SELECT username FROM user_accounts WHERE emp_id={ph}",
-        (target_emp_id,),
-    ).fetchone()
-    if not learner:
-        raise RecordError("找不到此考核紀錄對應的學員帳號", 403)
-    learner_username = _username(dict(learner).get("username"))
-    assignment = conn.execute(
-        f"SELECT 1 FROM pgy_assignments "
-        f"WHERE learner_username={ph} AND teacher_username={ph} "
-        "AND status<>'cancelled' LIMIT 1",
-        (learner_username, teacher_username),
-    ).fetchone()
-    if not assignment:
-        raise RecordError("此學員未指派給目前登入的臨床教師", 403)
-    return "assigned_student"
+    # Both groups come from the server; browser-supplied fields are irrelevant.
+    # The default clinical_teacher role has no group permission, so it cannot
+    # grade written exams (AGENTS.md security rule 6).
+    if target_group == reviewer_group:
+        if "group_leader" in roles:
+            return "group"
+        if "clinical_teacher" in roles and has_permission(reviewer_user, "student.view_group"):
+            return "group_permission"
+    raise RecordError("此帳號不在這筆考核紀錄的批改範圍內", 403)
 
 
 def can_review_record(

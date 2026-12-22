@@ -1,7 +1,7 @@
 """Teacher 7.1 M2 PGY competency/progress matrix projection.
 
-The matrix reports existing formal assessment tools and PGY assignment progress.
-It does not invent a new proficiency score or mutate clinical workflow state.
+The matrix reports evaluation records and assigned PGY course progress (0–100).
+It does not invent a new proficiency score or mutate evaluation state.
 """
 from __future__ import annotations
 
@@ -10,22 +10,14 @@ from statistics import mean
 from typing import Any, Mapping, Optional, Sequence
 
 from teacher_app.command_center.scope import visible_learners
-from teacher_app.common.auth import has_permission
 from teacher_app.common.db import get_connection, placeholder
-from teacher_app.common.errors import ApiError
+from teacher_app.pgy.course_steps import ensure_schema, records_for
 
 
 ASSESSMENT_TYPES = (
+    ("discussion", "討論紀錄"),
     ("dops", "DOPS"),
     ("mini_cex", "MINI-CEX"),
-    ("cbd", "CBD"),
-    ("checklist", "CHECKLIST"),
-    ("qc", "QC"),
-    ("feedback360", "360"),
-    ("report", "REPORT"),
-    ("qi", "QI"),
-    ("reflection", "REFLECTION"),
-    ("attendance", "ATTENDANCE"),
 )
 ASSESSMENT_KEYS = {key for key, _label in ASSESSMENT_TYPES}
 
@@ -51,40 +43,56 @@ def _in_clause(kind: str, values: Sequence[str]) -> str:
 
 
 def load_assignment_rows(usernames: Sequence[str]) -> list[dict[str, Any]]:
-    values = [str(value).strip().lower() for value in usernames if str(value).strip()]
-    if not values:
+    """One row per assigned PGY course; "finalized" once every step is done."""
+    from teacher_app.common import bulk
+    from teacher_app.courses import repository as course_repository
+    from teacher_app.learning import access as learning_access
+    from teacher_app.learning.page_routes import course_page
+    from teacher_app.pgy.course_steps import active_accounts
+
+    wanted = {str(value).strip().lower() for value in usernames if str(value).strip()}
+    if not wanted:
         return []
-    conn, kind = get_connection()
-    try:
-        marks = _in_clause(kind, values)
-        rows = conn.execute(
-            f"""
-            SELECT id,learner_username,group_key,title,due_at,status,updated_at
-            FROM pgy_assignments
-            WHERE training_area='pgy'
-              AND learner_username IN ({marks})
-            """,
-            tuple(values),
-        ).fetchall()
-        return [dict(row) for row in rows]
-    finally:
-        conn.close()
+    rows = []
+    with bulk.bulk_reads():
+        courses = [course for course in course_repository.list_courses("pgy", None, False)]
+        for learner in active_accounts() if courses else []:
+            username = str(learner.get("username") or "").strip().lower()
+            if username not in wanted:
+                continue
+            for course in courses:
+                course_id = str(course["id"])
+                if not learning_access.student_may_see_course(learner, course_id, learner_view=True):
+                    continue
+                page = course_page(learner, course_id)
+                if not page:
+                    continue
+                rows.append({
+                    "id": f"{course_id}:{username}", "learner_username": username, "group_key": page["group"],
+                    "title": page["title"], "status": "finalized" if page["completed"] else "assigned",
+                    # endDate 是台灣日期，當天結束才算逾期。
+                    "due_at": f"{page['endDate'][:10]}T23:59:59+08:00" if page["endDate"] else "",
+                    "updated_at": max((r["confirmedAt"] for r in records_for(course_id, username)), default=""),
+                })
+    return rows
 
 
 def load_assessment_rows(emp_ids: Sequence[str]) -> list[dict[str, Any]]:
+    """Evaluated discussion / DOPS / mini-CEX records; replaced attempts are left out."""
     values = [str(value).strip() for value in emp_ids if str(value).strip()]
     if not values:
         return []
+    ensure_schema()
     conn, kind = get_connection()
     try:
         marks = _in_clause(kind, values)
         rows = conn.execute(
             f"""
-            SELECT id,assessment_type,group_key,name,emp_id,assessment_date,
-                   title,overall_score,status,created_at
-            FROM pgy_assessments
-            WHERE emp_id IN ({marks})
-            ORDER BY created_at DESC
+            SELECT r.id,r.kind AS assessment_type,u.emp_id,r.evaluated_at AS assessment_date,
+                   r.score AS overall_score,'completed' AS status,r.evaluated_at AS created_at
+            FROM pgy_course_records r JOIN user_accounts u ON u.username=r.learner_username
+            WHERE r.evaluated_at<>'' AND r.superseded=0 AND u.emp_id IN ({marks})
+            ORDER BY r.evaluated_at DESC
             """,
             tuple(values),
         ).fetchall()
@@ -215,34 +223,6 @@ def project_matrix(
         "learners": output,
         "interpretation": "matrix_by_formal_assessment_tool",
     }
-
-
-def build_teacher_competency_matrix(
-    user: Optional[Mapping[str, Any]],
-    *,
-    now: Optional[dt.datetime] = None,
-) -> dict[str, Any]:
-    """Teacher-facing formal assessment tracking with canonical learner scope."""
-    if not user:
-        raise ApiError(
-            "LOGIN_REQUIRED",
-            "請先登入後再查看能力追蹤。",
-            status=401,
-            extra={"loginRequired": True},
-        )
-    if not any(
-        has_permission(user, permission)
-        for permission in ("student.view_assigned", "student.view_group", "student.view_all")
-    ):
-        raise ApiError(
-            "FORBIDDEN",
-            "此帳號沒有教師能力追蹤檢視權限。",
-            status=403,
-        )
-    data = build_competency_matrix(user, now=now)
-    data["source"] = "formal-pgy-assessments"
-    data["interpretation"] = "formal_assessment_tracking_without_mastery_score"
-    return data
 
 
 def build_competency_matrix(user: Optional[Mapping[str, Any]], *, now: Optional[dt.datetime] = None) -> dict[str, Any]:

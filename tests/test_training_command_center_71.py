@@ -14,45 +14,15 @@ ROOT = Path(__file__).parents[1]
 NOW = dt.datetime(2026, 9, 16, 12, 0, tzinfo=dt.timezone.utc)
 
 
-def assignment(status, *, assignment_id="a1", due_at="2026-09-17T12:00:00+00:00"):
-    return {
-        "id": assignment_id,
-        "title": f"PGY {status}",
-        "status": status,
-        "group": "grpHema",
-        "dueAt": due_at,
-    }
-
-
 class TrainingCommandCenterServiceTests(unittest.TestCase):
-    def summary_for(self, role, rows, *, pgy=True):
-        user = {
-            "username": f"{role}-user",
-            "role": role,
-            "preferredGroup": "grpHema",
-            "pgyLearner": pgy,
-        }
-        with patch("teacher_app.command_center.service.pgy_service.list_assignments", return_value=rows):
-            return service.build_summary(user, now=NOW)
-
-    def test_pgy_student_gets_assigned_work(self):
-        data = self.summary_for("student", [assignment("assigned"), assignment("submitted", assignment_id="a2")])
-        self.assertEqual([item["id"] for item in data["items"]], ["a1"])
-        self.assertEqual(data["items"][0]["action"], "submit")
-        self.assertEqual(data["items"][0]["persona"], "learner")
+    def test_pgy_steps_reach_only_the_right_person(self):
+        step = {"recordId": "", "courseId": "c1", "action": "write", "title": "生化品管", "stepTitle": "討論紀錄",
+                "group": "grpBio", "area": "pgy", "dueAt": "", "overdue": False, "detail": "寫心得"}
+        with patch("teacher_app.pgy.course_steps.learner_todos", return_value=[step]), \
+             patch.object(service.dashboard_service, "dashboard_summary", return_value={}):
+            data = service.build_summary({"username": "s", "role": "student", "pgyLearner": True}, now=NOW)
+        self.assertEqual([(i["kind"], i["persona"], i["actionLabel"]) for i in data["items"]], [("pgy_step", "learner", "填討論紀錄")])
         self.assertEqual(data["scope"], ["online", "pgy"])
-        self.assertTrue(data["pgyLearner"])
-        self.assertEqual(data["audience"], "pgy")
-
-    def test_online_student_never_receives_pgy_tasks(self):
-        user = {"username": "online", "role": "student", "pgyLearner": False}
-        with patch("teacher_app.command_center.service.pgy_service.list_assignments") as listing:
-            data = service.build_summary(user, now=NOW)
-        listing.assert_not_called()
-        self.assertEqual(data["items"], [])
-        self.assertEqual(data["scope"], ["online"])
-        self.assertFalse(data["pgyLearner"])
-        self.assertEqual(data["audience"], "online")
 
     def test_learner_queue_converges_course_material_retraining_and_exam(self):
         user = {
@@ -112,41 +82,11 @@ class TrainingCommandCenterServiceTests(unittest.TestCase):
         self.assertEqual(data["counts"]["teacher"], 0)
 
 
-    def test_pgy_professional_roles_keep_existing_stage_mapping(self):
-        cases = (
-            ("clinical_teacher", "submitted", "teacher_sign"),
-            ("group_leader", "teacher_signed", "group_countersign"),
-            ("education_admin", "group_countersigned", "finalize"),
-        )
-        for role, status, action in cases:
-            with self.subTest(role=role):
-                data = self.summary_for(role, [assignment(status)])
-                self.assertEqual(len(data["items"]), 1)
-                self.assertEqual(data["items"][0]["action"], action)
-                self.assertEqual(data["items"][0]["persona"], "teacher")
-
     def test_system_admin_and_auditor_do_not_gain_clinical_signing_tasks(self):
-        for role in ("system_admin", "auditor"):
-            with self.subTest(role=role), patch(
-                "teacher_app.command_center.service.pgy_service.list_assignments"
-            ) as listing:
-                data = service.build_summary({"username": role, "role": role, "pgyLearner": False}, now=NOW)
-                self.assertEqual(data["items"], [])
-                self.assertEqual(data["counts"]["total"], 0)
-                self.assertEqual(data["counts"]["learner"], 0)
-                self.assertEqual(data["counts"]["teacher"], 0)
-                self.assertEqual(data["counts"]["pgy"], 0)
-                listing.assert_not_called()
-
-    def test_overdue_tasks_are_counted_and_sorted_first(self):
-        rows = [
-            assignment("assigned", assignment_id="future", due_at="2026-09-18T12:00:00+00:00"),
-            assignment("assigned", assignment_id="late", due_at="2026-09-15T12:00:00+00:00"),
-        ]
-        data = self.summary_for("student", rows)
-        self.assertEqual([item["id"] for item in data["items"]], ["late", "future"])
-        self.assertEqual(data["counts"]["overdue"], 1)
-        self.assertTrue(data["items"][0]["overdue"])
+        for role in ("system_admin", "auditor", "education_admin"):
+            with self.subTest(role=role), patch("teacher_app.pgy.course_steps.pending_for_teacher") as pending:
+                service._teacher_pgy_items({"username": role, "role": role})
+                pending.assert_not_called()
 
 
 class TrainingCommandCenterRouteTests(unittest.TestCase):
@@ -202,7 +142,6 @@ class TrainingCommandCenterFrontendTests(unittest.TestCase):
         self.assertIn("/api/training-command-center", self.ui)
         self.assertNotIn("/api/dashboard/me?", self.ui)
         self.assertIn("item?.persona === 'learner'", self.ui)
-        self.assertIn("switchLearningModule('assessment')", self.ui)
         for mutation in ("method: 'POST'", "method: 'PATCH'", "method: 'DELETE'"):
             self.assertNotIn(mutation, self.ui)
 

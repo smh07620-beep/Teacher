@@ -29,11 +29,11 @@ window.addEventListener('DOMContentLoaded', () => {
     const areaLabelEl=document.getElementById("area-banner-label"); if(areaLabelEl) areaLabelEl.textContent=trainingAreaLabel;
     loadRememberedLearnerFields();
     syncLinkedLearnerUI();
-    ['examinee-name','examinee-id','progress-name','progress-empid','pgy-assess-name','pgy-assess-empid'].forEach(id=>{
+    ['examinee-name','examinee-id','progress-name','progress-empid'].forEach(id=>{
         const el=document.getElementById(id); if(el) el.addEventListener('change',rememberLearnerFields);
     });
     switchGroup(GROUPS[initialGroupFromUrl] ? initialGroupFromUrl : 'grpBio');
-    const initialModule=(LEARNING_MODULES[initialModuleFromUrl] && !(initialModuleFromUrl==='assessment' && currentTrainingArea!=='pgy')) ? initialModuleFromUrl : 'materials';
+    const initialModule=LEARNING_MODULES[initialModuleFromUrl] ? initialModuleFromUrl : 'materials';
     switchLearningModule(initialModule);
     if(urlParams.get('admin')==='1') setTimeout(async()=>{
         // Deferred workspace integrations may register after this bootstrap

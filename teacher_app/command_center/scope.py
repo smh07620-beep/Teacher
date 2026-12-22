@@ -6,7 +6,7 @@ from typing import Any, Mapping, Optional
 from teacher_app.common.auth import user_roles
 from teacher_app.common.db import get_connection, placeholder
 from teacher_app.common.errors import ApiError
-from teacher_app.pgy.workflow import normalize_group
+from teacher_app.common.scope import normalize_group
 
 
 def _username(value: Any) -> str:
@@ -34,10 +34,9 @@ def resolve_scope(user: Optional[Mapping[str, Any]]) -> dict[str, Any]:
 
     if "education_admin" in roles:
         return {"kind": "all", "roles": sorted(roles), "group": ""}
-    if "group_leader" in roles:
+    # 臨床教師與組長看同一組（2026-12-22：逐人指派的舊流程已移除）。
+    if roles & {"group_leader", "clinical_teacher"}:
         return {"kind": "group", "roles": sorted(roles), "group": group}
-    if "clinical_teacher" in roles:
-        return {"kind": "assigned", "roles": sorted(roles), "group": group, "username": username}
     if "student" in roles:
         return {"kind": "self", "roles": sorted(roles), "group": group, "username": username}
 
@@ -71,23 +70,7 @@ def visible_learners(user: Optional[Mapping[str, Any]]) -> tuple[dict[str, Any],
     conn, kind = get_connection()
     ph = placeholder(kind)
     try:
-        if scope["kind"] == "assigned":
-            rows = conn.execute(
-                f"""
-                SELECT u.username,u.display_name,u.emp_id,u.role,u.roles_json,
-                       u.preferred_group,u.active
-                FROM user_accounts u
-                WHERE u.username IN (
-                    SELECT DISTINCT learner_username
-                    FROM pgy_assignments
-                    WHERE teacher_username={ph}
-                      AND training_area='pgy'
-                      AND status<>'cancelled'
-                )
-                """,
-                (scope["username"],),
-            ).fetchall()
-        elif scope["kind"] == "group":
+        if scope["kind"] == "group":
             rows = conn.execute(
                 f"""
                 SELECT username,display_name,emp_id,role,roles_json,preferred_group,active

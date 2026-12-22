@@ -80,7 +80,7 @@
       host.innerHTML = '<div class="text-xs text-slate-400 py-2">尚無詳細學習分析資料。</div>';
       return;
     }
-    const pgyHead = includePgy ? '<th class="bg-white border-y border-slate-200 p-2">PGY 指派</th><th class="bg-white border-y border-r border-slate-200 p-2">PGY 評量</th>' : '<th class="bg-white border-y border-r border-slate-200 p-2">考試</th>';
+    const pgyHead = includePgy ? '<th class="bg-white border-y border-slate-200 p-2">PGY 課程</th><th class="bg-white border-y border-r border-slate-200 p-2">PGY 評核</th>' : '<th class="bg-white border-y border-r border-slate-200 p-2">考試</th>';
     host.innerHTML = `<table class="min-w-[620px] w-full text-left text-xs border-separate border-spacing-0"><thead><tr><th class="bg-white border-y border-l border-slate-200 p-2">學員</th><th class="bg-white border-y border-slate-200 p-2">教材</th>${includePgy ? '<th class="bg-white border-y border-slate-200 p-2">考試</th>' : ''}${pgyHead}</tr></thead><tbody>${learners.map(row => {
       const pgy = row.pgy || {};
       return `<tr><td class="bg-white border-b border-l border-slate-100 p-2"><b>${escapeHtml(row.name || row.empId)}</b><div class="text-slate-400">${escapeHtml(row.empId || '')}</div></td><td class="bg-white border-b border-slate-100 p-2"><b>${numberOrDash(row.materials?.averageProgress)}%</b><div class="text-slate-400">${Number(row.materials?.completed || 0)}/${Number(row.materials?.tracked || 0)} 完成</div></td><td class="bg-white border-b border-slate-100 p-2"><b>${numberOrDash(row.exams?.averageScore)}</b><div class="text-slate-400">${Number(row.exams?.passed || 0)}/${Number(row.exams?.reviewedAttempts || 0)} 通過</div></td>${includePgy ? `<td class="bg-white border-b border-slate-100 p-2"><b>${numberOrDash(pgy.completionRate)}%</b><div class="text-slate-400">${Number(pgy.completedAssignments || 0)}/${Number(pgy.assignments || 0)} 完成</div></td><td class="bg-white border-b border-r border-slate-100 p-2"><b>${numberOrDash(pgy.assessmentAverage)}</b><div class="text-slate-400">${Number(pgy.assessments || 0)} 筆</div></td>` : ''}</tr>`;
@@ -105,8 +105,8 @@
       chip('考試平均', numberOrDash(s.averageExamScore), '/ 100')
     ];
     if (includePgy) {
-      chips.push(chip('PGY 指派完成', `${numberOrDash(s.pgyCompletionRate)}%`));
-      chips.push(chip('PGY 評量平均', numberOrDash(s.averagePgyAssessmentScore), '/ 5'));
+      chips.push(chip('PGY 課程完成', `${numberOrDash(s.pgyCompletionRate)}%`));
+      chips.push(chip('PGY 評核平均', numberOrDash(s.averagePgyAssessmentScore), '/ 100'));
     }
     stats.className = `grid grid-cols-2 sm:grid-cols-4 ${includePgy ? 'lg:grid-cols-7' : 'lg:grid-cols-5'} gap-2 mt-2`;
     stats.innerHTML = chips.join('');

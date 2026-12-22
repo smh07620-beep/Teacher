@@ -96,7 +96,6 @@
     if (item.href) return item.href;
     if (item.persona === 'teacher') return item.domain === 'pgy' ? destinations().signing : destinations().progress;
     if (item.courseId) return `/c/${encodeURIComponent(item.courseId)}`;
-    if (item.target === 'pgy-workflow') return '/system?area=pgy&group=grpNew&module=assessment&from=todo';
     const module = item.target === 'exam' ? 'exam' : 'materials';
     const params = new URLSearchParams({area: item.area || 'internal', group: item.group || 'grpBio', module, from: 'todo'});
     if (module === 'exam' && item.resourceId) params.set('examId', item.resourceId);

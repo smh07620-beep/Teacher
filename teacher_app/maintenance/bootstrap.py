@@ -16,7 +16,6 @@ from teacher_app.maintenance import announcement_schema, legacy_data_migrations
 from teacher_app.materials import schema as material_schema
 from teacher_app.materials import templates as material_templates
 from teacher_app.pgy import assessments as pgy_assessments
-from teacher_app.pgy import repository as pgy_repository
 from teacher_app.worker import schema as worker_schema
 
 
@@ -28,7 +27,6 @@ PRE_MIGRATION_SCHEMA_OWNERS = (
     course_schema.init_schema,
     learning_schema.init_schema,
     announcement_schema.init_schema,
-    pgy_repository.init_schema,
 )
 
 

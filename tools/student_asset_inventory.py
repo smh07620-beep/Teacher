@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from teacher_app.frontend import assets  # noqa: E402
 
 CANDIDATE = re.compile(
-    r"^/(admin-|teacher-|course-wizard|worker-status|maintenance-|roles-signing|pgy-workflow|system-admin|review-links)"
+    r"^/(admin-|teacher-|course-wizard|worker-status|maintenance-|roles-signing|system-admin|review-links)"
 )
 
 

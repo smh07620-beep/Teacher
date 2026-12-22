@@ -53,7 +53,6 @@ ASSET_MANIFEST = {
         ),
         "body": (
             "/system-csp-actions.js",
-            "/pgy-workflow.js",
             "/teacher-workspace-1014.js",
             "/teacher-media-script-1014.js",
             "/teacher-voice-catalog-1026.js",
@@ -121,7 +120,6 @@ ASSET_MANIFEST = {
             "/product-convergence-101.js",
             "/teacher-action-queue-1024.js",
             "/teacher-assessment-inline-1031.js",
-            "/teacher-learners-p2.js",
             "/learner-reading-progress-f2.js",
             "/learner-narration-1100.js",
             "/reader-motion.js",
@@ -168,7 +166,7 @@ STUDENT_LEAN_EXCLUDE = frozenset({
     "teacher-ux-convergence-72", "teacher-ui-resilience-1014",
     "teacher-interface-convergence-1014", "teacher-ai-media-studio-1018",
     "teacher-ai-media-controls-1023", "teacher-assignment-experience-1014", "teacher-action-queue-1024",
-    "teacher-learners-p2", "teacher-course-tracking-f2",
+    "teacher-course-tracking-f2",
     "content-audience-1014", "course-wizard-681",
 ))
 

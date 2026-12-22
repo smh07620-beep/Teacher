@@ -53,7 +53,7 @@
   window.Teacher71Profile = Object.freeze({load: loadProfile, roleLabels: ROLE_LABELS});
 
   function taskHref(item) {
-    if (item?.target === 'pgy-workflow') return '';
+    if (item?.target === 'course') return `/c/${encodeURIComponent(item.courseId || '')}`;
     const moduleName = item?.target === 'exam' ? 'exam' : 'materials';
     const query = new URLSearchParams({
       area: item?.area || 'internal',
@@ -111,11 +111,6 @@
     return section;
   }
 
-  function openPGY() {
-    if (typeof window.switchLearningModule === 'function') window.switchLearningModule('assessment');
-    window.setTimeout(() => (document.getElementById('pgy-workflow-center') || document.getElementById('panel-assessment'))?.scrollIntoView?.({behavior:'smooth', block:'start'}), 120);
-  }
-
   function render(profile, command) {
     const status = document.getElementById('training-command-status-71');
     const summaryLine = document.getElementById('training-command-summary-71');
@@ -132,11 +127,7 @@
 
     if (nextAction) {
       const nextMeta = [dueLabel(nextAction), nextAction?.detail || ''].filter(Boolean).join(' · ');
-      if (nextAction?.target === 'pgy-workflow') {
-        nextBox.innerHTML = `<article class="rounded-xl border-2 border-indigo-200 bg-indigo-50 px-3 py-3"><div class="text-xs font-black tracking-wide text-indigo-700">下一步</div><div class="mt-1 flex items-center justify-between gap-3"><div class="min-w-0"><b class="block text-sm text-slate-900 truncate">${escapeHtml(nextAction.title || 'PGY 訓練指派')}</b>${nextMeta ? `<span class="block text-xs text-slate-500 mt-1">${escapeHtml(nextMeta)}</span>` : ''}</div><button type="button" data-next-pgy class="shrink-0 rounded-lg bg-indigo-700 px-3 py-2 text-xs font-bold text-white">${escapeHtml(nextAction.actionLabel || '開啟')}</button></div></article>`;
-      } else {
-        nextBox.innerHTML = `<a data-learner-next-action href="${taskHref(nextAction)}" class="block rounded-xl border-2 border-teal-200 bg-teal-50 px-3 py-3"><div class="text-xs font-black tracking-wide text-teal-700">下一步</div><div class="mt-1 flex items-center justify-between gap-3"><div class="min-w-0"><b class="block text-sm text-slate-900 truncate">${escapeHtml(nextAction.title || '繼續學習')}</b>${nextMeta ? `<span class="block text-xs text-slate-500 mt-1">${escapeHtml(nextMeta)}</span>` : ''}</div><span class="shrink-0 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white">${escapeHtml(nextAction.actionLabel || '繼續')} →</span></div></a>`;
-      }
+      nextBox.innerHTML = `<a data-learner-next-action href="${taskHref(nextAction)}" class="block rounded-xl border-2 border-teal-200 bg-teal-50 px-3 py-3"><div class="text-xs font-black tracking-wide text-teal-700">下一步</div><div class="mt-1 flex items-center justify-between gap-3"><div class="min-w-0"><b class="block text-sm text-slate-900 truncate">${escapeHtml(nextAction.title || '繼續學習')}</b>${nextMeta ? `<span class="block text-xs text-slate-500 mt-1">${escapeHtml(nextMeta)}</span>` : ''}</div><span class="shrink-0 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white">${escapeHtml(nextAction.actionLabel || '繼續')} →</span></div></a>`;
     } else {
       nextBox.innerHTML = '<div class="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">✓ 目前沒有下一個必做項目。</div>';
     }
@@ -146,9 +137,6 @@
       const badge = item?.statusLabel || '待處理';
       const meta = [dueLabel(item), item?.detail || ''].filter(Boolean).join(' · ');
       const cls = item?.overdue ? 'border-rose-200 bg-rose-50/60' : item?.kind === 'retraining' ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white';
-      if (item?.target === 'pgy-workflow') {
-        return `<article class="rounded-xl border ${cls} px-3 py-2 flex items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-black text-indigo-700">${escapeHtml(badge)}</span><b class="block text-xs text-slate-800 truncate">${escapeHtml(item.title || 'PGY 訓練指派')}</b></div>${meta ? `<span class="block text-xs text-slate-500 mt-1">${escapeHtml(meta)}</span>` : ''}</div><button type="button" data-pgy-command class="shrink-0 text-xs font-bold rounded-lg bg-indigo-700 text-white px-2.5 py-1.5">${escapeHtml(item.actionLabel || '開啟')}</button></article>`;
-      }
       return `<a href="${href}" class="block rounded-xl border ${cls} px-3 py-2 hover:border-teal-300"><div class="flex items-center justify-between gap-2"><span class="min-w-0"><span class="text-xs font-black ${item?.overdue ? 'text-rose-700' : item?.kind === 'retraining' ? 'text-amber-700' : 'text-teal-700'}">${escapeHtml(badge)}</span><b class="block text-xs text-slate-800 truncate mt-0.5">${escapeHtml(item.title || '待辦')}</b></span><span class="text-xs font-bold text-teal-700 shrink-0">${escapeHtml(item.actionLabel || '前往處理')} →</span></div>${meta ? `<div class="text-xs text-slate-500 mt-1">${escapeHtml(meta)}</div>` : ''}</a>`;
     });
 
@@ -184,8 +172,6 @@
     // Course rows use the same canonical list for deadlines and the recommended unit.
     window.Teacher71LearnerTasks = Object.freeze({items: learnerItems, nextAction, courseDeadlines: Array.isArray(command?.courseDeadlines) ? command.courseDeadlines : []});
     window.dispatchEvent(new CustomEvent('teacher71:learner-tasks'));
-    list.querySelectorAll('[data-pgy-command]').forEach(button => button.addEventListener('click', openPGY));
-    nextBox.querySelector('[data-next-pgy]')?.addEventListener('click', openPGY);
   }
 
   async function load(force = false) {

@@ -22,7 +22,6 @@ class ApplicationFactoryTests(unittest.TestCase):
         app = create_app()
         self.assertTrue(app.config["SECRET_KEY"])
         self.assertIn("teacher_auth", app.blueprints)
-        self.assertIn("pgy", app.blueprints)
         self.assertIn("teacher_exams", app.blueprints)
         api_rules = [rule.rule for rule in app.url_map.iter_rules() if rule.rule.startswith("/api/")]
         self.assertTrue(api_rules)

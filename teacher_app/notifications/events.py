@@ -61,8 +61,6 @@ def _href(item: Mapping[str, Any]) -> str:
         return "/evaluate"
     if target == "course":
         return f"/c/{course_id}"
-    if target == "pgy-workflow":
-        return f"/system?area=pgy&group={group or 'grpNew'}&module=assessment&from=notification-center"
     if item.get("examId"):
         # 老師的未完成考試：回到評量工作區，由前端用 examId 直接接回去。
         return workspace_url(

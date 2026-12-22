@@ -22,13 +22,13 @@ function rememberLearnerFields() {
 
 function loadRememberedLearnerFields() {
     const name=readLocalMemory(LEARNER_NAME_MEMORY_KEY), empId=readLocalMemory(LEARNER_EMPID_MEMORY_KEY);
-    ['examinee-name','progress-name','pgy-assess-name'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=name;});
-    ['examinee-id','progress-empid','pgy-assess-empid'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=empId;});
+    ['examinee-name','progress-name'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=name;});
+    ['examinee-id','progress-empid'].forEach(id=>{const el=document.getElementById(id);if(el&&!el.value)el.value=empId;});
 }
 function syncLinkedLearnerUI(){
     const name=readLocalMemory(LEARNER_NAME_MEMORY_KEY),empId=readLocalMemory(LEARNER_EMPID_MEMORY_KEY);
-    ['examinee-name','progress-name','pgy-assess-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=name;});
-    ['examinee-id','progress-empid','pgy-assess-empid'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=empId;});
+    ['examinee-name','progress-name'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=name;});
+    ['examinee-id','progress-empid'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=empId;});
     const display=name||'未設定姓名';
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
     set('v573-system-user-name',display);const identityMeta=document.getElementById('v573-system-user-id');if(identityMeta&&identityMeta.dataset.profileHydrated!=='1'&&identityMeta.textContent!=='載入身分…')identityMeta.textContent='載入身分…';
@@ -107,16 +107,12 @@ const LEARNING_MODULES = {
     exam:{label:'線上測驗',icon:'📝'},
     troubleshooting:{label:'常見錯誤分析',icon:'🧰',heading:'常見錯誤分析（Troubleshooting）',desc:'檢體溶血、檢體量不足、QC 違反 Westgard 規則與儀器異常的處理步驟。'},
     sop:{label:'SOP 閱讀區',icon:'📑',heading:'SOP 站內閱讀區',desc:'SOP 僅供站內閱讀，不提供學員端原始檔下載；請由管理者後台維護版本。'},
-    progress:{label:'訓練進度',icon:'📈'},
-    assessment:{label:'PGY 評量中心',icon:'🧭'}
+    progress:{label:'訓練進度',icon:'📈'}
 };
 function updateLearningModuleNav(){
     const g=GROUPS[currentGroupKey]||GROUPS.grpBio;
     const h=document.getElementById('module-hub-heading'); if(h) h.textContent=`${g.name}｜學習路徑`;
     const chip=document.getElementById('module-area-chip'); if(chip) chip.textContent=trainingAreaLabel;
-    const assessmentBtn=document.getElementById('pgy-assessment-hub-btn');
-    assessmentBtn?.classList.toggle('hidden', currentTrainingArea!=='pgy');
-    assessmentBtn?.classList.toggle('active',currentLearningModule==='assessment');
     Object.keys(LEARNING_MODULES).forEach(k=>document.getElementById(`module-btn-${k}`)?.classList.toggle('active',k===currentLearningModule));
     const resources=document.getElementById('v580-resource-drawer');
     if(resources&&['atlas','media','troubleshooting','sop'].includes(currentLearningModule)) resources.open=true;
@@ -147,15 +143,14 @@ function applyMaterialModulePresentation(){
 }
 function switchLearningModule(module){
     if(!LEARNING_MODULES[module]) module='materials';
-    if(module==='assessment' && currentTrainingArea!=='pgy') module='materials';
+    if(!LEARNING_MODULES[module]) module='materials';
     currentLearningModule=module;
     if(['materials','atlas','media','troubleshooting','sop'].includes(module)) currentMaterialView=module;
-    const panel=module==='exam'?'exam':(module==='progress'?'progress':(module==='assessment'?'assessment':'slides'));
-    const panels={slides:document.getElementById('panel-slides'),exam:document.getElementById('panel-exam'),progress:document.getElementById('panel-progress'),assessment:document.getElementById('panel-assessment')};
+    const panel=module==='exam'?'exam':(module==='progress'?'progress':'slides');
+    const panels={slides:document.getElementById('panel-slides'),exam:document.getElementById('panel-exam'),progress:document.getElementById('panel-progress')};
     Object.entries(panels).forEach(([k,el])=>el&&el.classList.toggle('hidden',k!==panel));
     updateLearningModuleNav();
     if(panel==='slides'){applyMaterialModulePresentation();window.renderSlidesGrid?.();}
-    if(panel==='assessment'){ initPgyAssessmentCenter(); }
     if(panel==='progress'){
         const identity=syncLinkedLearnerUI();
         if(identity.name&&identity.empId) setTimeout(()=>loadMyProgress(),0);

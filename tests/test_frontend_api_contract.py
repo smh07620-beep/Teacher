@@ -78,21 +78,6 @@ class FrontendApiContractTests(
         )
 
 
-    def test_pgy_prefers_shared_api(self):
-        source = self.source(
-            "static/pgy-workflow.js"
-        )
-
-        self.assertIn(
-            "const api = C.api ||",
-            source,
-        )
-
-        self.assertIn(
-            "error.code = detail.code",
-            source,
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

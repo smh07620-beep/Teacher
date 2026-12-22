@@ -38,7 +38,8 @@ os.environ["ASSET_VERSION"] = "realflaskci"
 
 from teacher_app import create_app  # noqa: E402
 from teacher_app.auth import accounts, elevation, repository as auth_repository  # noqa: E402
-from teacher_app.pgy import service as pgy_service  # noqa: E402
+from teacher_app.courses import repository as course_repository  # noqa: E402
+from teacher_app.learning import assignment_service  # noqa: E402
 
 
 app = create_app()
@@ -119,20 +120,15 @@ if _fixture_password:
         "roles": ["education_admin"],
         "preferredGroup": "grpBio",
     }
-    if not any(
-        row.get("learnerUsername") == "p2student"
-        for row in pgy_service.list_assignments(p2_admin)
-    ):
-        pgy_service.create_assignment(
+    if not course_repository.get_course("p2-dops"):
+        course_repository.create_course(
+            course_id="p2-dops", area="pgy", group="grpBio", title="P2 臨床技能評核 E2E", description="",
+            date_added="2026-12-22 08:00", active=True, lifecycle_status="published",
+        )
+        course_repository.set_pgy_steps("p2-dops", ["dops"])
+        assignment_service.create_assignment(
             p2_admin,
-            {
-                "learnerUsername": "p2student",
-                "teacherUsername": "p2teacher",
-                "area": "pgy",
-                "group": "grpBio",
-                "title": "P2 臨床技能評核 E2E",
-                "instructions": "完成 DOPS 臨床技能評核。",
-            },
+            {"courseId": "p2-dops", "assigneeType": "user", "assigneeKey": "p2student", "requirement": "required"},
         )
     # GP-08 tests account provisioning, not the separate elevation challenge.
     # Pre-authorize only the isolated browser fixture in the disposable CI DB.

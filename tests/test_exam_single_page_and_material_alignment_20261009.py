@@ -58,16 +58,6 @@ class MaterialAlignmentTests(unittest.TestCase):
         self.assertIn("method:'DELETE'", self.js)
 
 
-class PgyLearnerPanelTests(unittest.TestCase):
-    def test_panel_says_pgy_and_collapses_when_empty(self):
-        js = read("teacher-learners-p2.js")
-        self.assertIn("（PGY 指派）", js)
-        self.assertIn("目前沒有 PGY 指派給你的學員", js)
-        self.assertIn("內部教育訓練", js)
-        self.assertIn("section.dataset.p2Empty='1'", js)
-        self.assertNotIn("只顯示伺服器判定你可查看的學員", js)
-
-
 class ReviewSourceEditorSimplifiedTests(unittest.TestCase):
     def test_teacher_sees_material_name_and_hint_only_by_default(self):
         js = read("review-links-66.js")

@@ -417,17 +417,9 @@
     markTeacherNav('assessment');
   }
 
-  async function openLearnerTracking() {
-    await openAssessment();
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      const target = document.getElementById('teacher-learners-p2')
-        || document.getElementById('teacher-assessment-flow-1014');
-      if (target) {
-        target.scrollIntoView?.({block:'start', behavior:'smooth'});
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 50));
-    }
+  function openLearnerTracking() {
+    const params = new URLSearchParams(location.search);
+    location.assign(`/progress?area=${params.get('area') === 'pgy' ? 'pgy' : 'internal'}&group=${encodeURIComponent(params.get('group') || 'grpBio')}`);
   }
 
   async function openMedia() {
