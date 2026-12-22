@@ -9,7 +9,7 @@
 
   const main = document.getElementById('main');
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
-  const state = {items: [], hints: {}, passing: 80, current: 0, message: ''};
+  const state = {items: [], hints: {}, passing: 80, criticalMin: 3, current: 0, message: ''};
   const key = item => `${item.courseId}|${item.learner}|${item.kind}`;
 
   function listCard(item, index) {
@@ -20,9 +20,9 @@
       </button></li>`;
   }
 
-  function ratingRow(name, index) {
+  function ratingRow(name, index, critical) {
     const options = [1, 2, 3, 4, 5].map(value => `<label class="ev-rate"><input type="radio" name="r${index}" value="${value}" required><span>${value}</span></label>`).join('');
-    return `<fieldset class="ev-row"><legend>${index + 1}. ${esc(name)}</legend><div class="ev-rates">${options}</div><span class="ui-small ui-muted" data-ev-hint="${index}">請點 1～5 分</span></fieldset>`;
+    return `<fieldset class="ev-row"><legend>${index + 1}. ${esc(name)}${critical ? ` <span class="ui-status ui-status-late">關鍵項目</span>` : ''}</legend><div class="ev-rates">${options}</div><span class="ui-small ui-muted" data-ev-hint="${index}">請點 1～5 分</span></fieldset>`;
   }
 
   function form(item) {
@@ -31,7 +31,7 @@
     if (item.needs === 'reassess') {
       return `<section class="ui-card ui-stack">
           <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
-          <p>上次 ${esc(record.score)} 分，未達 ${state.passing} 分。</p>
+          <p>上次 ${esc(item.failReason || `${record.score} 分，未達標`)}。</p>
           ${record.teacherFeedback ? `<p class="ui-small"><b>當時回饋：</b>${esc(record.teacherFeedback)}</p>` : ''}
           <p class="ui-small ui-muted">安排重評會產生新的一次評核；這次不合格的紀錄會保留，輸出時一起列出。${item.kind === 'discussion' ? '討論紀錄會請學員重寫。' : ''}</p>
           <button class="ui-btn ui-btn-primary" type="button" data-ev-reassess="${esc(record.id)}">安排重評</button>
@@ -40,7 +40,7 @@
     const body = item.kind === 'discussion'
       ? `<div class="ev-learner"><b>學員寫的討論內容與心得</b><p>${esc(record.learnerText || '')}</p></div>
          <label class="ev-field">成績（0～100，${state.passing} 分及格）<input name="score" type="number" min="0" max="100" required inputmode="numeric"></label>`
-      : item.items.map(ratingRow).join('') + `<p class="ui-small" data-ev-total>總分：— </p>`;
+      : ((item.criticalItems || []).length ? `<p class="ui-small ui-muted">標「關鍵項目」的低於 ${state.criticalMin} 分，總分再高也不通過。</p>` : '') + item.items.map((name, index) => ratingRow(name, index, (item.criticalItems || []).includes(name))).join('') + `<p class="ui-small" data-ev-total>總分：— </p>`;
     return `<form class="ui-card ui-stack" data-ev-form>
         <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
         <p class="ui-small ui-muted">${esc(item.empId)}・${esc(item.courseTitle)}${record.attempt > 1 ? `・第 ${esc(record.attempt)} 次評核` : ''}</p>
@@ -75,7 +75,9 @@
     const total = formEl.querySelector('[data-ev-total]');
     if (total && count === item.items.length) {
       const score = Math.round(sum / count / 5 * 100);
-      total.textContent = `總分：${score} 分・${score >= state.passing ? '達標' : `未達 ${state.passing} 分`}`;
+      const weak = item.items.filter((name, index) => (item.criticalItems || []).includes(name) && Number(formEl.querySelector(`input[name="r${index}"]:checked`).value) < state.criticalMin);
+      const verdict = score < state.passing ? `未達 ${state.passing} 分` : (weak.length ? `不通過，關鍵項目「${weak.join('、')}」低於 ${state.criticalMin} 分` : '達標');
+      total.textContent = `總分：${score} 分・${verdict}`;
     }
   }
 
@@ -116,7 +118,7 @@
     button.disabled = true;
     try {
       const result = await post('/api/pgy/course-records/evaluate', body);
-      state.message = `已送出 ${item.learnerName} 的${item.label}：${result.score} 分${result.passed ? '' : '（未達標，可安排重評）'}。`;
+      state.message = `已送出 ${item.learnerName} 的${item.label}：${result.passed ? `${result.score} 分` : `${result.failReason}，可安排重評`}。`;
       load(key(item));
     } catch (error) { button.disabled = false; window.alert(error.message); }
   });
@@ -130,6 +132,7 @@
       state.items = data.items || [];
       state.hints = data.ratingHints || {};
       state.passing = data.passingScore || 80;
+      state.criticalMin = data.criticalMin || 3;
       const stay = doneKey ? state.items.findIndex(item => key(item) === doneKey && item.needs === 'reassess') : -1;
       state.current = stay >= 0 ? stay : Math.min(state.current, Math.max(0, state.items.length - 1));
       if (doneKey && stay < 0) state.current = 0;

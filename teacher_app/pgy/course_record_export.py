@@ -51,6 +51,17 @@ def _account(username: str) -> dict:
     return dict(auth_repository.find_user(username) or {})
 
 
+def _result_text(record: Mapping[str, Any]) -> str:
+    from teacher_app.pgy.course_steps import PASSING_SCORE, fail_reason
+
+    if not record.get("evaluatedAt"):
+        return ""
+    if record.get("passed"):
+        return "達標"
+    # 總分達標卻不通過時，表單上要看得出原因。
+    return f"未達標（需重評）：{fail_reason(record)}" if int(record.get("score") or 0) >= PASSING_SCORE else "未達標（需重評）"
+
+
 def record_fields(record: Mapping[str, Any]) -> dict:
     from teacher_app.courses import repository as course_repository
     from teacher_app.learning.page_routes import GROUP_LABELS
@@ -69,7 +80,7 @@ def record_fields(record: Mapping[str, Any]) -> dict:
         "evaluator": record.get("teacherName") or teacher.get("display_name") or "",
         "evaluatorTitle": teacher.get("professional_title") or "臨床教師",
         "overallScore": str(record.get("score") if record.get("evaluatedAt") else ""),
-        "passed": ("達標" if record.get("passed") else "未達標（需重評）") if record.get("evaluatedAt") else "",
+        "passed": _result_text(record),
         "attempt": f"第 {record.get('attempt') or 1} 次",
         "comments": record.get("teacherFeedback") or "",
         "learnerText": record.get("learnerText") or "",

@@ -10,6 +10,7 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import zipfile
 from contextlib import contextmanager
 from pathlib import Path
@@ -17,6 +18,8 @@ from typing import Any, Callable
 
 from teacher_app.common import db as common_db
 from teacher_app.common.auth import normalize_roles
+
+LOGGER = logging.getLogger(__name__)
 
 BACKUP_FORMAT = "teacher-backup-v1"
 DEFAULT_TABLES = (
@@ -35,7 +38,27 @@ DEFAULT_TABLES = (
     "material_jobs", "material_upload_sessions", "worker_heartbeats", "material_publish_receipts",
     "r2_usage_ledger", "operational_incidents", "operational_incident_responses",
     "operational_metric_samples", "forecast_predictions",
+    # 2026-12-22：訓練與評核佐證——漏備份就無法在評鑑時舉證。
+    "pgy_course_records", "pgy_discussion_drafts", "pgy_training_plans", "user_signatures",
+    "pgy_assessments", "pgy_assessment_templates", "doc_templates",
+    "course_completion_certificates", "course_feedback",
+    # 考試設定與隨堂小題
+    "exam_assignees", "exam_windows", "exam_blueprints", "exam_blueprint_snapshots", "quiz_publications",
+    "slide_checkpoints", "slide_checkpoint_answers",
+    # 內容與個人設定
+    "atlas_items", "announcements", "saved_learning_items",
+    "notification_read_state", "notification_email_preferences", "email_notification_log",
 )
+# 刻意不備份的資料表：短效權杖、執行中的工作狀態、流量與監控數字、備份自己的紀錄。
+# tests/test_backup_coverage_20261222.py 會檢查：新資料表一定要放進上面或這裡其中一份清單。
+EXCLUDED_TABLES = frozenset({
+    "admin_elevations", "password_reset_tokens", "app_meta",
+    "ai_question_jobs", "course_bundle_followups", "course_bundle_requests",
+    "material_search_status", "material_worker_heartbeats",
+    "mega_backup_files", "mega_backup_runs",
+    "operational_forecast_predictions", "operational_incident_events", "operational_metric_snapshots",
+    "r2_upload_reservations", "traffic_alerts", "traffic_usage",
+})
 
 
 def utcnow() -> str:
@@ -109,6 +132,27 @@ def _table_columns(conn, kind: str, table: str) -> set[str]:
         return {str(dict(row).get("column_name", "")) for row in rows}
     rows = conn.execute(f'PRAGMA table_info("{table}")').fetchall()
     return {str(row[1]) for row in rows}
+
+
+def _restore_value(kind: str, value: Any) -> Any:
+    """JSONB columns come back from a backup as dict/list; bind them as JSON."""
+    if not isinstance(value, (dict, list)):
+        return value
+    if kind == "postgres":
+        from psycopg.types.json import Json
+
+        return Json(value)
+    return json.dumps(value, ensure_ascii=False)
+
+
+@contextmanager
+def _row_scope(conn, kind: str):
+    """One bad row must not abort the whole PostgreSQL transaction (savepoint)."""
+    if kind == "postgres" and hasattr(conn, "transaction"):
+        with conn.transaction():
+            yield
+        return
+    yield
 
 
 def compatible_restore_row(table: str, row: dict[str, Any], destination_columns: set[str]) -> dict[str, Any]:
@@ -241,7 +285,13 @@ def restore_rehearsal(
     return report
 
 
-def restore_backup(payload: dict[str, Any], connection_factory: Callable | None = None) -> dict[str, int]:
+def restore_backup(
+    payload: dict[str, Any],
+    connection_factory: Callable | None = None,
+    *,
+    failures: dict[str, int] | None = None,
+) -> dict[str, int]:
+    """Insert missing rows only. ``failures`` (optional) collects rows that could not be written."""
     restored: dict[str, int] = {}
     with _write_scope(connection_factory) as (conn, kind):
         ph = common_db.placeholder(kind)
@@ -251,6 +301,7 @@ def restore_backup(payload: dict[str, Any], connection_factory: Callable | None 
                 continue
             destination_columns = _table_columns(conn, kind, table)
             count = 0
+            failed = 0
             for row in rows:
                 if not isinstance(row, dict) or not row:
                     continue
@@ -260,21 +311,21 @@ def restore_backup(payload: dict[str, Any], connection_factory: Callable | None 
                 cols = list(compatible)
                 placeholders = ",".join([ph] * len(cols))
                 col_sql = ",".join(f'"{column}"' for column in cols)
-                values = tuple(compatible[column] for column in cols)
+                values = tuple(_restore_value(kind, compatible[column]) for column in cols)
+                insert = (
+                    f'INSERT INTO "{table}" ({col_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING'
+                    if kind == "postgres"
+                    else f'INSERT OR IGNORE INTO "{table}" ({col_sql}) VALUES ({placeholders})'
+                )
                 try:
-                    if kind == "postgres":
-                        result = conn.execute(
-                            f'INSERT INTO "{table}" ({col_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING',
-                            values,
-                        )
-                    else:
-                        result = conn.execute(
-                            f'INSERT OR IGNORE INTO "{table}" ({col_sql}) VALUES ({placeholders})',
-                            values,
-                        )
+                    with _row_scope(conn, kind):
+                        result = conn.execute(insert, values)
                     count += max(0, int(result.rowcount or 0))
-                except Exception:
+                except Exception as exc:
                     # Restore stays conservative: incompatible individual rows are skipped.
-                    continue
+                    failed += 1
+                    LOGGER.warning("backup restore skipped one row table=%s error_type=%s", table, type(exc).__name__)
+            if failed and failures is not None:
+                failures[table] = failed
             restored[table] = count
     return restored

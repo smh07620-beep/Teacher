@@ -46,11 +46,42 @@ def exam_url(area: str, group: str, course_id: str, exam_id: str) -> str:
     return "/system?" + urlencode(query)
 
 
+TAIPEI = datetime.timezone(datetime.timedelta(hours=8))
+
+
 def _today() -> str:
-    return datetime.date.today().isoformat()
+    # 主機是 UTC；逾期以台灣日期判斷，否則每天早上 8 點前會差一天。
+    return datetime.datetime.now(TAIPEI).date().isoformat()
+
+
+def _assignment_due(user: Mapping[str, Any]) -> dict[str, str]:
+    """course id -> assigned due time (UTC ISO); empty when no due date was set."""
+    from teacher_app.learning import assignment_service
+
+    try:
+        return {str(a.get("courseId") or ""): str(a.get("dueAt") or "") for a in assignment_service.list_for_user(user)}
+    except Exception:
+        return {}
+
+
+def with_deadline(course: Mapping[str, Any], due_by_course: Mapping[str, str]) -> dict:
+    """The learner's own assigned due date wins over the course end date."""
+    due = str(due_by_course.get(str(course.get("id") or "")) or "")
+    if not due:
+        return dict(course)
+    try:
+        when = datetime.datetime.fromisoformat(due.replace("Z", "+00:00"))
+    except ValueError:
+        return dict(course)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    return {**course, "endDate": when.astimezone(TAIPEI).date().isoformat(),
+            "pastDue": when < datetime.datetime.now(datetime.timezone.utc)}
 
 
 def _overdue(course: Mapping[str, Any]) -> bool:
+    if "pastDue" in course:
+        return bool(course["pastDue"])
     end = str(course.get("endDate") or "").strip()[:10]
     return bool(end) and end < _today()
 
@@ -116,8 +147,10 @@ def group_page(user: Mapping[str, Any], area: str, group: str) -> dict:
     progress = _progress(user, area, group)
     completion_by_id = {str(c.get("id") or ""): c for c in progress.get("courses", [])}
     attempted = {str(r.get("courseId") or "") for r in progress.get("records", [])}
+    due_by_course = _assignment_due(user)
     cards = []
     for course in _visible_courses(user, area, group):
+        course = with_deadline(course, due_by_course)
         course_id = str(course.get("id") or "")
         completion = completion_by_id.get(course_id)
         status = course_status(course, completion=completion, has_attempt=course_id in attempted)
@@ -175,6 +208,7 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
     course = course_repository.get_course(course_id)
     if not course:
         return None
+    course = with_deadline(course, _assignment_due(user))
     area = scope.normalize_area(course.get("area"))
     group = scope.normalize_group(course.get("group"))
     bundle = learning_gate.learner_bundle(user, course_id)
@@ -229,6 +263,7 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
                 "failed": bool(extra.get("failed")),
                 "action": extra.get("action") or "",
                 "detail": extra.get("detail") or "",
+                "draft": extra.get("draft") or "",
                 "recordId": record.get("id") or "",
                 "learnerText": record.get("learnerText") or "",
                 "teacherFeedback": record.get("teacherFeedback") or "",
