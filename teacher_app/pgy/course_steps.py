@@ -11,6 +11,7 @@ API
   POST /api/pgy/course/<course_id>/discussion        學員送出討論內容與心得
   POST /api/pgy/course/<course_id>/discussion-draft  學員打字時自動暫存（未送出）
   GET  /api/pgy/course-records/pending                臨床教師待評核清單
+  GET  /api/pgy/course-records/context                評核時的參考：考試答錯題、歷次評核
   POST /api/pgy/course-records/<id>/evaluate          臨床教師評核（討論：score；實作：ratings）
   POST /api/pgy/course-records/<id>/confirm           學員確認（學員簽章）
   POST /api/pgy/course-records/<id>/reassess          臨床教師安排重評
@@ -25,7 +26,7 @@ from typing import Any, Mapping
 from flask import jsonify, request
 
 from teacher_app.common import db as common_db
-from teacher_app.common import scope
+from teacher_app.common import bulk, scope
 from teacher_app.common.auth import has_role
 
 PASSING_SCORE = 80
@@ -148,8 +149,21 @@ def _username(user: Mapping[str, Any] | None) -> str:
     return str((user or {}).get("username") or "").strip()
 
 
+def _records_by_learner(course_id: str) -> dict[str, list[dict]]:
+    with common_db.read_connection() as (conn, kind):
+        ph = common_db.placeholder(kind)
+        rows = common_db.fetch_all(conn, f"SELECT * FROM pgy_course_records WHERE course_id={ph} ORDER BY created_at", (course_id,))
+    grouped: dict[str, list[dict]] = {}
+    for row in rows:
+        record = _row(row)
+        grouped.setdefault(record["learner"], []).append(record)
+    return grouped
+
+
 def records_for(course_id: str, learner: str) -> list[dict]:
     ensure_schema()
+    if bulk.active():
+        return bulk.remember(("pgy_records", course_id), lambda: _records_by_learner(course_id)).get(learner, [])
     with common_db.read_connection() as (conn, kind):
         ph = common_db.placeholder(kind)
         rows = common_db.fetch_all(
@@ -200,7 +214,7 @@ def learner_steps(course: Mapping[str, Any], learner: str, *, exam_passed: bool)
         elif record is None:
             if step == "discussion":
                 # 重評時 history 有舊紀錄：請學員重寫，並帶出還沒送出的草稿。
-                state.update(done=False, action="write", draft=discussion_draft(str(course["id"]), learner),
+                state.update(done=False, action="write", draft="" if bulk.active() else discussion_draft(str(course["id"]), learner),
                              detail="請依老師回饋重寫討論內容與心得" if history else "寫下這次的討論內容與心得，送給臨床教師回饋")
             else:
                 # 考試通過後自動進入臨床教師的待評核清單。
@@ -331,7 +345,20 @@ def _learner_account(username: str) -> dict:
     return auth_service.public_user(row, include_roles=True) if row else {"username": username, "name": username, "empId": ""}
 
 
+def active_accounts() -> list[dict]:
+    """Every active account in public shape, read with one query."""
+    from teacher_app.auth import repository as auth_repository
+    from teacher_app.auth import service as auth_service
+
+    return [auth_service.public_user(row, include_roles=True) for row in auth_repository.list_users() if row.get("active", True)]
+
+
 def pending_for_teacher(user) -> list[dict]:
+    with bulk.bulk_reads():
+        return _pending_for_teacher(user)
+
+
+def _pending_for_teacher(user) -> list[dict]:
     """Discussion records waiting for feedback, plus learners whose exam passed
     and still need a DOPS / mini-CEX evaluation, plus failed ones to re-arrange."""
     if not _is_teacher(user):
@@ -342,15 +369,15 @@ def pending_for_teacher(user) -> list[dict]:
 
     items: list[dict] = []
     courses = [c for c in course_repository.list_courses() if c.get("pgySteps") and _teacher_may(user, c)] if hasattr(course_repository, "list_courses") else []
-    with common_db.read_connection() as (conn, kind):
-        accounts = common_db.fetch_all(conn, "SELECT username FROM user_accounts")
-    usernames = [str(a.get("username") or "") for a in accounts if a.get("username")]
+    if not courses:
+        return []
+    learners = active_accounts()
     for course in courses:
         cid = str(course["id"])
-        for username in usernames:
-            if username == _username(user):
+        for learner in learners:
+            username = _username(learner)
+            if not username or username == _username(user):
                 continue
-            learner = _learner_account(username)
             try:
                 if not learning_access.student_may_see_course(learner, cid, learner_view=True):
                     continue
@@ -378,6 +405,62 @@ def pending_for_teacher(user) -> list[dict]:
                         "failReason": fail_reason(record) if needs == "reassess" else "",
                     })
     return items
+
+
+def learner_todos(user) -> list[dict]:
+    """PGY steps that wait for the learner: write the discussion, confirm a result."""
+    from teacher_app.courses import repository as course_repository
+    from teacher_app.learning import access as learning_access
+    from teacher_app.learning.page_routes import course_page
+
+    items = []
+    for course_id in sorted(learning_access.assigned_course_ids(user)):
+        course = course_repository.get_course(course_id)
+        if not course or not course.get("active", True) or not course.get("pgySteps"):
+            continue
+        page = course_page(user, course_id) or {}
+        step = next((s for s in page.get("steps", []) if s.get("action") in ("write", "confirm")), None)
+        if step:
+            items.append({"courseId": course_id, "title": page["title"], "group": page["group"], "area": page["area"],
+                          "action": step["action"], "stepTitle": step["title"], "detail": step["detail"],
+                          "recordId": step.get("recordId") or "", "dueAt": page.get("endDate") or "", "overdue": bool(page.get("overdue"))})
+    return items
+
+
+def evaluation_context(user, course_id: str, learner_username: str) -> dict:
+    """What the evaluator wants beside the form: wrong answers, earlier evaluations."""
+    from teacher_app.exams import record_snapshot
+    from teacher_app.learning import access as learning_access
+    from teacher_app.learning import page_routes
+
+    course = _course(course_id)
+    if not _teacher_may(user, course):
+        raise StepError("權限不足：只能查看自己組別的課程。", 403)
+    learner = _learner_account(learner_username)
+    if not learning_access.student_may_see_course(learner, course_id, learner_view=True):
+        raise StepError("這門課沒有指派給這位學員。", 404)
+    with bulk.bulk_reads():
+        page = page_routes.course_page(learner, course_id, include_pgy=False) or {}
+        exam_ids = {s["id"]: s["title"] for s in page.get("steps", []) if s["kind"] == "exam"}
+        progress = page_routes._progress(learner, page.get("area", "pgy"), page.get("group", ""))
+        records = [r for r in progress.get("records", []) if str(r.get("quizCategoryId") or "") in exam_ids]
+    record_snapshot.attach_to_records(records)
+    exams, wrong, seen = [], [], set()
+    for record in records:  # newest first
+        exams.append({"title": exam_ids[str(record["quizCategoryId"])], "score": int(record.get("score") or 0),
+                      "date": str(record.get("timestamp") or "")[:10]})
+        for detail in record.get("answersDetail") or []:
+            question = str(detail.get("questionText") or "") if isinstance(detail, Mapping) else ""
+            if not question or detail.get("isCorrect") is not False or question in seen:
+                continue
+            seen.add(question)
+            wrong.append({"question": question, "answer": str(detail.get("userAnswer") or "未答"),
+                          "correct": str(detail.get("correctAnswer") or "")})
+    history = [{"label": r["label"], "attempt": r["attempt"], "score": r["score"], "passed": r["passed"],
+                "feedback": r["teacherFeedback"], "teacherName": r["teacherName"], "date": r["evaluatedAt"][:10],
+                "failReason": fail_reason(r)}
+               for r in records_for(course_id, learner_username) if r["evaluatedAt"]]
+    return {"exams": exams[:10], "wrong": wrong[:20], "wrongTotal": len(wrong), "history": history}
 
 
 def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = "", ratings=None, score=None, feedback: str = "") -> dict:
@@ -497,6 +580,9 @@ def register_course_step_routes(app):
         return {"items": pending_for_teacher(user), "ratingHints": RATING_HINTS, "passingScore": PASSING_SCORE,
                 "criticalMin": CRITICAL_MIN_RATING}
 
+    def context(user):
+        return evaluation_context(user, str(request.args.get("courseId") or ""), str(request.args.get("learner") or ""))
+
     def do_evaluate(user):
         body = request.get_json(silent=True) or {}
         return evaluate(user, course_id=str(body.get("courseId") or ""), learner=str(body.get("learner") or ""),
@@ -512,6 +598,7 @@ def register_course_step_routes(app):
     app.add_url_rule("/api/pgy/course/<course_id>/discussion", view_func=guarded(discussion), methods=["POST"])
     app.add_url_rule("/api/pgy/course/<course_id>/discussion-draft", view_func=guarded(discussion_draft_save), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/pending", view_func=guarded(pending), methods=["GET"])
+    app.add_url_rule("/api/pgy/course-records/context", view_func=guarded(context), methods=["GET"])
     app.add_url_rule("/api/pgy/course-records/evaluate", view_func=guarded(do_evaluate), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/<record_id>/confirm", view_func=guarded(do_confirm), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/<record_id>/reassess", view_func=guarded(do_reassess), methods=["POST"])

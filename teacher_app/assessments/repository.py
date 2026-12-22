@@ -6,6 +6,7 @@ import hashlib
 import json
 from typing import Any, Mapping
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 from teacher_app.common import scope
 
@@ -350,6 +351,7 @@ def get_category(category_id: str) -> dict | None:
     }
 
 
+@bulk.memo
 def list_categories(
     group_key: str | None = None,
     training_area: str | None = None,

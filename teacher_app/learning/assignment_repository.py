@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping, Sequence
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 
 
@@ -79,6 +80,7 @@ def list_assignments(*, include_inactive: bool = False) -> list[dict[str, Any]]:
     return [assignment_to_dict(row) for row in rows]
 
 
+@bulk.memo
 def list_for_user(
     *,
     username: str,

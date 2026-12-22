@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 
 from flask import jsonify, request
 
-from teacher_app.common import scope
+from teacher_app.common import bulk, scope
 
 GROUP_LABELS = {
     "grpBio": "生化組", "grpMicro": "鏡檢組", "grpSero": "血清組", "grpBB": "血庫組",
@@ -108,7 +108,10 @@ def _progress(user: Mapping[str, Any], area: str, group: str) -> dict:
     from teacher_app.learning import progress_service
 
     try:
-        return progress_service.my_progress(user, area=area, group=group)
+        return bulk.remember(
+            ("page_progress", str(user.get("username") or ""), area, group),
+            lambda: progress_service.my_progress(user, area=area, group=group),
+        )
     except Exception:
         return {"courses": [], "records": [], "materialsCompleted": {}}
 
@@ -130,7 +133,7 @@ def _course_next(user, course: Mapping[str, Any], area: str, group: str, status:
     if status == "done":
         return {"label": "再看一次", "href": f"/c/{course_id}"}
     try:
-        bundle = learning_gate.learner_bundle(user, course_id)
+        bundle = learning_gate.learner_bundle(user, course_id, include_checkpoints=False)
     except Exception:
         return {"label": "開始", "href": f"/c/{course_id}"}
     for material in bundle.get("materials", []):
@@ -211,7 +214,7 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
     course = with_deadline(course, _assignment_due(user))
     area = scope.normalize_area(course.get("area"))
     group = scope.normalize_group(course.get("group"))
-    bundle = learning_gate.learner_bundle(user, course_id)
+    bundle = learning_gate.learner_bundle(user, course_id, include_checkpoints=False)
     progress = _progress(user, area, group)
     records = [r for r in progress.get("records", []) if str(r.get("courseId") or "") == course_id]
     best: dict[str, dict] = {}

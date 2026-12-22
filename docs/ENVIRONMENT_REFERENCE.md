@@ -70,7 +70,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `BACKUP_MAX_UPLOAD_MB` | `100` | `teacher_app/maintenance/backup_routes.py` |  | yes |
 | `CSP_ENFORCE` | `false` | `teacher_app/common/security.py` |  | yes |
 | `CSRF_ORIGIN_CHECK` | `true` | `teacher_app/common/security.py` |  | yes |
-| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/maintenance/mega_backup.py` (+2) | yes | yes |
+| `DATABASE_URL` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/learning/reminders.py` (+3) | yes | yes |
 | `DB_POOL_MAX_SIZE` |  | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_MIN_SIZE` | `1` | `teacher_app/common/db.py` |  |  |
 | `DB_POOL_TIMEOUT_SECONDS` | `5.0` | `teacher_app/common/db.py` |  |  |
@@ -247,7 +247,7 @@ Narrative documentation: `LOCAL_WORKER_6_7.md`, `docs/WORKER_BOOTSTRAP.md`, `REA
 | `TEACHER_E2E_TEST_MODE` |  | `teacher_app/testing/deterministic_ai_provider.py` |  |  |
 | `TEACHER_SMOKE_PASSWORD` |  | `tools/production_worker_check.py` |  |  |
 | `TEACHER_SMOKE_USERNAME` |  | `tools/production_worker_check.py` |  |  |
-| `TEACHER_SQLITE_PATH` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/maintenance/mega_backup.py` (+2) |  |  |
+| `TEACHER_SQLITE_PATH` |  | `teacher_app/auth/signature.py`, `teacher_app/config.py`, `teacher_app/learning/reminders.py` (+3) |  |  |
 | `TEACHER_SYNTHETIC_GROUP` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_PASSWORD` |  | `tools/production_synthetic.py` |  |  |
 | `TEACHER_SYNTHETIC_USERNAME` |  | `tools/production_synthetic.py` |  |  |

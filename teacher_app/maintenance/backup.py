@@ -44,7 +44,7 @@ DEFAULT_TABLES = (
     "course_completion_certificates", "course_feedback",
     # 考試設定與隨堂小題
     "exam_assignees", "exam_windows", "exam_blueprints", "exam_blueprint_snapshots", "quiz_publications",
-    "slide_checkpoints", "slide_checkpoint_answers",
+    "slide_checkpoints", "slide_checkpoint_answers", "learning_reminders",
     # 內容與個人設定
     "atlas_items", "announcements", "saved_learning_items",
     "notification_read_state", "notification_email_preferences", "email_notification_log",

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any, Mapping
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 from teacher_app.common import scope
 
@@ -45,6 +46,7 @@ def course_row_to_dict(row) -> dict:
     return r
 
 
+@bulk.memo
 def get_course(course_id: str) -> dict | None:
     if not course_id:
         return None
@@ -66,6 +68,7 @@ def list_courses_by_ids(course_ids) -> list[dict]:
     return [course_row_to_dict(row) for row in rows]
 
 
+@bulk.memo
 def list_courses(area: str | None = None, group: str | None = None, include_inactive: bool = False) -> list[dict]:
     with common_db.read_connection() as (conn, kind):
         ph = common_db.placeholder(kind)

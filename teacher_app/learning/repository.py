@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Iterable
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 
 
@@ -22,6 +23,7 @@ def get_progress(material_id: str, username: str) -> dict:
 
 
 
+@bulk.memo
 def list_progress_for_user(username: str) -> list[dict]:
     with common_db.read_connection() as (conn, kind):
         ph = common_db.placeholder(kind)
