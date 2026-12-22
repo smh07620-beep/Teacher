@@ -123,6 +123,13 @@ body.ui-page{margin:0;background:var(--ui-bg)}
 .ev-rate input:focus-visible+span{outline:2px solid var(--ui-primary);outline-offset:2px}
 .ev-field{display:flex;flex-direction:column;gap:6px;font-weight:700}
 .ev-field input,.ev-field textarea{font:inherit;font-size:15px;font-weight:400;padding:10px;border:1px solid var(--ui-line);border-radius:var(--ui-r-lg)}
+.cs-step .cs-pgy-result b,.cs-step .cs-pgy-result p,.cs-step .cs-pgy-result li{margin:0}
+.cs-step .cs-pgy-result b{display:inline}
+.cs-step:has(.cs-pgy-result,.cs-pgy-form){align-items:flex-start}
+.ev-photos{display:flex;flex-wrap:wrap;gap:var(--ui-sp-3)}
+.ev-photos figure{margin:0;display:flex;flex-direction:column;gap:6px}
+.ev-photos img{height:104px;max-width:150px;object-fit:cover;border:1px solid var(--ui-line);border-radius:var(--ui-r)}
+.ui-voice{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-sp-3)}
 .ev-learner p{white-space:pre-wrap;margin:6px 0 0}
 /* 學員進度（/progress） */
 .pr-tools{display:flex;flex-wrap:wrap;gap:var(--ui-sp-3);align-items:center}

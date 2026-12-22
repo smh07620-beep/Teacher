@@ -12,6 +12,30 @@
   const state = {items: [], hints: {}, passing: 80, criticalMin: 3, current: 0, message: '', context: {}};
   const key = item => `${item.courseId}|${item.learner}|${item.kind}`;
 
+  const MAX_PHOTOS = 3;
+  let photos = [];
+
+  // 先在手機上縮小再上傳：原始相片常有 5～10 MB，縮成長邊 1600 就夠看清楚。
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale);
+      canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.82);
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  function drawPhotos() {
+    const box = main.querySelector('[data-ev-photos]');
+    if (box) box.innerHTML = photos.map((src, i) => `<figure><img src="${src}" alt="待送出的相片 ${i + 1}"><button type="button" class="ui-btn" data-ev-photo-remove="${i}">移除</button></figure>`).join('');
+  }
+
   function listCard(item, index) {
     const tag = item.needs === 'reassess' ? '<span class="ui-status ui-status-late">未達標</span>' : '<span class="ui-status ui-status-wait">待評核</span>';
     return `<li><button type="button" class="ev-item" data-ev-pick="${index}" aria-current="${index === state.current}">
@@ -45,13 +69,20 @@
         <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
         <p class="ui-small ui-muted">${esc(item.empId)}・${esc(item.courseTitle)}${record.attempt > 1 ? `・第 ${esc(record.attempt)} 次評核` : ''}</p>
         ${body}
-        <label class="ev-field">意見回饋${item.kind === 'discussion' ? '' : '（選填）'}<textarea name="feedback" rows="4" maxlength="4000"${item.kind === 'discussion' ? ' required' : ''}></textarea></label>
+        <label class="ev-field">意見回饋${item.kind === 'discussion' ? '' : '（選填）'}<textarea id="ev-feedback" name="feedback" rows="4" maxlength="4000"${item.kind === 'discussion' ? ' required' : ''}></textarea></label>
+        ${window.UiVoice.button('ev-feedback')}
+        ${item.kind === 'discussion' ? '' : `<div class="ev-field"><span>評核相片（選填，最多 ${MAX_PHOTOS} 張）</span>
+          <label class="ui-btn">加入相片<input type="file" accept="image/*" multiple hidden data-ev-photo></label>
+          <span class="ui-small ui-muted" role="status" data-ev-photo-note>請勿拍到病人姓名、病歷號或條碼；送出後不能更換。</span>
+          <div class="ev-photos" data-ev-photos></div></div>`}
         <button class="ui-btn ui-btn-primary" type="submit">送出評核並看下一位</button>
       </form>`;
   }
 
   function render() {
     const item = state.items[state.current];
+    window.UiVoice.stop();
+    photos = [];
     main.innerHTML = `<div class="ui-stack">
         <section class="ui-card"><h1>評核簽章</h1><p class="ui-sub">共 ${state.items.length} 筆待處理。${esc(state.message)}</p></section>
         <div class="ev-layout">
@@ -72,7 +103,7 @@
     if (data.error) return `<h3>學員參考資料</h3><p class="ui-small ui-muted">${esc(data.error)}</p>`;
     const exams = data.exams.map(x => `<li>${esc(x.date)}　${esc(x.title)}：<b>${esc(x.score)} 分</b></li>`).join('');
     const wrong = data.wrong.map(x => `<li><b>${esc(x.question)}</b><br>學員答：${esc(x.answer)}${x.correct ? `<br>正確：${esc(x.correct)}` : ''}</li>`).join('');
-    const past = data.history.map(x => `<li>${esc(x.date)}　${esc(x.label)} 第 ${esc(x.attempt)} 次：<b>${esc(x.score)} 分</b>${x.passed ? '' : `（${esc(x.failReason)}）`}${x.feedback ? `<br>回饋：${esc(x.feedback)}` : ''}</li>`).join('');
+    const past = data.history.map(x => `<li>${esc(x.date)}　${esc(x.label)} 第 ${esc(x.attempt)} 次：<b>${esc(x.score)} 分</b>${x.passed ? '' : `（${esc(x.failReason)}）`}${x.feedback ? `<br>回饋：${esc(x.feedback)}` : ''}${(x.photos || []).map((url, i) => `　<a href="${esc(url)}" target="_blank" rel="noopener">相片 ${i + 1}</a>`).join('')}</li>`).join('');
     return `<h3>考試答錯的題目${data.wrongTotal ? `（${data.wrongTotal} 題）` : ''}</h3>
       ${wrong ? `<ol class="ev-notes ui-small">${wrong}</ol>` : `<p class="ui-small ui-muted">${exams ? '沒有答錯的題目' : '這門課沒有考試紀錄'}</p>`}
       ${exams ? `<h3>考試成績</h3><ul class="ev-notes ui-small">${exams}</ul>` : ''}
@@ -118,12 +149,29 @@
     return data;
   }
 
-  main.addEventListener('change', event => {
+  main.addEventListener('change', async event => {
+    if (event.target.matches('[data-ev-photo]')) {
+      const input = event.target;
+      const note = main.querySelector('[data-ev-photo-note]');
+      const files = Array.from(input.files || []);
+      const room = MAX_PHOTOS - photos.length;
+      let message = files.length > room ? `最多 ${MAX_PHOTOS} 張，多的沒有加入。` : '請勿拍到病人姓名、病歷號或條碼；送出後不能更換。';
+      const target = photos;
+      for (const file of files.slice(0, room)) {
+        try { target.push(await shrink(file)); } catch (error) { message = '有相片無法讀取，請換一張（建議用 JPG 或 PNG）。'; }
+      }
+      input.value = '';
+      if (note) note.textContent = message;
+      if (target === photos) drawPhotos();
+      return;
+    }
     const formEl = event.target.closest('[data-ev-form]');
     if (formEl) updateTotal(formEl);
   });
 
   main.addEventListener('click', async event => {
+    const removePhoto = event.target.closest('[data-ev-photo-remove]');
+    if (removePhoto) { photos.splice(Number(removePhoto.dataset.evPhotoRemove), 1); drawPhotos(); return; }
     const pick = event.target.closest('[data-ev-pick]');
     if (pick) { state.current = Number(pick.dataset.evPick); render(); return; }
     const reassess = event.target.closest('[data-ev-reassess]');
@@ -143,7 +191,8 @@
     const item = state.items[state.current];
     const body = {courseId: item.courseId, learner: item.learner, kind: item.kind, recordId: (item.record || {}).id || '', feedback: formEl.elements.feedback.value};
     if (item.kind === 'discussion') body.score = Number(formEl.elements.score.value);
-    else body.ratings = item.items.map((_n, index) => ({rating: Number((formEl.querySelector(`input[name="r${index}"]:checked`) || {}).value || 0)}));
+    if (item.kind !== 'discussion' && photos.length) body.photos = photos;
+    if (item.kind !== 'discussion') body.ratings = item.items.map((_n, index) => ({rating: Number((formEl.querySelector(`input[name="r${index}"]:checked`) || {}).value || 0)}));
     const button = formEl.querySelector('button[type="submit"]');
     button.disabled = true;
     try {

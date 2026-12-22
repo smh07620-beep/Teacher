@@ -6,6 +6,7 @@
   {assessmentDate} {evaluator} {evaluatorTitle} {overallScore} {passed} {attempt}
   {comments} {learnerText} {ratings} {learnerConfirmedAt} {teacherSignature}
 * {teacherSignature} 會換成臨床教師在帳號設定存的簽名圖；沒有簽名就留白。
+* {photos} 會換成這次評核附的相片；範本沒放這個欄位時，匯出壓縮檔會另附相片檔，不動範本版面。
 * 品管醫檢師、主任、副主任於紙本親簽：範本上他們的欄位一律保持空白，不填任何東西。
 
 GET /api/pgy/course-records/<id>/word            單筆
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import datetime as dt
 import io
+import logging
 import re
 import zipfile
 from typing import Any, Iterable, Mapping
@@ -25,8 +27,10 @@ from flask import Response, jsonify, request
 from teacher_app.common import db as common_db
 from teacher_app.common.auth import has_permission, has_role
 
+LOGGER = logging.getLogger(__name__)
 PLACEHOLDER = re.compile(r"\{([A-Za-z][A-Za-z0-9_]*)\}")
 SIGNATURE_TOKEN = "{teacherSignature}"
+PHOTOS_TOKEN = "{photos}"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
@@ -106,12 +110,19 @@ def _paragraphs(document) -> Iterable:
             yield from walk(part)
 
 
-def _fill_paragraph(paragraph, fields: Mapping[str, str], signature: bytes | None) -> None:
+def _fill_paragraph(paragraph, fields: Mapping[str, str], signature: bytes | None, photos: Iterable[bytes] = ()) -> None:
     from docx.shared import Cm
 
     text = "".join(run.text for run in paragraph.runs)
     if "{" not in text:
         return
+    if PHOTOS_TOKEN in text:
+        for run in paragraph.runs[1:]:
+            run._element.getparent().remove(run._element)
+        paragraph.runs[0].text = text.replace(PHOTOS_TOKEN, "")
+        for photo in photos:
+            paragraph.add_run().add_picture(io.BytesIO(photo), height=Cm(5))
+        text = paragraph.runs[0].text
     has_signature = SIGNATURE_TOKEN in text
     filled = PLACEHOLDER.sub(lambda m: str(fields.get(m.group(1), m.group(0))) if m.group(0) != SIGNATURE_TOKEN else m.group(0), text)
     if filled == text and not has_signature:
@@ -132,18 +143,18 @@ def _fill_paragraph(paragraph, fields: Mapping[str, str], signature: bytes | Non
         paragraph.add_run(after)
 
 
-def fill_docx(template: bytes, fields: Mapping[str, str], signature: bytes | None) -> bytes:
+def fill_docx(template: bytes, fields: Mapping[str, str], signature: bytes | None, photos: Iterable[bytes] = ()) -> bytes:
     import docx
 
     document = docx.Document(io.BytesIO(template))
     for paragraph in _paragraphs(document):
-        _fill_paragraph(paragraph, fields, signature)
+        _fill_paragraph(paragraph, fields, signature, photos)
     out = io.BytesIO()
     document.save(out)
     return out.getvalue()
 
 
-def default_docx(fields: Mapping[str, str], signature: bytes | None) -> bytes:
+def default_docx(fields: Mapping[str, str], signature: bytes | None, photos: Iterable[bytes] = ()) -> bytes:
     import docx
     from docx.shared import Cm
 
@@ -167,6 +178,12 @@ def default_docx(fields: Mapping[str, str], signature: bytes | None) -> bytes:
     cells[0].text = f"臨床教師簽名（{fields['evaluator']}）"
     if signature:
         cells[1].paragraphs[0].add_run().add_picture(io.BytesIO(signature), height=Cm(1.2))
+    photos = list(photos)
+    if photos:
+        cells = table.add_row().cells
+        cells[0].text = "評核相片"
+        for photo in photos:
+            cells[1].paragraphs[0].add_run().add_picture(io.BytesIO(photo), height=Cm(5))
     for label in ("品管醫檢師簽章", "主任／副主任簽章"):
         cells = table.add_row().cells
         cells[0].text = label
@@ -200,11 +217,25 @@ def _template_bytes(kind: str, runtime) -> bytes | None:
         return None
 
 
+def _photo_files(record: Mapping[str, Any], runtime) -> list[tuple[str, bytes]]:
+    """This evaluation's photos; an unreadable photo never blocks the paperwork."""
+    from teacher_app.pgy import record_photos
+
+    files = []
+    for row in record_photos.for_records([record["id"]]).get(record["id"], []) if runtime is not None else []:
+        try:
+            files.append((row["filename"], runtime.read_bytes(row)))
+        except Exception as exc:
+            LOGGER.warning("evaluation photo unreadable error_type=%s", type(exc).__name__)
+    return files
+
+
 def record_docx(record: Mapping[str, Any], runtime=None) -> tuple[str, bytes]:
     fields = record_fields(record)
     signature = _signature_png(record.get("teacherUsername") or "")
     template = _template_bytes(record["kind"], runtime)
-    content = fill_docx(template, fields, signature) if template else default_docx(fields, signature)
+    photos = [content for _name, content in _photo_files(record, runtime)]
+    content = fill_docx(template, fields, signature, photos) if template else default_docx(fields, signature, photos)
     status = "" if record.get("passed") or not record.get("evaluatedAt") else "_未達標"
     name = f"{fields['groupName']}_{fields['name']}_{fields['assessmentType']}_{fields['assessmentDate']}{status}.docx"
     return _safe(name), content
@@ -285,8 +316,12 @@ def learner_zip(learner_username: str, runtime, *, folder: str = "") -> tuple[st
     name = account.get("display_name") or learner_username
     group_name = GROUP_LABELS.get(str(account.get("preferred_group") or ""), str(account.get("preferred_group") or ""))
     folder = folder or _safe(f"{group_name}_{name}")
-    files = [record_docx(record, runtime) for record in _records_for_learner(learner_username)]
+    records = _records_for_learner(learner_username)
+    files = [record_docx(record, runtime) for record in records]
     entries = [(f"{folder}/{filename}", content) for filename, content in files]
+    for record, (filename, _content) in zip(records, files):
+        for photo_name, photo in _photo_files(record, runtime):
+            entries.append((f"{folder}/相片/{filename[:-5]}_第{record['attempt']}次_{photo_name}", photo))
     entries.append((f"{folder}/00_送簽清單.docx", cover_docx(name, group_name, [f for f, _ in files])))
     return folder, entries
 

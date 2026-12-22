@@ -30,6 +30,7 @@
           <label class="ui-small" for="cs-discussion">討論內容與心得（日期與教學項目會自動帶入）</label>
           <textarea id="cs-discussion" name="text" rows="6" maxlength="8000" required minlength="10">${esc(step.draft || '')}</textarea>
           <span class="ui-small ui-muted" data-pgy-draft aria-live="polite">${step.draft ? '已帶出上次還沒送出的內容' : '打字時會自動暫存，還沒送出前老師看不到'}</span>
+          ${window.UiVoice.button('cs-discussion')}
           <button class="ui-btn ui-btn-primary" type="submit">送給臨床教師</button>
         </form>`;
     } else if (step.recordId && (step.score !== null && step.score !== undefined) && (step.action === 'confirm' || step.done || step.failed)) {
@@ -39,6 +40,7 @@
           ${ratings ? `<ul class="ui-small">${ratings}</ul>` : ''}
           <p class="ui-small"><b>總分：</b>${esc(step.score)} 分（80 分及格）${step.teacherName ? `・評核：${esc(step.teacherName)}` : ''}</p>
           ${step.teacherFeedback ? `<p class="ui-small"><b>老師回饋：</b>${esc(step.teacherFeedback)}</p>` : ''}
+          ${(step.photos || []).length ? `<div class="ev-photos">${step.photos.map((url, i) => `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="評核相片 ${i + 1}" loading="lazy"></a>`).join('')}</div>` : ''}
           <a class="ui-small" href="/api/pgy/course-records/${encodeURIComponent(step.recordId)}/word">下載這份評核表（Word）</a>
           ${step.action === 'confirm' ? `<button class="ui-btn ui-btn-primary" type="button" data-pgy-confirm="${esc(step.recordId)}">我已閱讀，確認</button>` : ''}
         </div>`;

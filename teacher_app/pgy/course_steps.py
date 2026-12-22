@@ -28,6 +28,7 @@ from flask import jsonify, request
 from teacher_app.common import db as common_db
 from teacher_app.common import bulk, scope
 from teacher_app.common.auth import has_role
+from teacher_app.pgy import record_photos
 
 PASSING_SCORE = 80
 STEP_KINDS = ("discussion", "dops", "mini_cex")
@@ -456,14 +457,17 @@ def evaluation_context(user, course_id: str, learner_username: str) -> dict:
             seen.add(question)
             wrong.append({"question": question, "answer": str(detail.get("userAnswer") or "未答"),
                           "correct": str(detail.get("correctAnswer") or "")})
-    history = [{"label": r["label"], "attempt": r["attempt"], "score": r["score"], "passed": r["passed"],
+    past = [r for r in records_for(course_id, learner_username) if r["evaluatedAt"]]
+    photos = record_photos.for_records(r["id"] for r in past)
+    history = [{"photos": record_photos.urls(photos.get(r["id"], [])), "label": r["label"], "attempt": r["attempt"], "score": r["score"], "passed": r["passed"],
                 "feedback": r["teacherFeedback"], "teacherName": r["teacherName"], "date": r["evaluatedAt"][:10],
                 "failReason": fail_reason(r)}
-               for r in records_for(course_id, learner_username) if r["evaluatedAt"]]
+               for r in past]
     return {"exams": exams[:10], "wrong": wrong[:20], "wrongTotal": len(wrong), "history": history}
 
 
-def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = "", ratings=None, score=None, feedback: str = "") -> dict:
+def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = "", ratings=None, score=None,
+             feedback: str = "", photos=None, photo_runtime=None) -> dict:
     course = _course(course_id)
     if not _teacher_may(user, course):
         raise StepError("權限不足：只能評核自己組別的課程。", 403)
@@ -498,6 +502,26 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
     critical = critical_failures(step, clean_ratings)
     passed = final >= PASSING_SCORE and not critical
     record = _get(record_id) if record_id else current(records_for(course_id, learner), step)
+    if photos and step == "discussion":
+        raise StepError("討論紀錄不附相片。")
+    try:
+        images = record_photos.prepare(photos)
+        saved = record_photos.store(photo_runtime, images) if images else []
+    except record_photos.PhotoError as error:
+        raise StepError(str(error)) from error
+    try:
+        record_id = _write_evaluation(user, course_id=course_id, learner=learner, step=step, record=record,
+                                      ratings=clean_ratings, final=final, passed=passed, feedback=feedback, photos=saved)
+    except Exception:
+        record_photos.discard(photo_runtime, saved)
+        raise
+    _audit(user, "pgy.course_record.evaluate", record_id, course, {"learner": learner, "kind": step, "score": round(final), "passed": passed, "criticalFailed": critical, "photos": len(saved)})
+    return {"ok": True, "id": record_id, "score": round(final), "passed": passed,
+            "failReason": fail_reason({"kind": step, "score": round(final), "passed": passed, "ratings": clean_ratings})}
+
+
+def _write_evaluation(user, *, course_id, learner, step, record, ratings, final, passed, feedback, photos) -> str:
+    record_photos.ensure_schema()
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         if record is None:
@@ -513,12 +537,11 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
         conn.execute(
             f"UPDATE pgy_course_records SET status='needs_confirm',ratings={ph},score={ph},passed={ph},"
             f"teacher_feedback={ph},teacher_username={ph},teacher_name={ph},evaluated_at={ph} WHERE id={ph}",
-            (json.dumps(clean_ratings, ensure_ascii=False), final, int(passed), feedback,
+            (json.dumps(ratings, ensure_ascii=False), final, int(passed), feedback,
              _username(user), str(user.get("name") or _username(user)), _now(), record_id),
         )
-    _audit(user, "pgy.course_record.evaluate", record_id, course, {"learner": learner, "kind": step, "score": round(final), "passed": passed, "criticalFailed": critical})
-    return {"ok": True, "id": record_id, "score": round(final), "passed": passed,
-            "failReason": fail_reason({"kind": step, "score": round(final), "passed": passed, "ratings": clean_ratings})}
+        record_photos.insert(conn, kind, record_id, photos, _username(user))
+    return record_id
 
 
 def confirm(user, record_id: str) -> dict:
@@ -558,6 +581,11 @@ def reassess(user, record_id: str) -> dict:
 def register_course_step_routes(app):
     from teacher_app.learning.routes import _user
 
+    def photo_runtime():
+        from teacher_app.pgy.template_runtime import PgyTemplateRuntime
+
+        return PgyTemplateRuntime(app.config["STORAGE_PATHS"])
+
     def guarded(fn):
         def view(*args, **kwargs):
             user, denied = _user(app)
@@ -587,7 +615,30 @@ def register_course_step_routes(app):
         body = request.get_json(silent=True) or {}
         return evaluate(user, course_id=str(body.get("courseId") or ""), learner=str(body.get("learner") or ""),
                         step=str(body.get("kind") or ""), record_id=str(body.get("recordId") or ""),
-                        ratings=body.get("ratings"), score=body.get("score"), feedback=body.get("feedback", ""))
+                        ratings=body.get("ratings"), score=body.get("score"), feedback=body.get("feedback", ""),
+                        photos=body.get("photos"), photo_runtime=photo_runtime())
+
+    def photo(photo_id):
+        user, denied = _user(app)
+        if denied:
+            return denied
+        row = record_photos.get(str(photo_id))
+        record = _get(row["record_id"]) if row else None
+        if not record:
+            return jsonify({"error": "找不到這張相片。"}), 404
+        from teacher_app.common.auth import has_permission
+
+        allowed = record["learner"] == _username(user) or has_permission(user, "student.view_all")
+        if not allowed:
+            try:
+                allowed = _teacher_may(user, _course(record["courseId"]))
+            except StepError:
+                allowed = False
+        if not allowed:
+            return jsonify({"error": "權限不足。"}), 403
+        response = photo_runtime().send(row, inline=True)
+        response.headers["Cache-Control"] = "private, no-store"
+        return response
 
     def do_confirm(user, record_id):
         return confirm(user, str(record_id))
@@ -598,6 +649,7 @@ def register_course_step_routes(app):
     app.add_url_rule("/api/pgy/course/<course_id>/discussion", view_func=guarded(discussion), methods=["POST"])
     app.add_url_rule("/api/pgy/course/<course_id>/discussion-draft", view_func=guarded(discussion_draft_save), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/pending", view_func=guarded(pending), methods=["GET"])
+    app.add_url_rule("/api/pgy/course-records/photos/<photo_id>", view_func=photo, endpoint="pgy_record_photo", methods=["GET"])
     app.add_url_rule("/api/pgy/course-records/context", view_func=guarded(context), methods=["GET"])
     app.add_url_rule("/api/pgy/course-records/evaluate", view_func=guarded(do_evaluate), methods=["POST"])
     app.add_url_rule("/api/pgy/course-records/<record_id>/confirm", view_func=guarded(do_confirm), methods=["POST"])

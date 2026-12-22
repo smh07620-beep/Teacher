@@ -23,3 +23,9 @@
 - 首頁待辦與每日 Email 新增 `pgy_step`（學員：填討論紀錄、確認評核結果）與 `pgy`（老師：待評核、待安排重評）。
 - `GET /api/pgy/course-records/context`：評核頁右側的考試答錯題與歷次評核，限本組臨床教師／組長。
 - `teacher_app/common/bulk.py`：進度表與待評核清單在同一次請求內，相同的讀取只查一次資料庫。
+
+## 評核相片與語音輸入
+- DOPS／mini-CEX 可附最多 3 張相片，存在目前的教材空間；資料表 `pgy_record_photos`，檔案與資料都納入每日 MEGA 備份。
+  伺服器重新編碼（去除拍攝地點），長邊最多 1600。`GET /api/pgy/course-records/photos/<id>` 檢查權限後才給短效連結。
+- Word 範本新增欄位 `{photos}`；範本沒有這個欄位時，匯出壓縮檔的「相片」資料夾另附檔案。
+- `static/app/voice.js`：瀏覽器內建語音辨識（zh-TW），用在評核回饋與討論紀錄；不支援的瀏覽器不顯示按鈕，網站不接收也不保存錄音。

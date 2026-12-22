@@ -39,7 +39,7 @@ DEFAULT_TABLES = (
     "r2_usage_ledger", "operational_incidents", "operational_incident_responses",
     "operational_metric_samples", "forecast_predictions",
     # 2026-12-22：訓練與評核佐證——漏備份就無法在評鑑時舉證。
-    "pgy_course_records", "pgy_discussion_drafts", "pgy_training_plans", "user_signatures",
+    "pgy_course_records", "pgy_record_photos", "pgy_discussion_drafts", "pgy_training_plans", "user_signatures",
     "pgy_assessments", "pgy_assessment_templates", "doc_templates",
     "course_completion_certificates", "course_feedback",
     # 考試設定與隨堂小題
