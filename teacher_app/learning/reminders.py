@@ -135,7 +135,7 @@ def remind(user: Mapping[str, Any], course_id: str, username: str) -> dict:
     if cell["status"] == "done":
         raise progress_grid.GridError("這門課已經完成，不用提醒。", 409)
     # 未達標也是等老師安排重評；只有評核步驟卡住時才提醒老師。
-    target = "teacher" if cell["stuckKind"] in ("discussion", "dops", "mini_cex") and cell["stuckWaiting"] else "learner"
+    target = "teacher" if cell["stuckKind"] in course_repository.PGY_STEP_KINDS and cell["stuckWaiting"] else "learner"
 
     ensure_schema()
     since = (_now() - dt.timedelta(hours=20)).isoformat()

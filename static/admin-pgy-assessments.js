@@ -1,11 +1,11 @@
-/* PGY 評核表 Word 範本（討論紀錄、DOPS、mini-CEX）的上傳與刪除。 */
+/* PGY 評核表 Word 範本（討論紀錄、DOPS、mini-CEX、IPE）的上傳與刪除。 */
 (() => {
   'use strict';
 
   let pendingTemplateType = '';
 
   // 與後端 PGY_ASSESSMENT_TYPES 一致。
-  const TEMPLATES = {discussion: '討論紀錄表', dops: '實作評核 DOPS', mini_cex: '實作評核 mini-CEX'};
+  const TEMPLATES = {discussion: '討論紀錄表', dops: '實作評核 DOPS', mini_cex: '實作評核 mini-CEX', ipe: '跨領域評核 IPE'};
 
   async function renderTemplates() {
     const box = document.getElementById('admin-pgy-template-list');

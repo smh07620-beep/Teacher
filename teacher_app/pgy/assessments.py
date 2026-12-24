@@ -11,6 +11,7 @@ PGY_ASSESSMENT_TYPES = {
     "discussion": "PGY 學員教學與討論紀錄表",
     "dops": "DOPS 直接觀察操作技能評量",
     "mini_cex": "MINI-CEX 臨床能力評估",
+    "ipe": "跨領域團隊合作照護訓練紀錄（IPE）",
 }
 
 

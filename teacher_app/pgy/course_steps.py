@@ -1,14 +1,15 @@
 """PGY 課程頁的考試後步驟（2026-12 改版）。
 
 順序：讀教材 → 考試 → ③ 討論紀錄（學員寫、臨床教師回饋與給分）
-→ ④ 實作評核（DOPS／mini-CEX，臨床教師逐項 1～5 分）→ ⑤ 學員「我已閱讀，確認」。
+→ ④ 實作評核（DOPS／mini-CEX，臨床教師逐項 1～5 分）
+→ 跨領域評核（IPE：學員寫參與過程與心得，臨床教師依 30/30/20/20 權重評分）→ ⑤ 學員「我已閱讀，確認」。
 
 * 80 分及格（評核以平均分 / 5 × 100 換算）；關鍵項目（身分確認、安全類）低於 3 分一律不通過。
 * 未達標：臨床教師按「安排重評」→ 產生新一次紀錄；舊紀錄保留（superseded）並一起輸出。
 * 品管醫檢師、主任、副主任不在網站上簽，這裡不做他們的步驟。
 
 API
-  POST /api/pgy/course/<course_id>/discussion        學員送出討論內容與心得
+  POST /api/pgy/course/<course_id>/discussion        學員送出討論內容與心得（body.kind=ipe 為跨領域心得）
   POST /api/pgy/course/<course_id>/discussion-draft  學員打字時自動暫存（未送出）
   GET  /api/pgy/course-records/pending                臨床教師待評核清單
   GET  /api/pgy/course-records/context                評核時的參考：考試答錯題、歷次評核
@@ -28,16 +29,22 @@ from flask import jsonify, request
 from teacher_app.common import db as common_db
 from teacher_app.common import bulk, scope
 from teacher_app.common.auth import has_role
+from teacher_app.courses.repository import PGY_STEP_KINDS as STEP_KINDS
 from teacher_app.pgy import record_photos
 
 PASSING_SCORE = 80
-STEP_KINDS = ("discussion", "dops", "mini_cex")
-STEP_LABELS = {"discussion": "討論紀錄", "dops": "實作評核（DOPS）", "mini_cex": "實作評核（mini-CEX）"}
+# 先由學員寫、再由臨床教師評的步驟。同一時間只會停在其中一步，所以共用一份暫存。
+WRITE_KINDS = ("discussion", "ipe")
+WRITE_WHAT = {"discussion": "討論內容與心得", "ipe": "跨領域參與過程與心得反思"}
+STEP_LABELS = {"discussion": "討論紀錄", "dops": "實作評核（DOPS）", "mini_cex": "實作評核（mini-CEX）", "ipe": "跨領域評核（IPE）"}
 RATING_ITEMS = {
     "discussion": [],
     "dops": ["操作前準備與身分確認", "技術步驟與熟練度", "安全與感染管制", "檢體／設備品質管理", "溝通與專業態度", "整體操作能力"],
     "mini_cex": ["臨床任務與準備", "專業知識與判斷", "溝通與說明", "病人安全與專業態度", "整體臨床能力"],
+    "ipe": ["跨領域溝通", "專業臨床應用", "心得反思", "學習態度與團隊合作"],
 }
+# 各項占總分的比重；沒列出的類別每項相同。IPE 依院內量化評分表 30/30/20/20。
+RATING_WEIGHTS = {"ipe": [30, 30, 20, 20]}
 # 關鍵項目：總分達標也不能低於 3 分（病人身分確認、安全與感染管制）。
 CRITICAL_ITEMS = {
     "dops": ("操作前準備與身分確認", "安全與感染管制"),
@@ -45,6 +52,7 @@ CRITICAL_ITEMS = {
 }
 CRITICAL_MIN_RATING = 3
 RATING_HINTS = {1: "明顯不足，需重新學習", 2: "需要大量協助", 3: "需要部分提醒", 4: "可獨立完成", 5: "熟練，可指導他人"}
+IPE_HINTS = {1: "明顯不足", 2: "需要加強", 3: "尚可", 4: "良好", 5: "優良"}
 # 教學管理者與系統管理者不能代替臨床教師評核（AGENTS.md）。
 TEACHER_ROLES = ("clinical_teacher", "group_leader")
 
@@ -213,15 +221,15 @@ def learner_steps(course: Mapping[str, Any], learner: str, *, exam_passed: bool)
         if not earlier_done:
             state.update(done=False, waiting=True, detail="前面的步驟完成後才會開始")
         elif record is None:
-            if step == "discussion":
+            if step in WRITE_KINDS:
                 # 重評時 history 有舊紀錄：請學員重寫，並帶出還沒送出的草稿。
                 state.update(done=False, action="write", draft="" if bulk.active() else discussion_draft(str(course["id"]), learner),
-                             detail="請依老師回饋重寫討論內容與心得" if history else "寫下這次的討論內容與心得，送給臨床教師回饋")
+                             detail=("請依老師回饋重寫" if history else "寫下") + WRITE_WHAT[step] + ("" if history else "，送給臨床教師評核"))
             else:
                 # 考試通過後自動進入臨床教師的待評核清單。
                 state.update(done=False, waiting=True, detail="等臨床教師實作評核")
         elif record["status"] == "waiting_teacher":
-            state.update(done=False, waiting=True, detail="已送出，等臨床教師評核" if step == "discussion" else "等臨床教師實作評核")
+            state.update(done=False, waiting=True, detail="已送出，等臨床教師評核" if step in WRITE_KINDS else "等臨床教師實作評核")
         elif record["status"] == "needs_confirm":
             if record["passed"]:
                 state.update(done=False, action="confirm", detail=f"{record['score']} 分・請確認評核結果")
@@ -277,30 +285,41 @@ def _exam_passed(user_like: Mapping[str, Any], course_id: str) -> bool:
     return all(s.get("done") for s in materials) and all(s.get("done") for s in exams)
 
 
-def submit_discussion(user, course_id: str, text: str) -> dict:
+def _write_step(course: Mapping[str, Any], step: str) -> str:
+    step = str(step or "discussion")
+    if step not in WRITE_KINDS or step not in (course.get("pgySteps") or []):
+        raise StepError(f"這門課沒有{STEP_LABELS.get(step, '這個')}步驟。")
+    return step
+
+
+def submit_text(user, course_id: str, text: str, step: str = "discussion") -> dict:
+    """The learner's own writing: discussion record or IPE reflection."""
     course = _course(course_id)
-    if "discussion" not in (course.get("pgySteps") or []):
-        raise StepError("這門課沒有討論紀錄步驟。")
+    step = _write_step(course, step)
     text = str(text or "").strip()
     if len(text) < 10:
-        raise StepError("請至少寫 10 個字的討論內容與心得。")
+        raise StepError(f"請至少寫 10 個字的{WRITE_WHAT[step]}。")
     learner = _username(user)
     if not _exam_passed(user, course_id):
         raise StepError("請先讀完教材並通過考試。")
     records = records_for(course_id, learner)
-    record = current(records, "discussion")
+    record = current(records, step)
+    if record is None:
+        state = next(s for s in learner_steps(course, learner, exam_passed=True) if s["kind"] == step)
+        if state.get("action") != "write":
+            raise StepError("請先完成前面的步驟。", 409)
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         if record and record["status"] == "waiting_teacher":
             conn.execute(f"UPDATE pgy_course_records SET learner_text={ph} WHERE id={ph}", (text[:8000], record["id"]))
             return {"ok": True, "id": record["id"]}
         if record:
-            raise StepError("這次討論紀錄已評核，如需重寫請臨床教師安排重評。", 409)
-        new_id = _insert(conn, kind, course_id=course_id, learner=learner, step="discussion",
-                         attempt=max((r["attempt"] for r in records if r["kind"] == "discussion"), default=0) + 1,
+            raise StepError(f"這次{STEP_LABELS[step]}已評核，如需重寫請臨床教師安排重評。", 409)
+        new_id = _insert(conn, kind, course_id=course_id, learner=learner, step=step,
+                         attempt=max((r["attempt"] for r in records if r["kind"] == step), default=0) + 1,
                          status="waiting_teacher", text=text[:8000])
         conn.execute(f"DELETE FROM pgy_discussion_drafts WHERE course_id={ph} AND learner_username={ph}", (course_id, learner))
-    _audit(user, "pgy.course_record.discussion_submit", new_id, course, {"learner": learner})
+    _audit(user, f"pgy.course_record.{step}_submit", new_id, course, {"learner": learner})
     return {"ok": True, "id": new_id}
 
 
@@ -316,18 +335,17 @@ def discussion_draft(course_id: str, learner: str) -> str:
     return str((row or {}).get("draft_text") or "")
 
 
-def save_discussion_draft(user, course_id: str, text: str) -> dict:
+def save_discussion_draft(user, course_id: str, text: str, step: str = "discussion") -> dict:
     """Autosave of the learner's own unsent text; it never creates a record."""
     from teacher_app.learning import access as learning_access
 
     course = _course(course_id)
-    if "discussion" not in (course.get("pgySteps") or []):
-        raise StepError("這門課沒有討論紀錄步驟。")
+    step = _write_step(course, step)
     if not learning_access.student_may_see_course(user, course_id, learner_view=True):
         raise StepError("這門課沒有指派給你。", 403)
     learner = _username(user)
-    if current(records_for(course_id, learner), "discussion"):
-        raise StepError("這次討論紀錄已送出。", 409)
+    if current(records_for(course_id, learner), step):
+        raise StepError(f"這次{STEP_LABELS[step]}已送出。", 409)
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         conn.execute(
@@ -391,7 +409,7 @@ def _pending_for_teacher(user) -> list[dict]:
             for step in learner_steps(course, username, exam_passed=True):
                 record = step.get("record")
                 needs = None
-                if step["kind"] != "discussion" and record is None and step.get("waiting") and step.get("detail") == "等臨床教師實作評核":
+                if step["kind"] not in WRITE_KINDS and record is None and step.get("waiting") and step.get("detail") == "等臨床教師實作評核":
                     needs = "evaluate"
                 elif record and record["status"] == "waiting_teacher":
                     needs = "evaluate"
@@ -402,7 +420,8 @@ def _pending_for_teacher(user) -> list[dict]:
                         "courseId": cid, "courseTitle": course.get("title") or "", "group": course.get("group"),
                         "learner": username, "learnerName": learner.get("name") or username, "empId": learner.get("empId") or "",
                         "kind": step["kind"], "label": step["title"], "needs": needs, "record": record,
-                        "items": RATING_ITEMS[step["kind"]], "criticalItems": list(CRITICAL_ITEMS.get(step["kind"], ())),
+                        "items": RATING_ITEMS[step["kind"]], "weights": RATING_WEIGHTS.get(step["kind"], []),
+                        "ratingHints": IPE_HINTS if step["kind"] == "ipe" else RATING_HINTS, "criticalItems": list(CRITICAL_ITEMS.get(step["kind"], ())),
                         "failReason": fail_reason(record) if needs == "reassess" else "",
                     })
     return items
@@ -423,7 +442,7 @@ def learner_todos(user) -> list[dict]:
         step = next((s for s in page.get("steps", []) if s.get("action") in ("write", "confirm")), None)
         if step:
             items.append({"courseId": course_id, "title": page["title"], "group": page["group"], "area": page["area"],
-                          "action": step["action"], "stepTitle": step["title"], "detail": step["detail"],
+                          "action": step["action"], "kind": step["kind"], "stepTitle": step["title"], "detail": step["detail"],
                           "recordId": step.get("recordId") or "", "dueAt": page.get("endDate") or "", "overdue": bool(page.get("overdue"))})
     return items
 
@@ -477,6 +496,7 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
         raise StepError("不能評核自己。", 403)
     feedback = str(feedback or "").strip()[:4000]
     items = RATING_ITEMS[step]
+    weights = RATING_WEIGHTS.get(step) or [100 / len(items)] * len(items) if items else []
     clean_ratings: list[dict] = []
     if items:
         if not isinstance(ratings, list) or len(ratings) != len(items):
@@ -488,8 +508,9 @@ def evaluate(user, *, course_id: str, learner: str, step: str, record_id: str = 
                 value = 0
             if value not in RATING_HINTS:
                 raise StepError(f"第 {index + 1} 項「{name}」尚未評分。")
-            clean_ratings.append({"item": name, "rating": value})
-        final = sum(r["rating"] for r in clean_ratings) / len(clean_ratings) / 5 * 100
+            clean_ratings.append({"item": name, "rating": value, **({"weight": weights[index]} if step in RATING_WEIGHTS else {})})
+        # 80 分剛好及格：先四捨五入去掉浮點誤差再比較。
+        final = round(sum(r["rating"] * w for r, w in zip(clean_ratings, weights)) / 5, 6)
     else:
         try:
             final = float(score)
@@ -525,8 +546,8 @@ def _write_evaluation(user, *, course_id, learner, step, record, ratings, final,
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         if record is None:
-            if step == "discussion":
-                raise StepError("學員還沒送出討論紀錄。")
+            if step in WRITE_KINDS:
+                raise StepError(f"學員還沒送出{WRITE_WHAT[step]}。")
             record_id = _insert(conn, kind, course_id=course_id, learner=learner, step=step, attempt=1, status="waiting_teacher")
         else:
             if record["courseId"] != course_id or record["learner"] != learner or record["kind"] != step:
@@ -569,9 +590,9 @@ def reassess(user, record_id: str) -> dict:
     with common_db.transaction() as (conn, kind):
         ph = common_db.placeholder(kind)
         conn.execute(f"UPDATE pgy_course_records SET superseded=1 WHERE id={ph}", (record_id,))
-        # 討論紀錄重評由學員重寫；實作評核直接回到臨床教師待評核清單。
+        # 討論紀錄與跨領域心得重評由學員重寫；實作評核直接回到臨床教師待評核清單。
         new_id = None
-        if record["kind"] != "discussion":
+        if record["kind"] not in WRITE_KINDS:
             new_id = _insert(conn, kind, course_id=record["courseId"], learner=record["learner"], step=record["kind"],
                              attempt=record["attempt"] + 1, status="waiting_teacher")
     _audit(user, "pgy.course_record.reassess", record_id, course, {"newId": new_id, "learner": record["learner"]})
@@ -599,10 +620,12 @@ def register_course_step_routes(app):
         return view
 
     def discussion(user, course_id):
-        return submit_discussion(user, str(course_id), (request.get_json(silent=True) or {}).get("text", ""))
+        body = request.get_json(silent=True) or {}
+        return submit_text(user, str(course_id), body.get("text", ""), body.get("kind"))
 
     def discussion_draft_save(user, course_id):
-        return save_discussion_draft(user, str(course_id), (request.get_json(silent=True) or {}).get("text", ""))
+        body = request.get_json(silent=True) or {}
+        return save_discussion_draft(user, str(course_id), body.get("text", ""), body.get("kind"))
 
     def pending(user):
         return {"items": pending_for_teacher(user), "ratingHints": RATING_HINTS, "passingScore": PASSING_SCORE,

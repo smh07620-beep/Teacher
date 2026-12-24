@@ -221,7 +221,7 @@ def update_lifecycle(
             )
     return get_course(course_id)
 
-PGY_STEP_KINDS = ("discussion", "dops", "mini_cex")
+PGY_STEP_KINDS = ("discussion", "dops", "mini_cex", "ipe")
 
 
 def set_pgy_steps(course_id: str, steps: list[str]) -> None:

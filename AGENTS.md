@@ -34,7 +34,7 @@ Do not silently map `system_admin` to clinical signing privileges.
 Authorization must consider both role and scope. Recommended canonical scopes:
 
 - student: `self`
-- clinical_teacher: `assigned_students`
+- clinical_teacher: `group`
 - group_leader: `group`
 - education_admin: `organization`
 - system_admin: `system`
@@ -47,7 +47,7 @@ A role alone must never grant access to every learner in the system.
 | Role | View | Create / modify | Sign / approve |
 |---|---|---|---|
 | student | Own assigned materials, exams, progress, evaluation results | Own answers, evidence, reflections, feedback | No |
-| clinical_teacher | Assigned group and assigned trainees | Evaluation drafts, grading, teacher feedback | May sign only assigned trainees |
+| clinical_teacher | Own group | Evaluation, exam grading, teacher feedback (own group) | May sign only trainees of the own group; never themselves |
 | group_leader | All trainees and teacher records in own group | Group materials, question bank, course scheduling, permitted group records | May countersign / review group records |
 | education_admin | Cross-group teaching data and progress | Accounts, assignments, courses, evaluation templates | May perform final administrative confirmation |
 | system_admin | System settings, accounts, permissions, audit records | Roles, permissions, service and system configuration | Must NOT replace a clinical teacher or sign professional clinical evaluations |
@@ -60,7 +60,7 @@ A role alone must never grant access to every learner in the system.
 3. `system_admin` may administer the system but cannot create, edit, or sign a clinical professional evaluation as the evaluator.
 4. `auditor` is strictly read-only.
 5. A student cannot read or modify another student's answers, evidence, reflection, progress, or evaluations.
-6. A clinical teacher can access only explicitly assigned trainees unless an additional group-level permission is present.
+6. A clinical teacher is limited to the own group, the same evaluation and grading scope as the group leader (hospital decision 2026-12-24). Nobody evaluates or grades themselves.
 7. A group leader is limited to the leader's group.
 8. An education administrator may coordinate across groups but must not impersonate the clinical evaluator.
 9. Signed/finalized evaluation data must not be silently overwritten. Corrections must use an explicit return/correction workflow and preserve the previous version.
@@ -72,7 +72,8 @@ A role alone must never grant access to every learner in the system.
 
 > 2026-12-22：下方逐人指派／簽核狀態流程的舊程式已移除，由課程評核步驟（`teacher_app/pgy/course_steps.py`：
 > 學員送出 → 教師評核 → 學員確認，未達標另開一次重評）取代。教師的評核範圍是「自己組別的課程」。
-> 逐人指派資料已不存在，因此預設的臨床教師**不能**批改申論題考卷（維持安全規則第 6 條）；由組長批改。
+> 2026-12-24 起，臨床教師與組長批改申論題的範圍相同（自己組別），任何人都不能批改自己的考卷。
+> 跨領域評核（IPE）：學員先寫參與過程與心得，教師依 30/30/20/20 權重評分。
 > 舊資料表保留不刪，不可在程式中 DROP。
 
 Use this state model unless existing data requires a compatible extension:
@@ -125,8 +126,8 @@ Add or update tests for at least these cases:
 
 - student cannot read another student's data
 - student cannot call admin/write/sign endpoints
-- clinical teacher can access assigned trainee and cannot access unassigned trainee
-- clinical teacher can sign assigned trainee evaluation
+- clinical teacher can access own-group trainee and cannot access another group
+- clinical teacher can sign own-group trainee evaluation
 - group leader cannot operate outside own group
 - education admin can manage cross-group teaching configuration but cannot impersonate clinical evaluator
 - system admin can manage accounts/roles but cannot perform clinical evaluation signing
@@ -156,4 +157,4 @@ Add or update tests for at least these cases:
 
 ## 2026-12 改版用詞（全站一致）
 
-教材（要讀／看的）、考試（線上作答；不再用考卷）、實作評核（DOPS、mini-CEX）、討論紀錄、課程。狀態色：完成＝綠、進行中＝藍、等別人處理＝灰、逾期／未通過＝紅；區域色只用在頂部色帶（PGY 紫、院內綠）。
+教材（要讀／看的）、考試（線上作答；不再用考卷）、實作評核（DOPS、mini-CEX）、跨領域評核（IPE）、討論紀錄、課程。狀態色：完成＝綠、進行中＝藍、等別人處理＝灰、逾期／未通過＝紅；區域色只用在頂部色帶（PGY 紫、院內綠）。

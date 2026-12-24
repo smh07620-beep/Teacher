@@ -1,6 +1,6 @@
 /* 評核簽章（2026-12 改版）——這一頁的唯一擁有者。
  * 網址：/evaluate
- * 臨床教師的待評核清單：討論紀錄（給分＋回饋）、DOPS／mini-CEX（逐項 1～5 分），
+ * 臨床教師的待評核清單：討論紀錄（給分＋回饋）、DOPS／mini-CEX／IPE（逐項 1～5 分），
  * 未達 80 分的紀錄可「安排重評」。手機版：清單卡片 → 單張評核；電腦版：左清單、右評核表。
  * 送出後自動跳下一位。學員在課程頁按「我已閱讀，確認」即為學員簽章。
  */
@@ -44,9 +44,9 @@
       </button></li>`;
   }
 
-  function ratingRow(name, index, critical) {
+  function ratingRow(name, index, critical, weight) {
     const options = [1, 2, 3, 4, 5].map(value => `<label class="ev-rate"><input type="radio" name="r${index}" value="${value}" required><span>${value}</span></label>`).join('');
-    return `<fieldset class="ev-row"><legend>${index + 1}. ${esc(name)}${critical ? ` <span class="ui-status ui-status-late">關鍵項目</span>` : ''}</legend><div class="ev-rates">${options}</div><span class="ui-small ui-muted" data-ev-hint="${index}">請點 1～5 分</span></fieldset>`;
+    return `<fieldset class="ev-row"><legend>${index + 1}. ${esc(name)}${weight ? `（占 ${esc(weight)}%）` : ''}${critical ? ` <span class="ui-status ui-status-late">關鍵項目</span>` : ''}</legend><div class="ev-rates">${options}</div><span class="ui-small ui-muted" data-ev-hint="${index}">請點 1～5 分</span></fieldset>`;
   }
 
   function form(item) {
@@ -57,14 +57,14 @@
           <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
           <p>上次 ${esc(item.failReason || `${record.score} 分，未達標`)}。</p>
           ${record.teacherFeedback ? `<p class="ui-small"><b>當時回饋：</b>${esc(record.teacherFeedback)}</p>` : ''}
-          <p class="ui-small ui-muted">安排重評會產生新的一次評核；這次不合格的紀錄會保留，輸出時一起列出。${item.kind === 'discussion' ? '討論紀錄會請學員重寫。' : ''}</p>
+          <p class="ui-small ui-muted">安排重評會產生新的一次評核；這次不合格的紀錄會保留，輸出時一起列出。${item.kind === 'discussion' || item.kind === 'ipe' ? '會請學員重寫。' : ''}</p>
           <button class="ui-btn ui-btn-primary" type="button" data-ev-reassess="${esc(record.id)}">安排重評</button>
         </section>`;
     }
     const body = item.kind === 'discussion'
       ? `<div class="ev-learner"><b>學員寫的討論內容與心得</b><p>${esc(record.learnerText || '')}</p></div>
          <label class="ev-field">成績（0～100，${state.passing} 分及格）<input name="score" type="number" min="0" max="100" required inputmode="numeric"></label>`
-      : ((item.criticalItems || []).length ? `<p class="ui-small ui-muted">標「關鍵項目」的低於 ${state.criticalMin} 分，總分再高也不通過。</p>` : '') + item.items.map((name, index) => ratingRow(name, index, (item.criticalItems || []).includes(name))).join('') + `<p class="ui-small" data-ev-total>總分：— </p>`;
+      : (item.kind === 'ipe' ? `<div class="ev-learner"><b>學員寫的參與過程與心得反思</b><p>${esc(record.learnerText || '')}</p></div>` : '') + ((item.criticalItems || []).length ? `<p class="ui-small ui-muted">標「關鍵項目」的低於 ${state.criticalMin} 分，總分再高也不通過。</p>` : '') + item.items.map((name, index) => ratingRow(name, index, (item.criticalItems || []).includes(name), (item.weights || [])[index])).join('') + `<p class="ui-small" data-ev-total>總分：— </p>`;
     return `<form class="ui-card ui-stack" data-ev-form>
         <h2>${esc(item.learnerName)}・${esc(item.label)}</h2>
         <p class="ui-small ui-muted">${esc(item.empId)}・${esc(item.courseTitle)}${record.attempt > 1 ? `・第 ${esc(record.attempt)} 次評核` : ''}</p>
@@ -131,11 +131,11 @@
     item.items.forEach((_name, index) => {
       const picked = formEl.querySelector(`input[name="r${index}"]:checked`);
       const hint = formEl.querySelector(`[data-ev-hint="${index}"]`);
-      if (picked) { sum += Number(picked.value); count += 1; if (hint) hint.textContent = state.hints[picked.value] || ''; }
+      if (picked) { sum += Number(picked.value) * ((item.weights || [])[index] || 100 / item.items.length); count += 1; if (hint) hint.textContent = (item.ratingHints || state.hints)[picked.value] || ''; }
     });
     const total = formEl.querySelector('[data-ev-total]');
     if (total && count === item.items.length) {
-      const score = Math.round(sum / count / 5 * 100);
+      const score = Math.round(sum / 5);
       const weak = item.items.filter((name, index) => (item.criticalItems || []).includes(name) && Number(formEl.querySelector(`input[name="r${index}"]:checked`).value) < state.criticalMin);
       const verdict = score < state.passing ? `未達 ${state.passing} 分` : (weak.length ? `不通過，關鍵項目「${weak.join('、')}」低於 ${state.criticalMin} 分` : '達標');
       total.textContent = `總分：${score} 分・${verdict}`;

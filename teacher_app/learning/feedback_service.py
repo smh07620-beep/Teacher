@@ -11,7 +11,7 @@ from teacher_app.learning import access as learning_access
 from teacher_app.learning import feedback_repository
 
 
-SUMMARY_ROLES = ("group_leader", "education_admin", "system_admin")
+SUMMARY_ROLES = ("clinical_teacher", "group_leader", "education_admin", "system_admin")
 
 
 def _fail(code: str, message: str, status: int) -> ApiError:

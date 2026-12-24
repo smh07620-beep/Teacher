@@ -312,6 +312,8 @@ def course_page(user: Mapping[str, Any], course_id: str, *, include_pgy: bool = 
 
 def passport_page(user: Mapping[str, Any]) -> dict:
     """PGY 訓練護照：只用來看。每個要項旁「前往 →」回課程頁做事。"""
+    from teacher_app.courses.repository import PGY_STEP_KINDS
+
     items = []
     for group in GROUP_LABELS:
         for course in _visible_courses(user, "pgy", group):
@@ -323,7 +325,7 @@ def passport_page(user: Mapping[str, Any]) -> dict:
             if not data:
                 continue
             exams = [s for s in data["steps"] if s["kind"] == "exam"]
-            evaluations = [s for s in data["steps"] if s["kind"] in ("discussion", "dops", "mini_cex")]
+            evaluations = [s for s in data["steps"] if s["kind"] in PGY_STEP_KINDS]
             items.append({
                 "id": course_id,
                 "title": data["title"],

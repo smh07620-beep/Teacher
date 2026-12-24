@@ -76,7 +76,7 @@
     {words: ['說明', '導覽', '怎麼用', '教學'], label: '操作說明・重看導覽', go: d => d.help},
     {words: ['建立課程', '新增課程', '開課', '上傳', '教材'], label: '在本組建立課程', go: d => d.createCourse, when: isTeacher},
     {words: ['管理課程', '編輯課程', '題庫', '出題', '考試'], label: '管理本組課程與教材', go: d => d.manageCourses, when: isTeacher},
-    {words: ['評核', '簽章', 'dops', 'mini-cex', 'cex', '討論紀錄'], label: '評核簽章', go: d => d.signing, when: isTeacher},
+    {words: ['評核', '簽章', 'dops', 'mini-cex', 'cex', 'ipe', '跨領域', '討論紀錄'], label: '評核簽章', go: d => d.signing, when: isTeacher},
     {words: ['公告', '發公告', '通知大家'], label: '公告', go: d => d.announcements, when: () => can('announcement.manage', 'system.manage')},
     {words: ['學員進度', '輸出', '匯出', '列印', 'word', 'qp15', '考核表'], label: '學員進度與輸出', go: d => d.progress, when: isTeacher},
     {words: ['計畫表', '訓練計畫', '年度計畫'], label: '訓練計畫', go: d => d.plans, when: isPlanAdmin},

@@ -2,6 +2,7 @@
  * 網址：/progress?area=pgy&group=grpBio
  * 一張格狀大表：一列一位學員、一欄一門課；格子用全站狀態色。
  * 「只看有問題的」篩選；點格子看卡在哪一步；點姓名看個人訓練護照；
+ * 「評鑑資料打包」選年度或起訖日，下載總表＋訓練計畫＋評核表；
  * 上方「下載這張表（Excel）」；Word 表單輸出先連到成績管理的既有輸出。
  */
 (function () {
@@ -10,7 +11,7 @@
   const main = document.getElementById('main');
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const params = new URLSearchParams(location.search);
-  const state = {area: params.get('area') === 'internal' ? 'internal' : 'pgy', group: params.get('group') || 'grpBio', onlyProblems: false, data: null, detail: null, passport: null};
+  const state = {area: params.get('area') === 'internal' ? 'internal' : 'pgy', group: params.get('group') || 'grpBio', onlyProblems: false, data: null, detail: null, passport: null, pack: null};
   const STATUS_CLASS = {done: 'ui-status-done', doing: 'ui-status-doing', waiting: 'ui-status-wait', failed: 'ui-status-late', late: 'ui-status-late', new: 'ui-status-new'};
   const query = () => `area=${encodeURIComponent(state.area)}&group=${encodeURIComponent(state.group)}`;
 
@@ -21,7 +22,7 @@
   }
 
   // 球在老師手上（討論紀錄／實作評核等評分或安排重評）時提醒老師，其他情況提醒學員。
-  const toTeacher = value => value.stuckWaiting && ['discussion', 'dops', 'mini_cex'].includes(value.stuckKind);
+  const toTeacher = value => value.stuckWaiting && ['discussion', 'dops', 'mini_cex', 'ipe'].includes(value.stuckKind);
 
   function detailPanel() {
     const d = state.detail;
@@ -52,6 +53,24 @@
       <button class="ui-btn" type="button" data-pr-close>關閉</button></div></section>`;
   }
 
+  // 評鑑資料打包：選年度會帶入整年；訓練年度跨年時可自己改日期。
+  function packPanel() {
+    const p = state.pack;
+    if (!p) return '';
+    const now = new Date().getFullYear();
+    const years = [0, 1, 2, 3, 4].map(n => now - n);
+    return `<form class="ui-card ui-stack" data-pr-pack-form><h2>評鑑資料打包</h2>
+        <p class="ui-small ui-muted">會下載一個壓縮檔：總表（完成率、成績、評核、未通過與補訓）${state.area === 'pgy' ? '、訓練計畫、期間內每一份評核表' : ''}。目前選的是「${esc(state.data.groupLabel)}」${state.area === 'pgy' ? 'PGY' : '院內'}。</p>
+        <div class="pr-tools">
+          <label class="ui-small">年度 <select data-pr-pack-year>${years.map(y => `<option value="${y}" ${String(y) === p.year ? 'selected' : ''}>${y}（民國 ${y - 1911}）</option>`).join('')}</select></label>
+          <label class="ui-small">從 <input type="date" name="from" required value="${esc(p.from)}"></label>
+          <label class="ui-small">到 <input type="date" name="to" required value="${esc(p.to)}"></label>
+          <button class="ui-btn ui-btn-primary" type="submit" ${p.busy ? 'disabled' : ''}>${p.busy ? '整理中…' : '下載壓縮檔'}</button>
+          <button class="ui-btn" type="button" data-pr-pack-close>關閉</button>
+        </div>
+        <p class="ui-small" role="status">${esc(p.message || '')}</p></form>`;
+  }
+
   function render() {
     const data = state.data;
     const rows = data.rows.filter(row => !state.onlyProblems || row.problem);
@@ -62,7 +81,7 @@
     const exportUrl = window.AppWorkspaceRoutes && window.AppWorkspaceRoutes.url ? window.AppWorkspaceRoutes.url('results', {area: state.area, group: state.group}) : `/system?area=${encodeURIComponent(state.area)}&group=${encodeURIComponent(state.group)}&admin=1&workspace=results`;
     const table = rows.length
       ? `<div class="pr-scroll"><table class="pr-table">
-          <thead><tr><th scope="col">學員</th><th scope="col">完成</th>${data.courses.map(c => `<th scope="col">${esc(c.title)}</th>`).join('')}</tr></thead>
+          <thead><tr><th scope="col">學員</th><th scope="col">完成</th>${data.courses.map(c => `<th scope="col">${esc(c.title)}${c.feedback ? `<span class="ui-small ui-muted pr-feedback">回饋 ${esc(c.feedback.average)}／5（${esc(c.feedback.count)} 份）</span>` : ''}</th>`).join('')}</tr></thead>
           <tbody>${rows.map(row => `<tr><th scope="row"><button type="button" class="pr-name" data-pr-learner="${esc(row.username)}">${esc(row.name)}</button><span class="ui-small ui-muted">${esc(row.empId)}</span></th>
             <td>${row.done}/${row.total}</td>${data.courses.map(course => cell(row, course)).join('')}</tr>`).join('')}</tbody>
         </table></div>`
@@ -73,11 +92,12 @@
             <label class="ui-small"><input type="checkbox" data-pr-problems ${state.onlyProblems ? 'checked' : ''}> 只看有問題的</label>
             <a class="ui-btn" href="/api/progress/grid.csv?${query()}">下載這張表（Excel）</a>
             <a class="ui-btn" href="/api/progress/group-export.zip?${query()}${state.onlyProblems ? '&problems=1' : ''}">匯出全部評核表（篩選中）</a>
+            <button class="ui-btn" type="button" data-pr-pack>評鑑資料打包</button>
             <a class="ui-btn" href="${esc(exportUrl)}">Word 表單輸出</a>
           </div>
           <p class="ui-small ui-muted">點格子看卡在哪一步；點姓名看個人訓練護照。逾期只依課程指派時設定的完成期限。</p>
         </section>
-        ${passportPanel()}${detailPanel()}${table}
+        ${packPanel()}${passportPanel()}${detailPanel()}${table}
       </div>`;
     if (window.UiShell) window.UiShell.setPlace({area: state.area, crumbs: [['首頁', '/'], ['學員進度']]});
   }
@@ -105,13 +125,41 @@
     }
   }
 
+  const wholeYear = year => ({year: String(year), from: `${year}-01-01`, to: `${year}-12-31`});
+  main.addEventListener('submit', async event => {
+    const form = event.target.closest('[data-pr-pack-form]');
+    if (!form) return;
+    event.preventDefault();
+    const p = state.pack;
+    Object.assign(p, {from: form.elements.from.value, to: form.elements.to.value, busy: true, message: '正在整理資料，評核表多的時候要等一下，請不要關閉頁面。'});
+    render();
+    try {
+      const response = await fetch(`/api/progress/review-package.zip?${query()}&from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}`, {credentials: 'same-origin'});
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || '打包失敗，請再試一次');
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${state.data.groupLabel}_${state.area === 'pgy' ? 'PGY' : '院內'}_評鑑資料_${p.from}_${p.to}.zip`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      p.message = '已下載，請到瀏覽器的下載項目開啟。';
+    } catch (error) { p.message = error.message; }
+    p.busy = false;
+    if (state.pack === p) render();
+  });
+
   main.addEventListener('change', event => {
+    if (event.target.matches('[data-pr-pack-year]')) { Object.assign(state.pack, wholeYear(event.target.value), {message: ''}); render(); }
     if (event.target.matches('[data-pr-problems]')) { state.onlyProblems = event.target.checked; render(); }
     if (event.target.matches('[data-pr-group]')) { state.group = event.target.value; load(); }
     if (event.target.matches('[data-pr-area]')) { state.area = event.target.value; load(); }
   });
 
   main.addEventListener('click', async event => {
+    if (event.target.closest('[data-pr-pack]')) { state.pack = state.pack ? null : wholeYear(new Date().getFullYear()); render(); return; }
+    if (event.target.closest('[data-pr-pack-close]')) { state.pack = null; render(); return; }
     const cellButton = event.target.closest('[data-pr-cell]');
     if (cellButton) {
       const [username, courseId] = cellButton.dataset.prCell.split('|');

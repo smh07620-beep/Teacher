@@ -205,6 +205,8 @@ def _register_production(app: Flask) -> Flask:
     app = register_course_step_routes(app)
     from teacher_app.learning.progress_grid import register_progress_grid_routes
     app = register_progress_grid_routes(app)
+    from teacher_app.learning.review_package import register_review_package_routes
+    app = register_review_package_routes(app)
     from teacher_app.pgy.training_plan import register_training_plan_routes
     app = register_training_plan_routes(app)
     from teacher_app.admin.console import register_admin_console

@@ -367,7 +367,7 @@ def _learner_pgy_items(user: Mapping[str, Any]) -> list[dict[str, Any]]:
         "overdue": step["overdue"],
         "detail": step["detail"],
         "action": "course",
-        "actionLabel": "填討論紀錄" if step["action"] == "write" else "確認評核結果",
+        "actionLabel": ("填跨領域心得" if step["kind"] == "ipe" else "填討論紀錄") if step["action"] == "write" else "確認評核結果",
         "target": "course",
     } for step in steps]
 
