@@ -13,3 +13,5 @@ sentry-sdk[flask]>=2.0,<3.0
 # Optional: Brotli response compression (falls back to gzip when missing)
 brotli>=1.1,<2
 python-docx==1.2.0
+# 評鑑資料打包的 Excel 總表（只在匯出時載入）
+openpyxl==3.1.5

@@ -18,6 +18,7 @@ ASSESSMENT_TYPES = (
     ("discussion", "討論紀錄"),
     ("dops", "DOPS"),
     ("mini_cex", "MINI-CEX"),
+    ("ipe", "跨領域 IPE"),
 )
 ASSESSMENT_KEYS = {key for key, _label in ASSESSMENT_TYPES}
 

@@ -1,10 +1,11 @@
 """PGY 討論紀錄／實作評核的 Word 輸出（2026-12 改版）。
 
-* 有上傳該類 Word 範本（系統管理 → PGY 評量範本：discussion／dops／mini_cex）就填入範本，不改版面；
+* 有上傳該類 Word 範本（系統管理 → PGY 評量範本：discussion／dops／mini_cex／ipe）就填入範本，不改版面；
   沒有範本時用內建的簡單表格。
 * 範本可用的欄位（大括號）：{name} {empId} {groupName} {courseTitle} {assessmentType}
   {assessmentDate} {evaluator} {evaluatorTitle} {overallScore} {passed} {attempt}
   {comments} {learnerText} {ratings} {learnerConfirmedAt} {teacherSignature}
+  {rating1}～{rating6} 第幾項的 1～5 分、{points1}～{points6} 該項換算後的得分（例如 IPE 溝通占 30，4 分＝24）
 * {teacherSignature} 會換成臨床教師在帳號設定存的簽名圖；沒有簽名就留白。
 * {photos} 會換成這次評核附的相片；範本沒放這個欄位時，匯出壓縮檔會另附相片檔，不動範本版面。
 * 品管醫檢師、主任、副主任於紙本親簽：範本上他們的欄位一律保持空白，不填任何東西。
@@ -24,6 +25,7 @@ from typing import Any, Iterable, Mapping
 
 from flask import Response, jsonify, request
 
+from teacher_app.common import bulk
 from teacher_app.common import db as common_db
 from teacher_app.common.auth import has_permission, has_role
 
@@ -52,7 +54,7 @@ def _date(value: str) -> str:
 def _account(username: str) -> dict:
     from teacher_app.auth import repository as auth_repository
 
-    return dict(auth_repository.find_user(username) or {})
+    return bulk.remember(("export_account", username), lambda: dict(auth_repository.find_user(username) or {}))
 
 
 def _result_text(record: Mapping[str, Any]) -> str:
@@ -72,8 +74,13 @@ def record_fields(record: Mapping[str, Any]) -> dict:
 
     learner = _account(record["learner"])
     teacher = _account(record.get("teacherUsername") or "")
-    course = course_repository.get_course(record["courseId"]) or {}
-    ratings = "\n".join(f"{r.get('item')}：{r.get('rating')} 分" for r in record.get("ratings") or [])
+    course = bulk.remember(("export_course", record["courseId"]), lambda: course_repository.get_course(record["courseId"]) or {})
+    rows = record.get("ratings") or []
+    ratings = "\n".join(f"{r.get('item')}{'（占 %s%%）' % r['weight'] if r.get('weight') else ''}：{r.get('rating')} 分" for r in rows)
+    numbered = {f"{field}{n}": "" for n in range(1, 7) for field in ("rating", "points")}
+    for n, r in enumerate(rows[:6], 1):
+        numbered[f"rating{n}"] = str(r.get("rating") or "")
+        numbered[f"points{n}"] = f"{int(r.get('rating') or 0) * float(r.get('weight') or 100 / len(rows)) / 5:.1f}".removesuffix(".0")
     return {
         "name": learner.get("display_name") or learner.get("name") or record["learner"],
         "empId": learner.get("emp_id") or "",
@@ -90,6 +97,7 @@ def record_fields(record: Mapping[str, Any]) -> dict:
         "learnerText": record.get("learnerText") or "",
         "ratings": ratings,
         "learnerConfirmedAt": _date(record.get("confirmedAt") or ""),
+        **numbered,
     }
 
 
@@ -163,7 +171,7 @@ def default_docx(fields: Mapping[str, str], signature: bytes | None, photos: Ite
     rows = [("學員", f"{fields['name']}（{fields['empId']}）"), ("組別", fields["groupName"]), ("教學項目", fields["courseTitle"]),
             ("日期", fields["assessmentDate"]), ("評核次別", fields["attempt"])]
     if fields["learnerText"]:
-        rows.append(("學員討論內容與心得", fields["learnerText"]))
+        rows.append(("學員討論內容與心得" if "IPE" not in fields["assessmentType"] else "學員參與過程與心得反思", fields["learnerText"]))
     if fields["ratings"]:
         rows.append(("各項評分（1～5）", fields["ratings"]))
     rows += [("總分", fields["overallScore"]), ("結果（80 分及格）", fields["passed"]), ("臨床教師意見回饋", fields["comments"]),
@@ -232,8 +240,10 @@ def _photo_files(record: Mapping[str, Any], runtime) -> list[tuple[str, bytes]]:
 
 def record_docx(record: Mapping[str, Any], runtime=None) -> tuple[str, bytes]:
     fields = record_fields(record)
-    signature = _signature_png(record.get("teacherUsername") or "")
-    template = _template_bytes(record["kind"], runtime)
+    # 一次輸出很多份時，簽名與範本各讀一次就好。
+    teacher = record.get("teacherUsername") or ""
+    signature = bulk.remember(("export_signature", teacher), lambda: [_signature_png(teacher)])[0]
+    template = bulk.remember(("export_template", record["kind"]), lambda: [_template_bytes(record["kind"], runtime)])[0]
     photos = [content for _name, content in _photo_files(record, runtime)]
     content = fill_docx(template, fields, signature, photos) if template else default_docx(fields, signature, photos)
     status = "" if record.get("passed") or not record.get("evaluatedAt") else "_未達標"

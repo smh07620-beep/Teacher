@@ -86,13 +86,13 @@ def _review_scope(conn, kind: str, reviewer_user: Mapping[str, Any], record: Map
     )
 
     # Both groups come from the server; browser-supplied fields are irrelevant.
-    # The default clinical_teacher role has no group permission, so it cannot
-    # grade written exams (AGENTS.md security rule 6).
-    if target_group == reviewer_group:
-        if "group_leader" in roles:
-            return "group"
-        if "clinical_teacher" in roles and has_permission(reviewer_user, "student.view_group"):
-            return "group_permission"
+    # Clinical teachers and group leaders have the same grading scope: their
+    # own group (hospital decision 2026-12-24), never their own exam.
+    own_emp_id = str(reviewer_user.get("empId") or reviewer_user.get("emp_id") or "").strip()
+    if own_emp_id and own_emp_id == str(record.get("empId") or record.get("emp_id") or "").strip():
+        raise RecordError("不能批改自己的考卷，請同組另一位臨床教師或組長批改", 403)
+    if target_group == reviewer_group and roles & {"group_leader", "clinical_teacher"}:
+        return "group"
     raise RecordError("此帳號不在這筆考核紀錄的批改範圍內", 403)
 
 

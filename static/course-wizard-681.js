@@ -720,12 +720,12 @@ function planPickerInner(){
 window.addEventListener('change',event=>{if(event.target?.id!=='cw681-plan-pick'||!event.target.value)return;const [si,ii]=event.target.value.split('|').map(Number);const stage=state.planItems?.stages?.[si];const item=stage?.items?.[ii];if(!item)return;const title=el('cw681-title');if(title&&!title.value.trim())title.value=item.name;const section=el('cw681-section');if(section)section.value=stage.stage;state.section=stage.stage.slice(0,100);state.pgySteps=[...(item.steps||[])];paintPreview();});
 
 // PGY：考試之後的討論紀錄與實作評核（依計畫表；老師勾選）。
-const PGY_STEP_META=[['discussion','討論紀錄','學員寫討論內容與心得，臨床教師回饋並給分'],['dops','實作評核（DOPS）','臨床教師直接觀察操作，逐項 1～5 分'],['mini_cex','實作評核（mini-CEX）','臨床教師評估臨床能力，逐項 1～5 分']];
+const PGY_STEP_META=[['discussion','討論紀錄','學員寫討論內容與心得，臨床教師回饋並給分'],['dops','實作評核（DOPS）','臨床教師直接觀察操作，逐項 1～5 分'],['mini_cex','實作評核（mini-CEX）','臨床教師評估臨床能力，逐項 1～5 分'],['ipe','跨領域評核（IPE）','學員寫參與心得，臨床教師依溝通 30%、專業 30%、反思 20%、態度 20% 評分']];
 function wizardArea(){return el('cw681-area')?.value||state.course?.area||scope().area;}
 function pgyStepsPanel(){
   if(wizardArea()!=='pgy')return '';
   if(!Array.isArray(state.pgySteps))state.pgySteps=Array.isArray(state.course?.pgySteps)&&state.course.pgySteps.length?[...state.course.pgySteps]:['discussion','dops'];
-  return `<section class="mt-4 rounded-xl border border-violet-200 bg-violet-50/40 p-3"><b class="text-sm text-violet-950">PGY：考試之後還要做</b><p class="mt-1 text-xs text-slate-600">學員通過考試後依序進行；80 分及格，最後由學員在課程頁按「我已閱讀，確認」。</p><div class="mt-2 grid gap-2 md:grid-cols-3">${PGY_STEP_META.map(([id,label,hint])=>`<label class="flex gap-2 rounded-lg border bg-white p-2 text-sm"><input type="checkbox" data-cw681-pgy-step="${id}" ${state.pgySteps.includes(id)?'checked':''}><span><b>${label}</b><span class="block text-xs text-slate-500">${hint}</span></span></label>`).join('')}</div></section>`;
+  return `<section class="mt-4 rounded-xl border border-violet-200 bg-violet-50/40 p-3"><b class="text-sm text-violet-950">PGY：考試之後還要做</b><p class="mt-1 text-xs text-slate-600">學員通過考試後依序進行；80 分及格，最後由學員在課程頁按「我已閱讀，確認」。</p><div class="mt-2 grid gap-2 md:grid-cols-2">${PGY_STEP_META.map(([id,label,hint])=>`<label class="flex gap-2 rounded-lg border bg-white p-2 text-sm"><input type="checkbox" data-cw681-pgy-step="${id}" ${state.pgySteps.includes(id)?'checked':''}><span><b>${label}</b><span class="block text-xs text-slate-500">${hint}</span></span></label>`).join('')}</div></section>`;
 }
 window.addEventListener('change',event=>{const id=event.target?.dataset?.cw681PgyStep;if(!id)return;const set=new Set(state.pgySteps||[]);if(event.target.checked)set.add(id);else set.delete(id);state.pgySteps=PGY_STEP_META.map(x=>x[0]).filter(x=>set.has(x));if(state.course?.id)api('/api/courses/'+encodeURIComponent(state.course.id),{method:'PATCH',body:JSON.stringify({pgySteps:state.pgySteps})}).catch(()=>{});});
 

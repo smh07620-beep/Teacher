@@ -16,7 +16,7 @@ NOW = dt.datetime(2026, 9, 16, 12, 0, tzinfo=dt.timezone.utc)
 
 class TrainingCommandCenterServiceTests(unittest.TestCase):
     def test_pgy_steps_reach_only_the_right_person(self):
-        step = {"recordId": "", "courseId": "c1", "action": "write", "title": "生化品管", "stepTitle": "討論紀錄",
+        step = {"recordId": "", "courseId": "c1", "action": "write", "kind": "discussion", "title": "生化品管", "stepTitle": "討論紀錄",
                 "group": "grpBio", "area": "pgy", "dueAt": "", "overdue": False, "detail": "寫心得"}
         with patch("teacher_app.pgy.course_steps.learner_todos", return_value=[step]), \
              patch.object(service.dashboard_service, "dashboard_summary", return_value={}):

@@ -196,15 +196,21 @@ class AssessmentGoldenPathOperationalTests(unittest.TestCase):
         self.assertEqual(audit_call["scope"]["kind"], "group")
         self.assertEqual(audit_call["scope"]["empId"], "S001")
 
-    def test_clinical_teacher_without_group_permission_cannot_review(self):
+    def test_clinical_teacher_reviews_own_group_but_not_other_group_or_own_exam(self):
         _started, submitted = self._submit_essay()
-        for reviewer_user in (
-            {"username": "teacher2", "name": "別組教師", "role": "clinical_teacher", "preferredGroup": "grpHema"},
-            {"username": "teacher3", "name": "同組教師", "role": "clinical_teacher", "preferredGroup": "grpBio"},
-        ):
-            with self.subTest(reviewer=reviewer_user["username"]), self.assertRaises(records.RecordError) as denied:
-                records.review_record(submitted["recordId"], self._review_payload(), reviewer_user=reviewer_user)
-            self.assertEqual(denied.exception.status, 403)
+        for role in ("clinical_teacher", "group_leader"):
+            for denied_user in (
+                {"username": "t2", "name": "別組教師", "role": role, "preferredGroup": "grpHema"},
+                {"username": "student1", "name": "本人", "role": role, "preferredGroup": "grpBio", "empId": "S001"},
+            ):
+                with self.subTest(role=role, reviewer=denied_user["name"]), self.assertRaises(records.RecordError) as denied:
+                    records.review_record(submitted["recordId"], self._review_payload(), reviewer_user=denied_user)
+                self.assertEqual(denied.exception.status, 403)
+        reviewed = records.review_record(
+            submitted["recordId"], self._review_payload(),
+            reviewer_user={"username": "t1", "name": "同組教師", "role": "clinical_teacher", "preferredGroup": "grpBio", "empId": "T001"},
+        )
+        self.assertTrue(reviewed["ok"])
 
     def test_group_leader_can_review_own_group_but_not_cross_group(self):
         _started, submitted = self._submit_essay()

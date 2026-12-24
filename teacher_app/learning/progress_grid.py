@@ -18,6 +18,7 @@ from flask import Response, jsonify, request
 
 from teacher_app.common import bulk, scope
 from teacher_app.common.auth import has_permission
+from teacher_app.learning import feedback_repository
 from teacher_app.learning import reminders as learning_reminders
 
 STATUS_ORDER = ("late", "failed", "waiting", "doing", "new", "done")
@@ -106,6 +107,7 @@ def _grid(user: Mapping[str, Any], area: str, group: str) -> dict:
     area = "pgy" if area == "pgy" else "internal"
     group = allowed_group(user, group)
     courses = [c for c in course_repository.list_courses(area, group, False) if c.get("active", True)]
+    feedback = feedback_repository.averages(c["id"] for c in courses)
     reminded = learning_reminders.last_sent([str(c["id"]) for c in courses])
     courses.sort(key=lambda c: (str(c.get("section") or "~"), int(c.get("sortOrder") or 0), str(c.get("title") or "")))
     rows = []
@@ -134,7 +136,8 @@ def _grid(user: Mapping[str, Any], area: str, group: str) -> dict:
         "area": area,
         "group": group,
         "groupLabel": GROUP_LABELS.get(group, group),
-        "courses": [{"id": str(c["id"]), "title": c.get("title") or "", "section": c.get("section") or "", "endDate": c.get("endDate") or ""} for c in courses],
+        "courses": [{"id": str(c["id"]), "title": c.get("title") or "", "section": c.get("section") or "", "endDate": c.get("endDate") or "",
+                     "feedback": feedback.get(str(c["id"]))} for c in courses],
         "rows": rows,
         "statusLabels": STATUS_LABEL,
         "canRemind": learning_reminders.may_remind(user),

@@ -18,7 +18,7 @@
     return 'open';
   }
 
-  const PGY_KINDS = {discussion: true, dops: true, mini_cex: true};
+  const PGY_KINDS = {discussion: true, dops: true, mini_cex: true, ipe: true};
 
   // PGY：③ 討論紀錄 ④ 實作評核 ⑤ 學員確認（我已閱讀，確認＝學員簽章）。
   function pgyRow(step, index, state) {
@@ -26,15 +26,15 @@
     const mark = state === 'done' ? '✓' : (step.waiting ? '⌛' : number);
     let extra = '';
     if (step.action === 'write' && state === 'next') {
-      extra = `<form class="cs-pgy-form" data-pgy-discussion>
-          <label class="ui-small" for="cs-discussion">討論內容與心得（日期與教學項目會自動帶入）</label>
+      extra = `<form class="cs-pgy-form" data-pgy-discussion="${esc(step.kind)}">
+          <label class="ui-small" for="cs-discussion">${step.kind === 'ipe' ? '跨領域參與過程與心得反思（和哪些職類合作、學到什麼）' : '討論內容與心得（日期與教學項目會自動帶入）'}</label>
           <textarea id="cs-discussion" name="text" rows="6" maxlength="8000" required minlength="10">${esc(step.draft || '')}</textarea>
           <span class="ui-small ui-muted" data-pgy-draft aria-live="polite">${step.draft ? '已帶出上次還沒送出的內容' : '打字時會自動暫存，還沒送出前老師看不到'}</span>
           ${window.UiVoice.button('cs-discussion')}
           <button class="ui-btn ui-btn-primary" type="submit">送給臨床教師</button>
         </form>`;
     } else if (step.recordId && (step.score !== null && step.score !== undefined) && (step.action === 'confirm' || step.done || step.failed)) {
-      const ratings = (step.ratings || []).map(r => `<li>${esc(r.item)}：<b>${esc(r.rating)}</b> / 5</li>`).join('');
+      const ratings = (step.ratings || []).map(r => `<li>${esc(r.item)}${r.weight ? `（占 ${esc(r.weight)}%）` : ''}：<b>${esc(r.rating)}</b> / 5</li>`).join('');
       extra = `<div class="cs-pgy-result">
           ${step.learnerText ? `<p class="ui-small"><b>我寫的：</b>${esc(step.learnerText)}</p>` : ''}
           ${ratings ? `<ul class="ui-small">${ratings}</ul>` : ''}
@@ -62,6 +62,7 @@
   // 討論紀錄自動暫存：停下來 2 秒存一次；離開頁面前再補存最後一次。
   let draftTimer = 0;
   let draftPending = null;
+  let draftKind = 'discussion';
   async function saveDraft(leaving) {
     clearTimeout(draftTimer);
     if (draftPending === null) return;
@@ -69,7 +70,7 @@
     draftPending = null;
     const note = main.querySelector('[data-pgy-draft]');
     try {
-      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion-draft`, {text}, {keepalive: Boolean(leaving)});
+      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion-draft`, {text, kind: draftKind}, {keepalive: Boolean(leaving)});
       if (note && draftPending === null) note.textContent = '已自動暫存（還沒送出）';
     } catch (error) {
       if (draftPending === null) draftPending = text;
@@ -79,6 +80,7 @@
   main.addEventListener('input', event => {
     if (!event.target.closest('[data-pgy-discussion]')) return;
     draftPending = event.target.value;
+    draftKind = event.target.closest('[data-pgy-discussion]').dataset.pgyDiscussion;
     clearTimeout(draftTimer);
     draftTimer = setTimeout(saveDraft, 2000);
   });
@@ -94,7 +96,7 @@
     clearTimeout(draftTimer);
     draftPending = null;
     try {
-      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion`, {text: form.elements.text.value});
+      await post(`/api/pgy/course/${encodeURIComponent(courseId)}/discussion`, {text: form.elements.text.value, kind: form.dataset.pgyDiscussion});
       load();
     } catch (error) {
       button.disabled = false;
@@ -152,7 +154,8 @@
       : '<div class="ui-card ui-empty"><h2>這門課還沒有內容</h2><p class="ui-sub">老師放上教材後就會出現在這裡。</p></div>';
     const finished = data.completed
       ? `<section class="ui-card cs-done"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="32" cy="32" r="26"/><path d="m21 33 8 8 15-17"/></svg>
-          <h2>這門課完成了</h2><p class="ui-sub">紀錄已存好。可以回到${esc(data.groupLabel)}挑下一門課。</p><a class="ui-btn ui-btn-primary" href="${esc(back)}">← 回${esc(data.groupLabel)}</a></section>`
+          <h2>這門課完成了</h2><p class="ui-sub">紀錄已存好。可以回到${esc(data.groupLabel)}挑下一門課。</p><a class="ui-btn ui-btn-primary" href="${esc(back)}">← 回${esc(data.groupLabel)}</a></section>
+        <section class="ui-card ui-stack" data-cs-feedback hidden></section>`
       : '';
     main.innerHTML = `<div class="ui-stack">
         <section class="ui-card">
@@ -165,9 +168,44 @@
         ${finished}
         <section aria-label="課程步驟">${body}</section>
       </div>`;
+    if (data.completed) loadFeedback();
     document.title = `${data.title}｜醫學檢驗教學平台`;
     if (window.UiShell) window.UiShell.setPlace({area: data.area, group: data.group, crumbs: [['首頁', '/'], [data.groupLabel, back], [data.title]]});
   }
+
+  // 課程回饋：完課後點一下就送出，可以再改；老師只看得到平均分與份數。
+  const RATINGS = [[5, '非常有幫助'], [4, '有幫助'], [3, '普通'], [2, '需要改善'], [1, '幫助有限']];
+  let feedback = null;
+  const feedbackUrl = `/api/course-feedback/${encodeURIComponent(courseId)}`;
+  function paintFeedback(message) {
+    const box = main.querySelector('[data-cs-feedback]');
+    if (!box) return;
+    const rating = (feedback || {}).rating || 0;
+    box.innerHTML = `<h2>這門課對你有幫助嗎？</h2>
+      <div class="pr-tools" role="group" aria-label="課程回饋">${RATINGS.map(([value, label]) => `<button class="ui-btn${rating === value ? ' ui-btn-primary' : ''}" type="button" data-cs-rate="${value}" aria-pressed="${rating === value}">${label}</button>`).join('')}</div>
+      <p class="ui-small ui-muted" role="status">${esc(message || (rating ? '已收到你的回饋，要改可以再點一次。' : '點一下就送出。老師只會看到平均分與份數，不會看到是誰填的。'))}</p>`;
+    box.hidden = false;
+  }
+  async function loadFeedback() {
+    try {
+      const response = await fetch(feedbackUrl, {credentials: 'same-origin'});
+      if (!response.ok) return;
+      feedback = (await response.json()).feedback;
+      paintFeedback();
+    } catch (error) { /* 回饋是選填，讀不到就不顯示 */ }
+  }
+  main.addEventListener('click', async event => {
+    const button = event.target.closest('[data-cs-rate]');
+    if (!button || button.disabled) return;
+    main.querySelectorAll('[data-cs-rate]').forEach(item => { item.disabled = true; });
+    try {
+      const response = await fetch(feedbackUrl, {method: 'PUT', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({rating: Number(button.dataset.csRate), comment: (feedback || {}).comment || ''})});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || '沒有送出，請再試一次');
+      feedback = data.feedback;
+      paintFeedback('謝謝，已收到你的回饋。');
+    } catch (error) { paintFeedback(error.message); }
+  });
 
   async function load() {
     try {

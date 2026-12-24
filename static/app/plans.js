@@ -9,7 +9,7 @@
   const main = document.getElementById('main');
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const STATUS = {draft: ['草稿', 'ui-status-wait'], active: ['啟用中', 'ui-status-done'], archived: ['已封存', 'ui-status-new']};
-  const STEPS = [['discussion', '討論紀錄'], ['dops', 'DOPS'], ['mini_cex', 'mini-CEX']];
+  const STEPS = [['discussion', '討論紀錄'], ['dops', 'DOPS'], ['mini_cex', 'mini-CEX'], ['ipe', '跨領域 IPE']];
   const state = {plans: [], plan: null, message: ''};
 
   async function api(url, options = {}) {

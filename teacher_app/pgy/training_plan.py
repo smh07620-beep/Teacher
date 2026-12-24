@@ -8,7 +8,7 @@
   2. 要項表：週數｜訓練要項｜教學內容及教材｜教學活動及方法｜訓練目標｜負責教師｜預計訓練時間｜教學與考核紀錄
   3. 簽核表（課程規劃負責教師／品管醫檢師／主任）——紙本親簽，這裡不解析。
 
-每個要項依「教學與考核紀錄」欄判斷要做的步驟：討論紀錄、DOPS、mini-CEX。
+每個要項依「教學與考核紀錄」欄判斷要做的步驟：討論紀錄、DOPS、mini-CEX、跨領域（IPE）。
 
 API（教學管理者）
   GET  /api/training-plans                列出版本
@@ -36,7 +36,8 @@ from teacher_app.common.auth import has_permission
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 MAX_UPLOAD = 15 * 1024 * 1024
-STEP_PATTERNS = (("discussion", re.compile(r"討論紀錄|教學討論")), ("dops", re.compile(r"DOPS", re.I)), ("mini_cex", re.compile(r"mini[\s-]*CEX", re.I)))
+STEP_PATTERNS = (("discussion", re.compile(r"討論紀錄|教學討論")), ("dops", re.compile(r"DOPS", re.I)), ("mini_cex", re.compile(r"mini[\s-]*CEX", re.I)),
+                 ("ipe", re.compile(r"(?<![A-Za-z])IPE(?![A-Za-z])|跨領域", re.I)))
 _ready: set[str] = set()
 
 
@@ -288,7 +289,7 @@ def save(user, plan_id: str, content: Mapping[str, Any]) -> dict:
             item_name = str(item.get("name") or "").strip()[:300]
             if not item_name:
                 continue
-            steps = [k for k in ("discussion", "dops", "mini_cex") if k in (item.get("steps") or [])]
+            steps = [k for k, _pattern in STEP_PATTERNS if k in (item.get("steps") or [])]
             items.append({
                 "name": item_name, "materials": str(item.get("materials") or "")[:2000], "method": str(item.get("method") or "")[:2000],
                 "goal": str(item.get("goal") or "")[:2000], "teacher": str(item.get("teacher") or "")[:200],

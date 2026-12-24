@@ -72,4 +72,19 @@ def feedback_summary(course_id: str) -> dict:
     }
 
 
-__all__ = ["feedback_summary", "get_feedback", "upsert_feedback"]
+def averages(course_ids) -> dict[str, dict]:
+    """course id -> {"count", "average"} for several courses in one query."""
+    ids = [str(value) for value in course_ids]
+    if not ids:
+        return {}
+    with common_db.read_connection() as (conn, kind):
+        marks = ",".join([common_db.placeholder(kind)] * len(ids))
+        rows = common_db.fetch_all(
+            conn,
+            f"SELECT course_id,COUNT(*) AS n,AVG(rating) AS average FROM course_feedback WHERE course_id IN ({marks}) GROUP BY course_id",
+            tuple(ids),
+        )
+    return {str(r["course_id"]): {"count": int(r["n"]), "average": round(float(r["average"] or 0), 1)} for r in rows}
+
+
+__all__ = ["averages", "feedback_summary", "get_feedback", "upsert_feedback"]
